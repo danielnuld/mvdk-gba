@@ -1,6 +1,6 @@
 """Every object type: its descriptor (sub_08038D1C's tables: 16 common at 0x08706FC8, then the per-world sets listed
 at 0x080B512C, 12 bytes each {table, ?, count}), its animation count and the check functions its actions use (+24).
-usage (repo root): python3 tools/types.py [--funcs]   (--funcs: each check function and the types using it)"""
+usage (repo root): python3 tools/objtypes.py [--funcs]   (--funcs: each check function and the types using it)"""
 import struct, sys, collections
 R = 0x08000000
 rom = open('baserom.gba', 'rb').read()

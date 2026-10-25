@@ -14,7 +14,7 @@ functions.
 | common | 0x08706FC8, 16 entries | Mario (0x00) and the types every level has (0x01..0x17, 0x31) |
 | per world | 0x080B512C, 12-byte entries {table, ?, count}, picked by gUnk_03000B90 +0x12 (mode 4: 0x080B5174, mode 5: 0x080B5180) | the world's own types; each set starts with a type that has an init (0x0B, 0x0C, 0x0D, 0x14, 0x15, 0x16, 0x18, 0x19) |
 
-`python3 tools/types.py` lists them (about 160 descriptors); `--funcs` lists each check function with the types that use
+`python3 tools/objtypes.py` lists them (about 160 descriptors); `--funcs` lists each check function with the types that use
 it.
 
 ## Where the code is

@@ -80,6 +80,11 @@ Patterns found while matching the player group (phase 3) and Mario's check funct
 | symbol addresses hoisted to entry before a loop | globals stored after the loop; which ones depends on register priority |
 | `gStruct.field` with no base register copy | write the global each time; a `t = &gStruct` local adds copies |
 | high registers given out | on Thumb in the order ip, r8, sb, sl; `-dg` .greg lists refs and live length |
+| a global's address loaded early, a u16 `ldrh & 0xF` stored to it as a byte | a chained assignment, `g = p->oam.paletteNum = d->x06;` (separate statements narrow to `ldrb`) |
+| one arm keeps `bl; b join` while the other is cross-jumped | `if (c) f(2); else f(3); TAIL;` with the tail after the if/else, not in each arm |
+| `pop {r1}; bx r1` with r0 meaningless on most paths | a non-void function with bare `return;` statements |
+| a dead `subs` with no use | an abs-difference local never used: the branch goes, the first subtraction stays |
+| `strh rN` of a register just tested as 0 | plain `o->x3A = 0;` (CSE substitutes the known-0 register) |
 
 | two identical tails not merged (a call emitted twice) | a call that falls straight into a join label gets a `(use (const_int 0))` nop (flow.c), so its tail differs: put the same statement (e.g. the shared store and `return`) after the call in every branch. See it with `-dJ` (grep `.jump2` for `use (const_int 0)`) |
 | a call's argument set-up slightly out of order | change the parameter types in the callee's prototype (e.g. a function pointer's `s32` to `s16`) |
