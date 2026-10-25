@@ -57,7 +57,7 @@ struct Player {
     u8 x3E;  /* written in sub_0803AA74 */
     u8 x3F;  /* sub_0803C650: the hit entry index, same case */
     s8 x40;  /* written by 4: sub_0803D800, sub_0803D96C, sub_0803DD20, sub_0803ED98 */
-    u8 pad_41[0x1];
+    u8 x41;  /* sub_080480CC: added to the action +0C, x54 >= that; sub_0803E69C sets 12/5/20 on its 0x9B objects */
     u8 x42;  /* written by 1: sub_08039C44 */
     s8 x43;  /* written by 2: sub_080394A8, sub_0803ED98 */
     u16 x44;  /* written by 1: sub_080394A8 */

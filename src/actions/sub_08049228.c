@@ -1,0 +1,11 @@
+#include "player.h"
+
+u8 sub_08049228(struct Player *p)
+{
+    if ((p->x5C & 0x800) && (p->x60 & 0x10000)) {
+        p->x5C &= ~0x800;
+        p->x60 &= ~0x10000;
+        return 1;
+    }
+    return 0;
+}
