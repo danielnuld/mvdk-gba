@@ -19,7 +19,7 @@ build/rom.o: build/rom.s
 
 # the ROM as assembly (Nintendo's code: generated here, never committed); raw.txt: instructions kept as bytes;
 # the functions decompiled in src/ go in as agbcc compiles them
-C_ASM := $(patsubst src/%.c,build/src/%.s,$(wildcard src/*.c))
+C_ASM := $(patsubst src/%.c,build/src/%.s,$(wildcard src/*.c src/player/*.c))
 build/rom.s: baserom.ok symbols.txt tools/split.py tools/disasm.py $(wildcard raw.txt) $(C_ASM)
 	@mkdir -p build
 	python3 tools/split.py baserom.gba symbols.txt $@ $(C_ASM)
@@ -28,7 +28,7 @@ build/rom.s: baserom.ok symbols.txt tools/split.py tools/disasm.py $(wildcard ra
 AGBCC ?= /root/agbcc/agbcc
 CFLAGS := -mthumb-interwork -O2 -fhex-asm
 build/src/%.s: src/%.c $(wildcard include/*.h)
-	@mkdir -p build/src
+	@mkdir -p $(dir $@)
 	cpp -nostdinc -undef -Iinclude $< | $(AGBCC) $(CFLAGS) -o $@
 
 # after a mismatch: the differing instructions go to raw.txt (then make again)
