@@ -44,3 +44,180 @@ index 0b92d7f..e1126d1 100644
  	uint32_t opcode = cpu->prefetch[0];
  	cpu->prefetch[0] = cpu->prefetch[1];
  	cpu->gprs[ARM_PC] += WORD_SIZE_THUMB;
+diff --git a/src/gba/memory.c b/src/gba/memory.c
+index aa01fdc..142b4dc 100644
+--- a/src/gba/memory.c
++++ b/src/gba/memory.c
+@@ -473,7 +473,39 @@ uint32_t GBALoadBad(struct ARMCore* cpu) {
+ 	return value;
+ }
+ 
++
++/* mvdk watch: which instructions read and write a range (tools/coverage.py's companion for the decomp) */
++#include <stdio.h>
++#include <stdlib.h>
++static uint32_t _watchLo, _watchHi, _watchInit;
++static uint64_t _watchSet[1 << 18];
++static const char* _watchPath;
++static void _watchDump(void) {
++	FILE* f = fopen(_watchPath, "w");
++	if (!f) return;
++	for (size_t i = 0; i < sizeof(_watchSet) / sizeof(*_watchSet); ++i)
++		if (_watchSet[i]) {
++			uint64_t v = _watchSet[i];
++			fprintf(f, "%08X %X %u %c\n", (uint32_t) (v >> 32), (unsigned) ((v >> 8) & 0xFFFFFF), (unsigned) ((v >> 1) & 7), (v & 1) ? 'w' : 'r');
++		}
++	fclose(f);
++}
++static inline void _watch(struct ARMCore* cpu, uint32_t address, unsigned size, int write) {
++	if (!_watchInit) {
++		_watchInit = 1;
++		const char* w = getenv("MGBA_WATCH");
++		static char path[512];
++		if (w && sscanf(w, "%x %x %511s", &_watchLo, &_watchHi, path) == 3) { _watchPath = path; atexit(_watchDump); }
++	}
++	if (!_watchPath || address < _watchLo || address >= _watchHi) return;
++	uint32_t pc = cpu->gprs[ARM_PC] - (cpu->executionMode == MODE_THUMB ? 4 : 8);
++	uint64_t v = ((uint64_t) pc << 32) | ((uint64_t) (address - _watchLo) << 8) | (size << 1) | (write ? 1 : 0);
++	size_t h = (size_t) ((v * 0x9E3779B97F4A7C15ull) >> 46);
++	while (_watchSet[h] && _watchSet[h] != v) h = (h + 1) & ((sizeof(_watchSet) / sizeof(*_watchSet)) - 1);
++	_watchSet[h] = v;
++}
+ uint32_t GBALoad32(struct ARMCore* cpu, uint32_t address, int* cycleCounter) {
++	_watch(cpu, address, 4, 0);
+ 	struct GBA* gba = (struct GBA*) cpu->master;
+ 	struct GBAMemory* memory = &gba->memory;
+ 	uint32_t value = 0;
+@@ -533,6 +565,7 @@ uint32_t GBALoad32(struct ARMCore* cpu, uint32_t address, int* cycleCounter) {
+ }
+ 
+ uint32_t GBALoad16(struct ARMCore* cpu, uint32_t address, int* cycleCounter) {
++	_watch(cpu, address, 2, 0);
+ 	struct GBA* gba = (struct GBA*) cpu->master;
+ 	struct GBAMemory* memory = &gba->memory;
+ 	uint32_t value = 0;
+@@ -648,6 +681,7 @@ uint32_t GBALoad16(struct ARMCore* cpu, uint32_t address, int* cycleCounter) {
+ }
+ 
+ uint32_t GBALoad8(struct ARMCore* cpu, uint32_t address, int* cycleCounter) {
++	_watch(cpu, address, 1, 0);
+ 	struct GBA* gba = (struct GBA*) cpu->master;
+ 	struct GBAMemory* memory = &gba->memory;
+ 	uint32_t value = 0;
+@@ -823,6 +857,7 @@ uint32_t GBALoad8(struct ARMCore* cpu, uint32_t address, int* cycleCounter) {
+ 	mLOG(GBA_MEM, GAME_ERROR, "Bad memory Store32: 0x%08X", address);
+ 
+ void GBAStore32(struct ARMCore* cpu, uint32_t address, int32_t value, int* cycleCounter) {
++	_watch(cpu, address, 4, 1);
+ 	struct GBA* gba = (struct GBA*) cpu->master;
+ 	struct GBAMemory* memory = &gba->memory;
+ 	int wait = 0;
+@@ -875,6 +910,7 @@ void GBAStore32(struct ARMCore* cpu, uint32_t address, int32_t value, int* cycle
+ }
+ 
+ void GBAStore16(struct ARMCore* cpu, uint32_t address, int16_t value, int* cycleCounter) {
++	_watch(cpu, address, 2, 1);
+ 	struct GBA* gba = (struct GBA*) cpu->master;
+ 	struct GBAMemory* memory = &gba->memory;
+ 	int wait = 0;
+@@ -1020,6 +1056,7 @@ void GBAStore16(struct ARMCore* cpu, uint32_t address, int16_t value, int* cycle
+ }
+ 
+ void GBAStore8(struct ARMCore* cpu, uint32_t address, int8_t value, int* cycleCounter) {
++	_watch(cpu, address, 1, 1);
+ 	struct GBA* gba = (struct GBA*) cpu->master;
+ 	struct GBAMemory* memory = &gba->memory;
+ 	int wait = 0;
+diff --git a/src/platform/test/perf-main.c b/src/platform/test/perf-main.c
+index f8ed5de..5d46665 100644
+--- a/src/platform/test/perf-main.c
++++ b/src/platform/test/perf-main.c
+@@ -67,6 +67,66 @@ TimeType __nx_time_type = TimeType_LocalSystemClock;
+ #endif
+ 
+ static void _mPerfRunloop(struct mCore* context, int* frames, bool quiet);
++static void* _outputBuffer;
++/* mvdk input / screenshots / RAM dumps for the decomp's traces */
++#include <ctype.h>
++struct _mvdkKeys { int first, last, keys; };
++static struct _mvdkKeys _mvdkScript[4096];
++static int _mvdkCount;
++static void _mvdkLoad(void) {
++	const char* path = getenv("MGBA_INPUT");
++	FILE* f = path ? fopen(path, "r") : NULL;
++	char line[256];
++	static const char* names[] = { "A", "B", "SELECT", "START", "RIGHT", "LEFT", "UP", "DOWN", "R", "L" };
++	while (f && fgets(line, sizeof(line), f) && _mvdkCount < 4096) {
++		int a, b;
++		char keys[200];
++		if (line[0] == '#' || sscanf(line, "%d %d %199s", &a, &b, keys) != 3) continue;
++		int mask = 0;
++		for (char* k = strtok(keys, "+"); k; k = strtok(NULL, "+"))
++			for (int i = 0; i < 10; ++i) if (!strcmp(k, names[i])) mask |= 1 << i;
++		_mvdkScript[_mvdkCount++] = (struct _mvdkKeys) { a, b, mask };
++	}
++	if (f) fclose(f);
++}
++static void _mvdkFrame(struct mCore* core, int frame) {
++	int keys = 0;
++	for (int i = 0; i < _mvdkCount; ++i)
++		if (frame >= _mvdkScript[i].first && frame <= _mvdkScript[i].last) keys |= _mvdkScript[i].keys;
++	core->setKeys(core, keys);
++}
++static void _mvdkAfter(struct mCore* core, int frame) {
++	const char* every = getenv("MGBA_EVERY");
++	int n = every ? atoi(every) : 0;
++	if (n <= 0 || frame % n) return;
++	char path[512];
++	const char* shots = getenv("MGBA_SHOTS");
++	if (shots && _outputBuffer) {
++		snprintf(path, sizeof(path), "%s/%06d.ppm", shots, frame);
++		FILE* f = fopen(path, "wb");
++		if (f) {
++			fprintf(f, "P6 240 160 255\n");
++			const uint32_t* px = _outputBuffer;
++			for (int y = 0; y < 160; ++y)
++				for (int x = 0; x < 240; ++x) {
++					uint32_t c = px[y * 256 + x];
++					fputc(c & 0xFF, f); fputc((c >> 8) & 0xFF, f); fputc((c >> 16) & 0xFF, f);
++				}
++			fclose(f);
++		}
++	}
++	const char* dumps = getenv("MGBA_RAMDUMP");
++	if (dumps) {
++		snprintf(path, sizeof(path), "%s/%06d.ram", dumps, frame);
++		FILE* f = fopen(path, "wb");
++		if (f) {
++			for (uint32_t a = 0x02000000; a < 0x02040000; ++a) fputc(core->rawRead8(core, a, -1), f);
++			for (uint32_t a = 0x03000000; a < 0x03008000; ++a) fputc(core->rawRead8(core, a, -1), f);
++			fclose(f);
++		}
++	}
++}
++
+ static void _mPerfShutdown(int signal);
+ static bool _parsePerfOpts(struct mSubParser* parser, int option, const char* arg);
+ static void _log(struct mLogger*, int, enum mLogLevel, const char*, va_list);
+@@ -75,7 +135,7 @@ static bool _mPerfRunServer(const struct mArguments*, const struct PerfOpts*);
+ 
+ static bool _dispatchExiting = false;
+ static struct VFile* _savestate = 0;
+-static void* _outputBuffer = NULL;
++
+ static Socket _socket = INVALID_SOCKET;
+ static Socket _server = INVALID_SOCKET;
+ 
+@@ -266,9 +326,12 @@ static void _mPerfRunloop(struct mCore* core, int* frames, bool quiet) {
+ 	int duration = *frames;
+ 	*frames = 0;
+ 	int lastFrames = 0;
++	_mvdkLoad();
+ 	while (!_dispatchExiting) {
++		_mvdkFrame(core, *frames);
+ 		core->runFrame(core);
+ 		++*frames;
++		_mvdkAfter(core, *frames);
+ 		++lastFrames;
+ 		if (!quiet) {
+ 			struct timeval currentTime;

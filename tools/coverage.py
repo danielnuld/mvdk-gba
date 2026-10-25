@@ -5,6 +5,9 @@ mapped back to the ROM bytes it was copied from.
 The trace: mGBA (github.com/mgba-emu/mgba, 02b16a3) with tools/mgba-coverage.patch, its headless perf tool:
   cmake .. -DBUILD_QT=OFF -DBUILD_SDL=OFF -DBUILD_PERF=ON (+ the optional libraries off); make mgba-perf
   MGBA_COVERAGE=cov.bin ./mgba-perf -N -S 1200 baserom.gba   (20 game minutes untouched: title and attract demos)
+The patch also gives the perf tool scripted input (MGBA_INPUT: "first last A+RIGHT" lines), screenshots and RAM dumps
+every MGBA_EVERY frames (MGBA_SHOTS, MGBA_RAMDUMP: directories) and a watch of a RAM range (MGBA_WATCH="lo hi file":
+tools/watch.py).
 
 usage (WSL): python3 tools/coverage.py baserom.gba cov1.bin [cov2.bin ...]   (runs merged; RAM code from the first)
 -> trace_seeds.txt (tools/disasm.py's extra entry points)
