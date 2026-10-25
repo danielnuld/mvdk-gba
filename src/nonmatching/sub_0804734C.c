@@ -1,9 +1,12 @@
-/* NONMATCHING: 626 diff lines (capstone, rom vs ours). What differs: (1) o->x00 (the type) is loaded once and
- * hoisted above the gUnk_030019AC-list test (PRE); the ROM loads it for the table index and again after the release
- * block, keeping it both in r6 and as a u16 spilled at sp+0x14; (2) register allocation follows (p in r7 and the action
- * in sb in the ROM); (3) block layout of the return-1 tail: the ROM keeps the copy right after the 0x7D..0x7F/0xBA
- * test and every other "return 1" jumps there (the goto below reproduces that). What matches: the push() inline with a
- * return in each branch gives the ROM's sign-extended 0 (lsls/asrs) after the box test; s8 return type. */
+/* NONMATCHING: 10 diff lines left (fulldiff). (1) the type == 0x72 tail: the ROM's 'return 1' there is a
+ * trampoline 'bhi; b ret0; b ret1' into the copy after the 0x7D..0x7F/0xBA test; with 'return 1' (instead of the goto
+ * below) jump2 cross-jumps the other way and keeps the 0x72 copy (the 0x7D copy follows the ret1 label, so its own
+ * jump is processed first and matches with one insn), so the goto is kept: one 'b' short, and the B2 pool after it is
+ * misaligned by 2. (2) a->x06 & 0xF: the ROM ands into the x06 register ('ands r0, r1'), ours into the 0xF register
+ * (the u8 AND is done in QImode, a subreg the local-alloc tie skips). What matches: o->x00 compared directly
+ * (an HImode value, gcse keeps it apart from the table index's zero_extend load, spilled as a u16 at sp+0x14);
+ * the box call in the caller (an inlined call folds -0x700 into the arg move) and push() as an inline returning s8 with
+ * a return in both branches (the lsls/asrs of 0); a block-scoped dx per type. */
 #include "player.h"
 
 struct ActionList {
@@ -44,32 +47,33 @@ static inline u8 overlap(s32 l1, s32 r1, s32 t1, s32 b1, s32 l2, s32 r2, s32 t2,
     return 0;
 }
 
-static inline s8 push(struct Player *p)
+static inline s8 push(struct Player *p, u32 hit, s32 d)
 {
-    s32 box[4];
-
-    if (p->x40 == 0) {
-        box[0] = p->boxLeft;
-        box[2] = p->boxRight;
-        box[1] = p->boxTop;
-        box[3] = p->boxBottom;
-        if ((sub_080066FC(box, -0x700, 0, 0) & 0x7F) == 0) {
-            p->x += -0x400;
-            p->x5C &= ~0xF0;
-        }
-        return 0;
-    } else {
-        box[0] = p->boxLeft;
-        box[2] = p->boxRight;
-        box[1] = p->boxTop;
-        box[3] = p->boxBottom;
-        if ((sub_080066FC(box, 0x700, 0, 0) & 0x7F) == 0) {
-            p->x += 0x400;
-            p->x5C &= ~0xF0;
-        }
+    if ((hit & 0x7F) == 0) {
+        p->x += d;
+        p->x5C &= ~0xF0;
         return 0;
     }
+    return 0;
 }
+
+#define PUSH(p)                                                              \
+    {                                                                        \
+        s32 box[4];                                                          \
+        if (p->x40 == 0) {                                                   \
+            box[0] = p->boxLeft;                                             \
+            box[2] = p->boxRight;                                            \
+            box[1] = p->boxTop;                                              \
+            box[3] = p->boxBottom;                                           \
+            return push(p, sub_080066FC(box, -0x700, 0, 0), -0x400);         \
+        } else {                                                             \
+            box[0] = p->boxLeft;                                             \
+            box[2] = p->boxRight;                                            \
+            box[1] = p->boxTop;                                              \
+            box[3] = p->boxBottom;                                           \
+            return push(p, sub_080066FC(box, 0x700, 0, 0), 0x400);           \
+        }                                                                    \
+    }
 
 #define DX(p, o, d)                                                                         \
     {                                                                                       \
@@ -82,8 +86,7 @@ static inline s8 push(struct Player *p)
 s8 sub_0804734C(struct Player *p, struct Action *a)
 {
     struct Player *o;
-    u16 type;
-    s32 top, py, dx;
+    s32 top, py;
 
     if (gUnk_030019A8 != 0)
         goto ret1;
@@ -101,35 +104,34 @@ s8 sub_0804734C(struct Player *p, struct Action *a)
         gUnk_030019AC->x4C = -1;
         return 0;
     }
-    type = o->x00;
-    if (type == 0x6E || type == 0xC7 || type == 0xC6)
+    if (o->x00 == 0x6E || o->x00 == 0xC7 || o->x00 == 0xC6)
         goto ret1;
-    if (type == 0x75 || type == 0x7B) {
+    if (o->x00 == 0x75 || o->x00 == 0x7B) {
         if (!(p->x5C & 1))
             return 0;
-        goto ret1;
+        return 1;
     }
-    if ((type >= 0x7D && type <= 0x7F) || type == 0xBA) {
+    if ((o->x00 >= 0x7D && o->x00 <= 0x7F) || o->x00 == 0xBA) {
         if (!(p->x5C & 0xF))
             return 0;
     ret1:
         return 1;
     }
-    if (type == 0x72) {
+    if (o->x00 == 0x72) {
         if (p->x04 >= 0xF4 && p->x04 <= 0x11F)
             return 0;
         goto ret1;
     }
-    if (!(p->x5C & (a->x06 & 0xF)))
+    if (!((a->x06 & 0xF) & p->x5C))
         return 0;
     top = (o->y >> 8) + LIST(o)->x02;
     py = p->y >> 8;
     if (top - py - LIST(p)->x02 <= 9) {
-        if (type == 0xB2)
+        if (o->x00 == 0xB2)
             gUnk_03001D40 = 1;
-        else if (type == 0xB4)
+        else if (o->x00 == 0xB4)
             gUnk_03001D3C = 1;
-        else if (type == 0xB6)
+        else if (o->x00 == 0xB6)
             gUnk_03001D44 = 1;
         else if (gUnk_03000B90.x20 & 2)
             gUnk_03001B54 = 1;
@@ -137,15 +139,19 @@ s8 sub_0804734C(struct Player *p, struct Action *a)
             goto ret1;
         return 0;
     }
-    if (type == 0x69) {
+    if (o->x00 == 0x69) {
+        s32 dx;
+
         DX(p, o, dx);
         if (py == top - 0x20)
             goto ret1;
         if (dx <= 7)
             return 0;
-        return push(p);
+        PUSH(p)
     }
-    if (type == 0x6F) {
+    if (o->x00 == 0x6F) {
+        s32 dx;
+
         DX(p, o, dx);
         if (py == top - 0x20)
             goto ret1;
@@ -153,38 +159,51 @@ s8 sub_0804734C(struct Player *p, struct Action *a)
             return 0;
         if (gUnk_030019AC->x04 >= 0x1A0 && gUnk_030019AC->x04 <= 0x1CD)
             return 0;
-        return push(p);
+        PUSH(p)
     }
-    if (type == 0x64 || type == 0x6C || type == 0xC4 || type == 0x7D || type == 0x7E || type == 0x7F
-        || type == 0xBC || type == 0xC0 || type == 0xBA) {
+    if (o->x00 == 0x64 || o->x00 == 0x6C || o->x00 == 0xC4 || o->x00 == 0x7D || o->x00 == 0x7E || o->x00 == 0x7F
+        || o->x00 == 0xBC || o->x00 == 0xC0 || o->x00 == 0xBA) {
+        s32 dx;
+
         DX(p, o, dx);
         if (p->y >> 8 == (o->y >> 8) + LIST(o)->x02 - 0x20)
             goto ret1;
         if (dx <= 7)
             return 0;
-        return push(p);
+        PUSH(p)
     }
-    if (type == 0xB2 || type == 0xB4 || type == 0xB6) {
+    if (o->x00 == 0xB2 || o->x00 == 0xB4 || o->x00 == 0xB6) {
+        s32 dx;
+
         DX(p, o, dx);
         if (p->y >> 8 == (o->y >> 8) + LIST(o)->x02 - 0x20) {
-            if (type == 0xB2)
+            if (o->x00 == 0xB2)
                 gUnk_03001D40 = 1;
-            else if (type == 0xB4)
+            else if (o->x00 == 0xB4)
                 gUnk_03001D3C = 1;
-            else if (type == 0xB6)
+            else if (o->x00 == 0xB6)
                 gUnk_03001D44 = 1;
             return 0;
         }
         if (dx <= 7)
             return 0;
-        return push(p);
+        PUSH(p)
     }
     if (!(gUnk_03000B90.x20 & 2))
         goto ret1;
+    {
+    s32 dx;
     DX(p, o, dx);
-    if (type == 0xC1)
+    if (o->x00 == 0xC1) {
         gUnk_03001B54 = 1;
-    else if (py == top - 0x20)
+        return 0;
+    }
+    if (py == top - 0x20) {
         gUnk_03001B54 = 1;
+        return 0;
+    }
+    if (dx <= 7)
+        return 0;
+    }
     return 0;
 }

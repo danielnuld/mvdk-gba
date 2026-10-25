@@ -50,6 +50,12 @@ Patterns found while matching the player group (phase 3) and Mario's check funct
 | `ands` with two separate pool masks | two statements, `x &= ~A; x &= ~B;` |
 | a temp in a fresh register before a call argument | reuse the parameter: `x = (x + 8) >> 1; f(id, x, 0);` |
 | a 10-bit field (`lsls #6; lsrs #0x16`) compared signed | `(s32)((x >> 16) & 0x3FF) > K` |
+| a different scratch register for `movs rX,#k; ldrsh` | reload rotates scratch registers round-robin in insn order: duplicate the tail into each branch (cross-jumping merges it back) |
+| a u16 field kept in its own register (lsls/lsrs, `strh` spill) and loaded twice | compare `o->x00` directly each time; a u16/s32 local promotes it to SImode and gcse/PRE merges the loads |
+| call arguments set up in an odd order inside an inlined helper | make the call in the caller (or a macro): integrate.c folds constant pseudos into the argument moves |
+| `ldrb; orrs #0xFF; strb` for a byte set to -1 | an 8-bit bitfield in a u16 unit (`struct { u16 v:8; } *l = (void *)&p->x43; l->v = 0xFF;`); a `u8 v:8` or `= -1` folds to a constant store |
+| `movs rX,#0; ldrsb rX,[rA,rX]` vs `ldrb; lsl; asr` | register allocation only: the first form appears when the destination equals the address register |
+| which of two identical tails cross-jumping keeps | the jump processed first (earliest in insn order) is redirected to the other copy |
 
 | two identical tails not merged (a call emitted twice) | a call that falls straight into a join label gets a `(use (const_int 0))` nop (flow.c), so its tail differs: put the same statement (e.g. the shared store and `return`) after the call in every branch. See it with `-dJ` (grep `.jump2` for `use (const_int 0)`) |
 | a call's argument set-up slightly out of order | change the parameter types in the callee's prototype (e.g. a function pointer's `s32` to `s16`) |
