@@ -43,6 +43,13 @@ Patterns found while matching the player group (phase 3) and Mario's check funct
 | `mov sl, rX` copy after the first test of an inlined search | a block-scoped alias (`struct Player *q = o;`) in the `if (o->x98)` body |
 | operand order of `ands` / `cmp` loads | follows the source: `g & a->x07` loads the global first; `g >= a->x0C`, not `a->x0C <= g` |
 | a dead `ldrb` of a global | only a `volatile` access reproduced it (sub_08048818) |
+| which 0/1 return sits at the branch target | `if (c) return A; return B;` puts B right after the branch and A at the target: if the order comes out mirrored, invert the test and swap the returns; with `&&` plus a call, `if (!a \|\| !b) return 0; return 1;` |
+| `movs r1,#0; cmp; bne; movs r1,#1; adds r0,r1,#0` | `u8 r = 0; if (cond) r = 1; return r;` |
+| a pointer or 0 returned, the 0 path at the branch target | a local: `if (i < 20) r = &gPlayer[i]; else r = 0; return r;` |
+| `ldr rN, =global` before a `bl`, `str r0,[rN]` after | `u32 *dst = &global; *dst = f();` |
+| `ands` with two separate pool masks | two statements, `x &= ~A; x &= ~B;` |
+| a temp in a fresh register before a call argument | reuse the parameter: `x = (x + 8) >> 1; f(id, x, 0);` |
+| a 10-bit field (`lsls #6; lsrs #0x16`) compared signed | `(s32)((x >> 16) & 0x3FF) > K` |
 
 | two identical tails not merged (a call emitted twice) | a call that falls straight into a join label gets a `(use (const_int 0))` nop (flow.c), so its tail differs: put the same statement (e.g. the shared store and `return`) after the call in every branch. See it with `-dJ` (grep `.jump2` for `use (const_int 0)`) |
 | a call's argument set-up slightly out of order | change the parameter types in the callee's prototype (e.g. a function pointer's `s32` to `s16`) |
