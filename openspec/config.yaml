@@ -1,0 +1,20 @@
+schema: spec-driven
+
+context: |
+  Our own matching decompilation of Mario vs. Donkey Kong (GBA, USA/Australia, md5
+  ceda12928a686878795def3b413ccfc2), written from the user's own ROM. No code, labels or notes from any other
+  MvDK decomp (e.g. camthesaxman/wowjinxy mariovsdk): only generic tools (GNU binutils, agbcc, capstone,
+  decomp-permuter style tools) and public hardware docs (GBATEK).
+  Goal: C that compiles with agbcc to a byte-identical ROM; first use: the PS2 port (D:\mvdk-ps2) takes
+  Mario's movement and the enemies' logic from it.
+  Never commit the ROM or anything extracted from it (graphics, levels, sound, raw data): only code, tools,
+  symbols and docs. The build extracts data from baserom.gba.
+  Workspace on the SD card (D:); builds run in WSL on its own disk (tools/build.sh syncs).
+  Style: minimal ("ponytail") - existing tools first, fewest files, one runnable check per non-trivial script.
+
+rules:
+  design:
+    - Every hardware fact cites GBATEK or a measurement; estimates are labeled as estimates
+  tasks:
+    - Every phase ends with a gate checked by a command (the ROM's md5, a count of matched functions)
+    - The ROM must build byte-identical after every task

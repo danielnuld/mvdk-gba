@@ -1,0 +1,8 @@
+# the user's ROM and everything extracted or built from it
+baserom.gba
+*.gba
+build/
+data/
+*.o
+*.elf
+__pycache__/
