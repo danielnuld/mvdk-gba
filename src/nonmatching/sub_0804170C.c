@@ -1,5 +1,8 @@
-/* NONMATCHING: register allocation only. ROM: the frame table (q->x4C) in r6 and x in r7 (r6 then reused after
- * sub_08041154); ours swaps them (x r6, frames r7), which also flips `ldr r1/movs r0,#0x80` of the 0x80 test. */
+/* NONMATCHING: one register pair. The 0x80 test after the second DMA: the ROM loads the flags into r1 and the
+ * constant into r0 (ldr r1, [r0, #8]; movs r0, #0x80; ands r0, r1); ours swaps them (regmove ties the and to the
+ * loaded value). x declared in a block after sy fixed the old frames/x (r6/r7) swap: its pseudo now numbers after
+ * the frame-table temp, which wins the equal-priority tie in global alloc. Tried for the test: 0x80 & f, a flags
+ * local (fl = ...; fl &= 0x80), a frame pointer local, a bitfield, s32 field, (u32)0x80. */
 #include "player.h"
 
 struct EffectFrame {
@@ -75,14 +78,14 @@ void sub_0804170C(u16 *oamIndex, u16 *tileNum, u16 *vramOffset, u32 a3)
         if (e->x58) {
             struct Effect *q = e;
             u16 sx, sy;
-            s32 x;
 
             if (q->x2F == 0)
                 sx = (q->x18 >> 8) - (s8)q->x4C[q->x02].x02 - gUnk_03001724;
             else
                 sx = (q->x18 >> 8) + (s8)q->x4C[q->x02].x02 - gUnk_03001724;
             sy = (q->x1C >> 8) + (s8)q->x4C[q->x02].x03 - gUnk_030012F4;
-            x = (s16)sx;
+            {
+            s32 x = (s16)sx;
             if (x + q->x48->x01 >= 0 && x <= 0xEF
                 && (s16)sy + q->x48->x02 >= 0 && (s16)sy <= 0x9F) {
                 DMA3_SET(&q->x40, &gUnk_03000EA0[*oamIndex], 0x84000002);
@@ -97,6 +100,7 @@ void sub_0804170C(u16 *oamIndex, u16 *tileNum, u16 *vramOffset, u32 a3)
                 (*oamIndex)++;
                 *tileNum += q->x34;
                 *vramOffset += q->x32;
+            }
             }
         }
     }
