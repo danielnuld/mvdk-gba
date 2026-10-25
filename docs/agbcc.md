@@ -25,6 +25,13 @@ Patterns found while matching the player group (phase 3). Each one is an asm sha
 | `cmp rX, r8` where r8 holds `old` | after `if (old == K && ...)` CSE swaps K for old's register: the source is `x == K`, not `x == old` |
 | one ldrh, then lsls/asrs again in every block | repeated reads of an s16 field (GCSE merges loads, not the sign extensions); an s16 local makes PRE hoist the shift |
 
+| a constant in r2, stored to a struct right before a call | it is the call's third argument: check the callee's prototype in callers that already match before fighting the allocator |
+| `mov ip, rX` right before a join, ip used after it | a GCSE reaching register that reload put in ip (`.lreg`: a high pseudo set by a copy with `REG_EQUIV symbol_ref`) |
+| `add rIdx, rBase; strh [rIdx, #off]` | `((struct S *)&((u16 *)sym)[i])->field`; `((u16 *)sym)[i + k]` folds into `adds rT, rBase, #2k; adds rT, rIdx` |
+
+CSE canonical register: after `new = old`, CSE uses `new` for the rest of the block only if `new` lives past the extended
+basic block and its last use is later than `old`'s; assigning a cross-block variable mid-block switches the register.
+
 check.py's diff stops at the first literal pool; for every remaining difference, disassemble the whole function with
 capstone `skipdata=True` and diff with difflib.
 
