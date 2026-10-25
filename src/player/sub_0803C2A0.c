@@ -1,4 +1,3 @@
-/* NONMATCHING: only register allocation differs at new = &gPlayer[id] after the sub_08038DF4 call: ROM loads gPlayer first and multiplies into the 0xB0 register (muls r0, r4, r0), ours copies id and multiplies into it (12 differing lines; new = gPlayer; new += id gives the ROM instruction order but other registers). */
 #include "player.h"
 
 struct C2A0Frame {
@@ -32,7 +31,6 @@ void sub_0803C2A0(struct Player *obj)
 {
     s32 x, y, nx, ny;
     u8 id;
-    struct Player *new;
     s16 *h;
     struct Box box;
     u8 i;
@@ -83,10 +81,9 @@ void sub_0803C2A0(struct Player *obj)
         id = sub_08038DF4(0xFF, 0xC1, 0, 0, 0, 0);
         sub_08071990(0x81, 8, 0x10, 0x40, 0, 0x80, 0);
     }
-    new = &gPlayer[id];
-    new->x = nx = x - 0x800;
-    new->y = ny = y - 0x800;
-    h = (s16 *)new->x64;
+    gPlayer[id].x = nx = x - 0x800;
+    gPlayer[id].y = ny = y - 0x800;
+    h = (s16 *)gPlayer[id].x64;
     box.left = nx + h[2];
     box.right = nx + h[3];
     box.top = ny + h[0];

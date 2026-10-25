@@ -1,4 +1,3 @@
-/* NONMATCHING: only register allocation differs at the sub_08038DF4 result (id): ROM keeps it in r0 and multiplies into it (muls r0, r1, r0 with 0xB0 in r1), ours moves it to r3 and multiplies into the 0xB0 register (14 differing lines). */
 #include "player.h"
 
 struct HitEntry {
@@ -176,12 +175,15 @@ void sub_0803E84C(struct Player *obj, struct HitEntry *e, u16 frameNum)
         if (e->x20 & 0x400000) {
             sub_0803E69C(obj, e);
         } else {
-            if (e->x1C & 0x80)
-                id = sub_08038DF4(0xFF, e->x10, -1, (obj->x + e->x12) >> 8, (obj->y + e->x14) >> 8, 0);
-            else
-                id = sub_08038DF4(0xFF, e->x10, -1, e->x12 >> 8, e->x14 >> 8, 0);
-            obj->x48 = id;
-            gPlayer[id].x48 = obj->x3D;
+            if (e->x1C & 0x80) {
+                u8 child = sub_08038DF4(0xFF, e->x10, -1, (obj->x + e->x12) >> 8, (obj->y + e->x14) >> 8, 0);
+                obj->x48 = child;
+                gPlayer[child].x48 = obj->x3D;
+            } else {
+                u8 child = sub_08038DF4(0xFF, e->x10, -1, e->x12 >> 8, e->x14 >> 8, 0);
+                obj->x48 = child;
+                gPlayer[child].x48 = obj->x3D;
+            }
         }
     }
 

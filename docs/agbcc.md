@@ -15,6 +15,12 @@ Patterns found while matching the player group (phase 3). Each one is an asm sha
 | a search loop then a separate bound check | `for (...; i < 20; i++) if (!x) break;` then `if (i > 0x13) return 0xFF;` |
 | ldrsh / ldrsb on a field | the field is signed in the struct; a cast at the access is not enough (values stay in registers) |
 
+| `muls r0, r4, r0` with gPlayer loaded first | index `gPlayer[id].f` each time instead of a `p = &gPlayer[id]` local (CSE still shares the address) |
+| a call result in r3 instead of r0 after a join | the variable lives across blocks, so global allocation picks it last: duplicate the tail into each branch with a block-scoped variable; cross-jumping merges the tails back |
+
+To see why a register is wrong: agbcc `-dl -dg` and look in the `.lreg` dump for a "user var" register used across
+blocks, or "set N times".
+
 Strict aliasing is on: a `u32` store does not force a reload of a pointer-typed load.
 
 The permuter (tools/permute.py) "cheats" on these: its best scores tend to come from an early return. Check its outputs with check.py before believing them.
