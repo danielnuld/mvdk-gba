@@ -89,5 +89,21 @@ sub_0803B738 (2920 bytes) is the big per-object action dispatcher, returning 1 o
 - `sub_080066FC(box, dx, dy, ...)`: tile collision, result `& 0x7F`
 - `sub_08038DF4(...)`: spawn-like, returns a slot
 
-Constants still to pin down for the port (speeds, gravity, jump heights) live in the speed tables the descriptor
-points to; reading them out of the ROM per type is the next step (3.5).
+## Motion is table-driven (tools/motion.py)
+
+There are no speed, gravity or jump constants in the code: every animation's action list carries two `s16` tables, +18
+(X) and +1C (Y), one entry per frame, indexed by the object's +08 timer, in 8.8 px per frame (positive Y = up). The
+object moves by the current animation's entry each frame; changing animation (sub_0803ED98) changes the motion.
+
+Mario is type 0: descriptor 0x08706FC8, 649 animations, table 0x086EE9D4, hitbox (8.8) {9, 32, 11, 21} px. From his
+tables (`python3 tools/motion.py 08706FC8`):
+
+- gravity is the same everywhere: each Y table steps by -41 (0.16 px/frame²), down to -896 (3.5 px/frame) falling
+- walking (0x23E): X 272 (1.06 px/frame), 15-frame cycle; falling (0x55): X 259, Y -28 stepping to -896
+- jumps are per-animation curves (rise in px / frames to the apex): 20 / 16 (many, X 259), 24 / 17 (0x14),
+  32 / 20 (0x13), 48.9 / 25 (9..0x10, X 250), and a series 36.9 .. 84.9 / 21..33 in 8 px steps (0x24E..0x262)
+
+Which jump is which move is not labelled yet: that needs each animation watched in the emulator.
+
+`python3 tools/motion.py <descriptor> --header NAME` writes the tables as a C header for the PS2 port (ROM data:
+generate it into the port's ignored data dir, never commit it).
