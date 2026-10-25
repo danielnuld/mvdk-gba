@@ -6,7 +6,7 @@
 
 ## 1. Desensamblador propio
 
-- [ ] 1.1 `tools/disasm.py` (capstone + recorrido): entrada del cartucho, vectores, `BL`/`B`/`BX`, pools de literales, tablas de saltos; ARM y Thumb
+- [x] 1.1 `tools/disasm.py` (capstone + recorrido): entrada del cartucho, vectores, `BL`/`B`/`BX`, pools de literales, tablas de saltos; ARM y Thumb
 - [ ] 1.2 `symbols.txt` (dirección, nombre, tamaño, tipo) generado y leído por el build
 - [ ] 1.3 Emitir cada función como `.s` reensamblable; el resto sigue `.incbin`
 - [ ] 1.4 (A6) Traza de mGBA jugando 1-1: direcciones ejecutadas; comparar con lo hallado por 1.1 y cubrir lo que falte
