@@ -1,19 +1,30 @@
 # The ROM, rebuilt and compared byte for byte with the user's (md5 below).
 MD5 := ceda12928a686878795def3b413ccfc2
+.DELETE_ON_ERROR:
 AS := arm-none-eabi-as -mcpu=arm7tdmi -mthumb-interwork
 LD := arm-none-eabi-ld
 
+compare: build/mvdk.gba
+	@if echo "$(MD5)  $<" | md5sum -c --status; then echo "mvdk.gba: OK"; else \
+	  cmp $< baserom.gba | awk '{ printf "mvdk.gba: differs at 0x%08X\n", 0x08000000 + $$5 - 1 }'; exit 1; fi
+
 build/mvdk.gba: build/mvdk.elf
 	arm-none-eabi-objcopy -O binary $< $@
-	@if echo "$(MD5)  $@" | md5sum -c --status; then echo "mvdk.gba: OK"; else \
-	  cmp $@ baserom.gba | awk '{ printf "mvdk.gba: differs at 0x%08X\n", 0x08000000 + $$5 - 1 }'; exit 1; fi
 
 build/mvdk.elf: build/rom.o ld_script.ld
 	$(LD) -T ld_script.ld $< -o $@
 
-build/rom.o: rom.s baserom.ok
-	@mkdir -p build
+build/rom.o: build/rom.s
 	$(AS) $< -o $@
+
+# the ROM as assembly (Nintendo's code: generated here, never committed); raw.txt: instructions kept as bytes
+build/rom.s: baserom.ok symbols.txt tools/split.py tools/disasm.py $(wildcard raw.txt)
+	@mkdir -p build
+	python3 tools/split.py baserom.gba symbols.txt $@
+
+# after a mismatch: the differing instructions go to raw.txt (then make again)
+raw: build/mvdk.gba
+	python3 tools/split.py --find-raw build/mvdk.gba || true
 
 # the user's ROM, checked before anything is built from it
 baserom.ok: baserom.gba
@@ -22,4 +33,4 @@ baserom.ok: baserom.gba
 
 clean:
 	rm -rf build baserom.ok
-.PHONY: clean
+.PHONY: compare clean raw

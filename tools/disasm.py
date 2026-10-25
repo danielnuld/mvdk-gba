@@ -13,7 +13,14 @@ import capstone
 ROM = 0x08000000
 CODE_END = ROM + 0x80000  # measured: the functions' prologues sit in the first 512 KB (docs: design.md, Context)
 
-b = open(sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith('-') else 'baserom.gba', 'rb').read()
+b = b''  # the ROM: load()
+
+
+def load(path='baserom.gba'):
+    global b
+    b = open(path, 'rb').read()
+
+
 arm = capstone.Cs(capstone.CS_ARCH_ARM, capstone.CS_MODE_ARM)
 thumb = capstone.Cs(capstone.CS_ARCH_ARM, capstone.CS_MODE_THUMB)
 arm.detail = thumb.detail = True
@@ -172,6 +179,7 @@ def run():
 
 
 def main():
+    load(sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith('-') else 'baserom.gba')
     funcs = run()
     code = set()
     for t, insns, pools in funcs.values():
