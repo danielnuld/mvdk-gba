@@ -17,3 +17,6 @@ def dis(b):
 a, b = dis(rom), dis(ours)
 for l in difflib.unified_diff(a, b, 'rom', 'ours', n=2, lineterm=''):
     print(l)
+if a == b and rom != ours:  # targets are normalised to <a> above: the difference is a branch target or pool value
+    print('instructions equal, bytes differ at:', ', '.join(f'{addr + i:08X}' for i in range(min(len(rom), len(ours)))
+                                                         if rom[i] != ours[i])[:200], f'(sizes {len(rom)} / {len(ours)})')

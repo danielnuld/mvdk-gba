@@ -85,6 +85,8 @@ Patterns found while matching the player group (phase 3) and Mario's check funct
 | `pop {r1}; bx r1` with r0 meaningless on most paths | a non-void function with bare `return;` statements |
 | a dead `subs` with no use | an abs-difference local never used: the branch goes, the first subtraction stays |
 | `strh rN` of a register just tested as 0 | plain `o->x3A = 0;` (CSE substitutes the known-0 register) |
+| `cmp d,#0; blt L; cmp d,K; bgt hit; b miss; L: subs; cmp; ble miss` | `if (d >= 0 ? d > K : b - a > K)`; `(d >= 0 ? d : b - a) > K` lays out differently |
+| signed compares / `ldrsh` on fields player.h declares unsigned | `(s32)o->x50`, `*(s16 *)&o->x36`, `*(s8 *)&o->x0A` at the access |
 
 | two identical tails not merged (a call emitted twice) | a call that falls straight into a join label gets a `(use (const_int 0))` nop (flow.c), so its tail differs: put the same statement (e.g. the shared store and `return`) after the call in every branch. See it with `-dJ` (grep `.jump2` for `use (const_int 0)`) |
 | a call's argument set-up slightly out of order | change the parameter types in the callee's prototype (e.g. a function pointer's `s32` to `s16`) |
@@ -124,3 +126,6 @@ need `MSYS_NO_PATHCONV=1`.
 
 tools/permute.py zeroes the permuter's statement-removal, block-insertion and condition weights, the source of its
 "cheating" outputs.
+
+check.py can report a difference that fulldiff.py does not show: fulldiff normalises branch targets, so then only a
+target differs (it prints the differing addresses), often a `return` where the ROM falls through.
