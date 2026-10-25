@@ -51,12 +51,12 @@
 | A8 | **Structs inferidos**: juntar todos los offsets que las funciones usan desde un mismo puntero (p. ej. Mario) y generar el `struct` | tipado de los sistemas grandes | 1 día |
 
 Recomendado: A1 + A6 + A3 + A2 desde el principio (son los multiplicadores grandes), A4 y A5 en cuanto aparezcan
-funciones que lo pidan, A7 para el port, A8 al llegar a Mario.
+funciones que lo pidan, A8 al llegar a Mario. A7 descartada (abajo).
 
-### Pendiente de permiso
-- **Motor de sonido (m4a/"Sappy")**: es una biblioteca del SDK de Nintendo que comparten muchos juegos de GBA. Ya
-  existe decompilada en proyectos de *otros* juegos (p. ej. los de Pokémon). No es un decomp de MvDK, pero tampoco es
-  nuestro: ¿se puede usar como referencia, o se decompila también desde cero?
+### Decidido (Daniel, 2026-10-24)
+- **Motor de sonido (m4a/"Sappy")**: biblioteca del SDK que comparten muchos juegos de GBA; se puede usar como
+  referencia su decompilación pública en proyectos de *otros* juegos (no de MvDK).
+- **A7 descartada**: el port a PS2 espera a que el grupo player (y cada enemigo) esté casado byte a byte.
 
 ## Risks / Trade-offs
 
@@ -71,5 +71,4 @@ funciones que lo pidan, A7 para el port, A8 al llegar a Mario.
 
 ## Open Questions
 
-- ¿m4a desde cero o con referencia pública? (arriba)
-- ¿El port usa C `NONMATCHING` del grupo player (A7) o espera al match?
+- Ninguna abierta (ver "Decidido").
