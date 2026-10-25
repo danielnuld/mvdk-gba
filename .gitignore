@@ -6,3 +6,4 @@ data/
 *.o
 *.elf
 __pycache__/
+baserom.ok

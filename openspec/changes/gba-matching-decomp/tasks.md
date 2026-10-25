@@ -1,8 +1,8 @@
 ## 0. Línea base idéntica
 
-- [ ] 0.1 `tools/build.sh`: sincroniza el repo al disco de WSL y corre `make`; verifica el md5 de `baserom.gba` antes de nada
-- [ ] 0.2 `rom.s` con la ROM como `.incbin` por rangos + linker script (ROM 0x08000000) + `make` que compara md5
-- [ ] 0.3 Gate: `make` imprime `mvdk.gba: OK` (md5 `ceda12928a686878795def3b413ccfc2`) y `git ls-files` no contiene datos de la ROM
+- [x] 0.1 `tools/build.sh`: sincroniza el repo al disco de WSL y corre `make`; verifica el md5 de `baserom.gba` antes de nada
+- [x] 0.2 `rom.s` con la ROM como `.incbin` por rangos + linker script (ROM 0x08000000) + `make` que compara md5
+- [x] 0.3 Gate: `make` imprime `mvdk.gba: OK` (md5 `ceda12928a686878795def3b413ccfc2`) y `git ls-files` no contiene datos de la ROM
 
 ## 1. Desensamblador propio
 
