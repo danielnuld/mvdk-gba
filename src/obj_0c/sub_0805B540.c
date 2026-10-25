@@ -1,19 +1,15 @@
-#include "global.h"
+#include "player.h"
 
-extern u8 gUnk_03000480[];
+extern u8 gUnk_03000480;
 extern u8 gUnk_08661EB8[];
-s32 sub_0804A644();
-s32 sub_0805AD54();
 
-void sub_0805B540(s32 param_1)
+void sub_0804A644(struct Player *p, u16 anim, u8 flip, u8 palette, void *table);
+u8 sub_0805AD54(struct Player *o);
 
+void sub_0805B540(struct Player *o)
 {
-  s8 cVar1;
-  
-  cVar1 = sub_0805AD54();
-  if ((cVar1 == '\0') && (((*(u32 *)(param_1 + 0x5c) & 0xf0) >> 4 & 4) != 0)) {
-    sub_0804A644(param_1,0x11,*(u8 *)(param_1 + 0x40),*gUnk_03000480,gUnk_08661EB8);
-    *(u32 *)(param_1 + 0x5c) = 0x100000;
-  }
-  return;
+    if (!sub_0805AD54(o) && (((o->x5C & 0xF0) >> 4) & 4)) {
+        sub_0804A644(o, 0x11, o->x40, gUnk_03000480, gUnk_08661EB8);
+        o->x5C = 0x100000;
+    }
 }

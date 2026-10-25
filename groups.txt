@@ -607,7 +607,6 @@ sub_0805A594 obj_0c
 sub_0805A698 obj_0c
 sub_0805A760 obj_0c
 sub_0805A87C obj_0c
-sub_0805A8BC obj_0c
 sub_0805AA50 obj_0c
 sub_0805AAF0 obj_0c
 sub_0805AB90 obj_0c

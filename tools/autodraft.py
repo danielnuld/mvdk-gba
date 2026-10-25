@@ -166,7 +166,7 @@ def main():
         matched += 1
         print(f'{name}: OK')
         if write:
-            d = f'src/{group.get(name, "other")}'
+            d = 'src/auto'  # hand-written C from an agent replaces these (merge)
             os.makedirs(d, exist_ok=True)
             open(f'{d}/{name}.c', 'w').write(c)
             new = set(re.findall(r'\bgUnk_([0-9A-F]{8})\b', c)) - {n[5:] for n in check.symbols()}

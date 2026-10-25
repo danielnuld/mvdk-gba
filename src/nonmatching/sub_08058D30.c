@@ -1,0 +1,94 @@
+/* NONMATCHING: register allocation (params/dma/oam base in different regs, extra stack slot); logic of the 3 sprite pieces + DMA tail is right */
+#include "player.h"
+
+extern s32 gUnk_030009C4;
+extern u32 gUnk_030019A0;
+extern struct Player *gUnk_03001C78;
+extern struct Player *gUnk_030019AC;
+extern struct OamData gUnk_03000EA0[];
+extern s32 gUnk_030003E8;
+extern s32 gUnk_030003EC;
+extern s32 gUnk_030003E4;
+extern s16 gUnk_030003DE;
+extern s16 gUnk_030012A0;
+extern s16 gUnk_03001710;
+extern u8 gUnk_030003C8;
+extern const u8 gUnk_08657324[];
+extern const u8 gUnk_0865732C[];
+extern const u8 gUnk_086573AC[];
+extern const u8 gUnk_0854337C[];
+extern const u8 gUnk_08543384[];
+extern const u8 gUnk_0851F560[];
+extern const u8 gUnk_0851F568[];
+
+#define DMA3_SET(src, dst, ctrl)                        \
+    {                                                   \
+        volatile u32 *dma = (volatile u32 *)0x040000D4; \
+        dma[0] = (u32)(src);                            \
+        dma[1] = (u32)(dst);                            \
+        dma[2] = (ctrl);                                \
+        dma[2];                                         \
+    }
+
+void sub_08058D30(u16 *oamIndex, u16 *tileNum, u16 *vramOffset)
+{
+    u16 dy = 0xFFED;
+
+    if (gUnk_030009C4 == 0x1F && !(gUnk_030019A0 & 0x10000000))
+        return;
+    if (gUnk_03001C78->x04 == 8 && gUnk_03001C78->x54 > 0x1B) {
+        if (gUnk_03001C78->x54 <= 0x1F)
+            dy = 0xFFF4;
+        else if (gUnk_03001C78->x54 <= 0x25)
+            dy = 0;
+        else if (gUnk_03001C78->x54 <= 0x29)
+            dy = 0xFFF1;
+        else if (gUnk_03001C78->x54 <= 0x2D)
+            dy = 0xFFF2;
+    }
+
+    DMA3_SET(gUnk_08657324, &gUnk_03000EA0[*oamIndex], 0x84000002);
+    DMA3_SET(gUnk_086573AC, 0x06010000 + *vramOffset, 0x84000020);
+    gUnk_03000EA0[*oamIndex].tileNum += *tileNum;
+    gUnk_03000EA0[*oamIndex].x = gUnk_030003E8 - (gUnk_030012A0 >> 1) + 0x35;
+    gUnk_03000EA0[*oamIndex].y = gUnk_030003EC - (gUnk_03001710 >> 1) + dy;
+    (*oamIndex)++;
+    *tileNum += 4;
+    *vramOffset += 0x80;
+
+    DMA3_SET(gUnk_08657324, &gUnk_03000EA0[*oamIndex], 0x84000002);
+    DMA3_SET(gUnk_0865732C, 0x06010000 + *vramOffset, 0x84000020);
+    gUnk_03000EA0[*oamIndex].tileNum += *tileNum;
+    gUnk_03000EA0[*oamIndex].x = gUnk_030003E8 - (gUnk_030012A0 >> 1) + 0x35;
+    gUnk_03000EA0[*oamIndex].y = gUnk_030003EC - (gUnk_03001710 >> 1) - 0x20 + dy;
+    (*oamIndex)++;
+    *tileNum += 4;
+    *vramOffset += 0x80;
+
+    DMA3_SET(gUnk_08657324, &gUnk_03000EA0[*oamIndex], 0x84000002);
+    DMA3_SET(gUnk_0865732C, 0x06010000 + *vramOffset, 0x84000020);
+    gUnk_03000EA0[*oamIndex].tileNum += *tileNum;
+    gUnk_03000EA0[*oamIndex].x = gUnk_030003E8 - (gUnk_030012A0 >> 1) + 0x35;
+    gUnk_03000EA0[*oamIndex].y = gUnk_030003EC - (gUnk_03001710 >> 1) - 0x40 + dy;
+    (*oamIndex)++;
+    *tileNum += 4;
+    *vramOffset += 0x80;
+
+    if (gUnk_030003C8 == 1) {
+        DMA3_SET(gUnk_0854337C, &gUnk_03000EA0[*oamIndex], 0x84000002);
+        DMA3_SET(gUnk_08543384 + (gUnk_030003DE << 10), 0x06010000 + *vramOffset, 0x84000100);
+    } else if (gUnk_030003C8 == 2) {
+        DMA3_SET(gUnk_0851F560, &gUnk_03000EA0[*oamIndex], 0x84000002);
+        DMA3_SET(gUnk_0851F568 + (gUnk_030003DE << 10), 0x06010000 + *vramOffset, 0x84000100);
+    } else {
+        return;
+    }
+    gUnk_03000EA0[*oamIndex].tileNum += *tileNum;
+    gUnk_03000EA0[*oamIndex].hFlip = 1;
+    gUnk_03000EA0[*oamIndex].paletteNum = 0;
+    gUnk_03000EA0[*oamIndex].x = (gUnk_030003E4 >> 8) - (gUnk_030012A0 >> 1);
+    gUnk_03000EA0[*oamIndex].y = (gUnk_030019AC->y >> 8) - (gUnk_03001710 >> 1);
+    (*oamIndex)++;
+    *tileNum += 0x20;
+    *vramOffset += 0x400;
+}

@@ -1,18 +1,12 @@
-#include "global.h"
+#include "player.h"
 
-extern u8 gUnk_03001A1C[];
-s32 sub_0805A304();
-s32 sub_0805A594();
+extern u32 gUnk_03001A1C;
 
-void sub_0805B4F4(s32 param_1)
+u8 sub_0805A304(struct Player *o);
+void sub_0805A594(struct Player *o);
 
+void sub_0805B4F4(struct Player *o)
 {
-  s8 cVar1;
-  
-  cVar1 = sub_0805A304();
-  if (((cVar1 == '\0') || ((*(u32 *)gUnk_03001A1C & 0x20000000) == 0)) &&
-     ((*(u8 *)(param_1 + 0xc) & 1) != 0)) {
-    sub_0805A594(param_1);
-  }
-  return;
+    if ((!sub_0805A304(o) || !(gUnk_03001A1C & 0x20000000)) && (o->x0C & 1))
+        sub_0805A594(o);
 }

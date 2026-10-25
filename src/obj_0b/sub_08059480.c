@@ -1,13 +1,9 @@
-#include "global.h"
+#include "player.h"
 
-s32 sub_08039B64();
+void sub_08039B64(u8 index);
 
-void sub_08059480(s32 param_1)
-
+void sub_08059480(struct Player *o)
 {
-  
-  if ((*(u8 *)(param_1 + 0xc) & 1) != 0) {
-    sub_08039B64(*(u8 *)(param_1 + 0x3d));
-  }
-  return;
+    if (o->x0C & 1)
+        sub_08039B64(o->x3D);
 }
