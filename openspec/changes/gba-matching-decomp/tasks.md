@@ -19,7 +19,7 @@
 - [x] 2.3 `tools/progress.py`: funciones y bytes casados, total y por grupo (player, enemies, level, ui, sound, lib)
 - [x] 2.4 (A3) Borrador de C con Ghidra headless por función (`tools/draft.py <func>`)
 - [x] 2.5 (A4) Permutador de variantes de C sobre `check.py`
-- [ ] 2.6 (A5) Firmas de libgcc/BIOS/libc: marcar y casar esas funciones
+- [x] 2.6 (A5) Firmas de libgcc/BIOS/libc: marcar y casar esas funciones
 - [ ] 2.7 Gate: 50 funciones casadas; promedio medido de minutos por función → recalcular el plan
 
 ## 3. Grupo player (Mario)

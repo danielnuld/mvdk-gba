@@ -121,7 +121,9 @@ if __name__ == '__main__':
     if sys.argv[1] == '--as-errors':  # GNU as's errors (a log) on build/rom.s: those lines' instructions as bytes
         lines = open('build/rom.s').read().split('\n')
         bad = {int(lines[int(n) - 1].rsplit('@ ', 1)[1], 16)
-               for n in re.findall(r'rom\.s:(\d+): Error', open(sys.argv[2]).read())}
+               for n in re.findall(r'rom\.s:(\d+): Error', open(sys.argv[2]).read()) if '@ ' in lines[int(n) - 1]}
+        if not bad:
+            sys.exit('as: errors that are not instructions (see the log)')
         raw = load_raw() | bad
         with open('raw.txt', 'w', newline='\n') as f:
             f.write('# instructions GNU as encodes differently: emitted as bytes (tools/split.py)\n')

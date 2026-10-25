@@ -24,6 +24,7 @@ def main():
                 group[name] = g
     except FileNotFoundError:
         pass
+    done |= {n for n in funcs if group[n] == 'lib'}  # libgcc/libc, found by tools/libmatch.py: their sources are public
     rows = collections.defaultdict(lambda: [0, 0, 0, 0])  # functions done, total, bytes done, total
     for name, size in funcs.items():
         for key in ('all', group[name]):
