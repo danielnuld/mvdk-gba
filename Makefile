@@ -40,6 +40,10 @@ baserom.ok: baserom.gba
 	@echo "$(MD5)  baserom.gba" | md5sum -c --status || { echo "baserom.gba: not the expected ROM (md5 $(MD5))"; exit 1; }
 	@touch $@
 
+# Ghidra's C drafts of every function into build/drafts/ (tools/draft.sh; minutes)
+drafts:
+	sh tools/draft.sh
+
 clean:
 	rm -rf build baserom.ok
-.PHONY: compare clean raw
+.PHONY: compare clean drafts raw
