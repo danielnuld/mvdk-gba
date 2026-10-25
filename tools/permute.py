@@ -34,7 +34,9 @@ def main():
                         f'{check.AGBCC} {" ".join(check.FLAGS)} -o "$3.s" "$1" && '
                         'arm-none-eabi-as -mcpu=arm7tdmi -mthumb-interwork "$3.s" -o "$3"\n')
     os.chmod(cc, 0o755)
-    open(os.path.join(d, 'settings.toml'), 'w').write(f'func_name = "{name}"\ncompiler_type = "gcc"\n')
+    # no statement removal/insertion or condition rewrites: those "improve" the score by changing behaviour
+    open(os.path.join(d, 'settings.toml'), 'w').write(f'func_name = "{name}"\ncompiler_type = "gcc"\n[weight_overrides]\n'
+                                                       'perm_remove_ast = 0\nperm_ins_block = 0\nperm_condition = 0\n')
     log = os.path.join(d, 'permuter.log')  # its progress line is megabytes: kept there, the improvements shown
     with open(log, 'w') as f:
         subprocess.run(['timeout', str(seconds), 'python3', PERMUTER, d, '-j8', '--stop-on-zero', '--best-only'],

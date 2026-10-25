@@ -65,6 +65,21 @@ Patterns found while matching the player group (phase 3) and Mario's check funct
 | two loads into separate registers instead of load + sum | the sum is a new variable: `bottom = y + hgt;`, not `hgt += y` |
 | the shared `return 0` right after a call | `if (a == 0 \|\| f(...) != 0) return 0;` (two `if`s lay out differently) |
 | a ROM string | `extern const char gUnk_ADDR[]`; a literal would land in this object's rodata |
+| a masked u8 field ANDed with the masked byte in r0 | `x & (a->f % 16)`; `& 0xF` swaps the `ands` operands (or the source was `(p->x5C & 0xF) & a->x06`) |
+| `cmp #0xb; beq; cmp #0xa; bne` (not folded into a range) | `(r &= 0x7F) == 0xB \|\| r == 0xA` |
+| an out-of-line else arm branching back into a shared compare (abs) | `if (a > b) { if (a - b > K) return 0; } else if (b - a > K) return 0;` |
+| registers tied by declaration order | the order of the local declarations matters (`s32 top, left, bottom, right;`): try every order |
+| `a[i] = b[i] = 0` store and pool order | chained assignments; separate statements do not hoist all the addresses |
+| `adds t, s, #K; adds r, x, t` | `p->x + 0x400 + s`; `p->x + (s + K)` gives x+K then +s |
+| `ldr =-0x100` inside the branch of a sign helper | a ternary macro; an inline with if/else hoists the literal load |
+| `lsls #0x10; lsrs #0x15` from a stored u16 | `e->x32 = d->x04; e->x34 = e->x32 >> 5;`; a u16 local gives `lsrs #5` |
+| a linear `cmp/beq` chain re-extending a u16 | an `\|\|` chain; a sparse `switch` becomes a binary tree |
+| `lsls #0x1b; lsrs #0x1f` copying a 1-bit field then testing it | `u32 flip = a->oam.hFlip; b->oam.hFlip = flip; if (flip)` |
+| `ldr =gPlayer` before `muls`, the value loaded after | index inside a `static inline` taking the s8 slot |
+| `ldrb [rX, #imm]; lsls; asrs` instead of `ldrsb` | a `(s8)` cast of a u8 field (Thumb ldrsb has only reg+reg) |
+| symbol addresses hoisted to entry before a loop | globals stored after the loop; which ones depends on register priority |
+| `gStruct.field` with no base register copy | write the global each time; a `t = &gStruct` local adds copies |
+| high registers given out | on Thumb in the order ip, r8, sb, sl; `-dg` .greg lists refs and live length |
 
 | two identical tails not merged (a call emitted twice) | a call that falls straight into a join label gets a `(use (const_int 0))` nop (flow.c), so its tail differs: put the same statement (e.g. the shared store and `return`) after the call in every branch. See it with `-dJ` (grep `.jump2` for `use (const_int 0)`) |
 | a call's argument set-up slightly out of order | change the parameter types in the callee's prototype (e.g. a function pointer's `s32` to `s16`) |
@@ -101,3 +116,6 @@ The permuter (tools/permute.py) "cheats" on these: its best scores tend to come 
 Moving a file from src/ to src/nonmatching/ leaves its build/src/*.s behind: delete it and build/rom.s before
 `make compare`. A scratch script named dis.py shadows Python's `dis` and breaks capstone. From Git Bash, WSL scripts
 need `MSYS_NO_PATHCONV=1`.
+
+tools/permute.py zeroes the permuter's statement-removal, block-insertion and condition weights, the source of its
+"cheating" outputs.
