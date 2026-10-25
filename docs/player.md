@@ -1,5 +1,8 @@
 # Mario and the objects (player group, 0x080394A8–0x0803F4B0)
 
+The group also has 78 check functions in 0x0803F4B0–0x0804ADB8 used only by Mario's actions (+24, see
+docs/enemies.md); phase 3 matched the object system, not those.
+
 Mario is not special: he is slot 0 of the game's object array, and the 37 functions of the player group are the object
 system every actor goes through (spawn, animation, collision, OAM). What follows is what the matched C shows; field
 names in include/player.h are still offsets (`xNN`) until each is certain.

@@ -32,7 +32,9 @@
 
 ## 4. Enemigos y objetos
 
-- [ ] 4.1 Ubicar la tabla de actores y sus funciones de actualización; un subgrupo por enemigo
+- [x] 4.1 Ubicar la tabla de actores y sus funciones de actualización; un subgrupo por enemigo (`docs/enemies.md`: no hay
+  función de actualización por enemigo; grupos `actions` y `obj_NN` en `groups.txt`)
+- [ ] 4.1b Las 78 funciones de chequeo exclusivas de Mario (0x0803F4B0–0x0804ADB8) que faltaron en la fase 3
 - [ ] 4.2 (A2) Decompilar por enemigo, por orden de aparición en los mundos
 - [ ] 4.3 `docs/enemies.md` por enemigo: estados, transiciones, velocidades, temporizadores
 - [ ] 4.4 Gate: todos los enemigos casados
