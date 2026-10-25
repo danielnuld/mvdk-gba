@@ -56,6 +56,15 @@ Patterns found while matching the player group (phase 3) and Mario's check funct
 | `ldrb; orrs #0xFF; strb` for a byte set to -1 | an 8-bit bitfield in a u16 unit (`struct { u16 v:8; } *l = (void *)&p->x43; l->v = 0xFF;`); a `u8 v:8` or `= -1` folds to a constant store |
 | `movs rX,#0; ldrsb rX,[rA,rX]` vs `ldrb; lsl; asr` | register allocation only: the first form appears when the destination equals the address register |
 | which of two identical tails cross-jumping keeps | the jump processed first (earliest in insn order) is redirected to the other copy |
+| `muls` with the `&gPlayer` literal loaded before the multiply | `struct Player *o = &gPlayer[slot]; o->x`; `gPlayer[slot].x` gives `ldr; ldr; muls` |
+| one `x += 8` reached from a loop's skip test and the fallthrough | `if (s[i] == ' ') { x += 8; continue; }` plus `x += 8` again at the end of the body (raises x's priority; cross-jumped back) |
+| `ldrb; adds #1; strb; lsls/lsrs #0x18; cmp` | `g.f++; if (g.f > K) g.f = 0;`, not `if (++g.f > K)` |
+| `movs #0xff; orrs r0, rSaved; strb` with an early `ldrb` | `u32 id = (u8)m->x43;` at the top, `m->x43 = id \| 0xFF;` |
+| an s8 compared then stored from the same `ldrsb` register | an `s32` local: `(b = o->x0B) == p->x3D` … `o->x43 = b;` |
+| an alias copy placed after a loop body's first test | `struct T *q;` at loop scope, `q = e;` inside the `if` |
+| two loads into separate registers instead of load + sum | the sum is a new variable: `bottom = y + hgt;`, not `hgt += y` |
+| the shared `return 0` right after a call | `if (a == 0 \|\| f(...) != 0) return 0;` (two `if`s lay out differently) |
+| a ROM string | `extern const char gUnk_ADDR[]`; a literal would land in this object's rodata |
 
 | two identical tails not merged (a call emitted twice) | a call that falls straight into a join label gets a `(use (const_int 0))` nop (flow.c), so its tail differs: put the same statement (e.g. the shared store and `return`) after the call in every branch. See it with `-dJ` (grep `.jump2` for `use (const_int 0)`) |
 | a call's argument set-up slightly out of order | change the parameter types in the callee's prototype (e.g. a function pointer's `s32` to `s16`) |
