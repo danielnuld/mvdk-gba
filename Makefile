@@ -19,7 +19,7 @@ build/rom.o: build/rom.s
 
 # the ROM as assembly (Nintendo's code: generated here, never committed); raw.txt: instructions kept as bytes;
 # the functions decompiled in src/ go in as agbcc compiles them
-C_ASM := $(patsubst src/%.c,build/src/%.s,$(wildcard src/*.c src/player/*.c))
+C_ASM := $(patsubst src/%.c,build/src/%.s,$(filter-out src/nonmatching/%,$(wildcard src/*.c src/*/*.c)))
 build/rom.s: baserom.ok symbols.txt tools/split.py tools/disasm.py $(wildcard raw.txt) $(C_ASM)
 	@mkdir -p build
 	python3 tools/split.py baserom.gba symbols.txt $@ $(C_ASM)
