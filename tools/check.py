@@ -31,7 +31,7 @@ def source_of(name):
     for root, _, files in os.walk('src'):
         for f in files:
             p = os.path.join(root, f)
-            if f.endswith('.c') and re.search(rf'^\w[\w\s\*]*\b{name}\s*\(', open(p).read(), re.M):
+            if f.endswith('.c') and re.search(rf'^\w[\w\s\*]*\b{name}\s*\([^;]*$', open(p).read(), re.M):
                 return p
     sys.exit(f'{name}: no src/*.c defines it')
 

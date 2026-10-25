@@ -1,6 +1,3 @@
-/* NONMATCHING: same size, one instruction out of place. At 0803A21A (the gUnk_03000C2C(o, i + 1) call in the
- * second object loop) the ROM moves the second argument (mov r1, sb) before loading the function pointer
- * (ldr r2, [r0]); ours moves it after mov r0, r8. Everything else is byte-identical. */
 #include "player.h"
 
 /* +7C: the object's OAM attributes (attr0 low byte = Y, attr1 = X:9 ... hflip at bit 12) */
@@ -71,7 +68,7 @@ extern u8 gUnk_03001B64;
 extern u8 gUnk_03001B50;
 extern u32 gUnk_03001A58;
 extern u8 gUnk_03001950;
-extern void (*gUnk_03000C2C)(struct Player *, s32);
+extern void (*gUnk_03000C2C)(struct Player *, s16);
 extern struct Player *gUnk_030019AC;
 
 void sub_080070E8(u32, u32);

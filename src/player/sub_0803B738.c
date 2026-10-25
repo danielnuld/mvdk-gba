@@ -1,8 +1,3 @@
-/* NONMATCHING: everything matches except one cross-jump near the end. In the ROM, the 0x400000 branch
- * (a8, anim 0x4F) shares the tail `movs r0,#0x6a..bl sub_08071990` with the 0x800000 branch (b 0803C272),
- * while agbcc here emits the call twice. Since ours is 10 bytes longer, the literal pool offsets after it
- * (C216 onward) and the end of the function shift too. Note the uninitialized `n` (stored at sp+0x1A0)
- * written to a2.x02 before it gets assigned: the ROM does this as well. */
 #include "player.h"
 
 struct Unk28 {
@@ -447,6 +442,8 @@ s32 sub_0803B738(struct Player *q, struct Player *p)
         s->x1C = 0x100800;
         sub_0803ED98(p, s, 0x4F);
         sub_08071990(0x6A, 8, 0x10, 0x40, 0, 0x80, 0);
+        p->x48 = -1;
+        return 1;
     } else {
         struct Unk28 *s;
         if (!(gUnk_030019A0 & 0x800000))
@@ -458,6 +455,8 @@ s32 sub_0803B738(struct Player *q, struct Player *p)
         sub_0803ED98(p, s, 0x50);
         p->x -= 0x200;
         sub_08071990(0x6A, 8, 0x10, 0x40, 0, 0x80, 0);
+        p->x48 = -1;
+        return 1;
     }
     p->x48 = -1;
     return 1;
