@@ -49,3 +49,9 @@ _fpadd_parts_08075984 lib
 memcpy lib
 memset lib
 strlen lib
+_call_via_r0 lib
+_call_via_r1 lib
+_call_via_r2 lib
+_call_via_r3 lib
+_call_via_r4 lib
+_call_via_r5 lib

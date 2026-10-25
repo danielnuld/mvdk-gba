@@ -8,6 +8,17 @@
   documentación pública del hardware (GBATEK).
 - Costo base si todo fuera a mano: ~20 min de promedio por función (estimado) ≈ 600–700 h solo de decompilar.
 
+## Medido en la fase 2 (2026-10-24)
+
+- agbcc con `-mthumb-interwork -O2 -fhex-asm` casa (old_agbcc también: aún no hay función que los distinga).
+- 1,830 funciones (1,773 del juego + 57 de libgcc/libc halladas por bytes); 54 del juego casadas en C.
+- Tiempo por función, medido: ≤ 20 bytes ~8 s (46 funciones en 6 min); 110 bytes con lógica 80 s al primer intento;
+  250 bytes (dos bucles, dos llamadas, 7 argumentos) > 8 min sin casar: la lógica sale rápido, la asignación de
+  registros es la que cuesta. El permutador no la resolvió en 5 min (su mejor puntaje metía un `return` temprano).
+- Proyección (estimado sobre la distribución real de tamaños): ≤ 50 B 355 funciones ~1 h; 51–200 B 745 ~20–37 h;
+  201–500 B 442 ~110–220 h; 501–1000 B 161 ~160 h; > 1000 B 70 ~210 h → ~500–600 h en serie. Con agentes en
+  paralelo (A2) el tiempo de reloj podría bajar a ~60–120 h (estimado, sin medir aún).
+
 ## Goals / Non-Goals
 
 **Goals:**

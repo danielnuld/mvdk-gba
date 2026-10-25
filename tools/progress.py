@@ -6,7 +6,8 @@ import glob
 import re
 
 
-def main():
+def state():
+    """-> (functions {name: size}, done {names}, group {name: group})"""
     funcs = {}
     for line in open('symbols.txt'):
         if line.strip() and not line.startswith('#'):
@@ -15,7 +16,11 @@ def main():
                 funcs[name] = int(size, 16)
     done = set()
     for p in glob.glob('src/**/*.c', recursive=True):
-        done |= {m for m in re.findall(r'^\w[\w\s\*]*?\b(\w+)\s*\([^;]*$', open(p).read(), re.M) if m in funcs}
+        if 'nonmatching' in p:  # C kept while it does not match yet: not decompiled
+            continue
+        # definitions: a name, its parameters, then a body (not a prototype's ';')
+        done |= {m for m in re.findall(r'^\w[\w\s\*]*?\b(\w+)\s*\([^)]*\)\s*(?:\{.*)?$', open(p).read(), re.M)
+                 if m in funcs}
     group = collections.defaultdict(lambda: 'other')
     try:
         for line in open('groups.txt'):
@@ -25,6 +30,11 @@ def main():
     except FileNotFoundError:
         pass
     done |= {n for n in funcs if group[n] == 'lib'}  # libgcc/libc, found by tools/libmatch.py: their sources are public
+    return funcs, done, group
+
+
+def main():
+    funcs, done, group = state()
     rows = collections.defaultdict(lambda: [0, 0, 0, 0])  # functions done, total, bytes done, total
     for name, size in funcs.items():
         for key in ('all', group[name]):

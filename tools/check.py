@@ -47,35 +47,44 @@ def build(src, name, syms, tmp):
     """-> the function's bytes as compiled and placed at its ROM address"""
     pre = run(['cpp', '-nostdinc', '-undef', '-Iinclude', src])
     asm = run([AGBCC] + FLAGS + ['-o', '-'], input=pre)
-    s, o, elf, bin_ = (os.path.join(tmp, x) for x in ('f.s', 'f.o', 'f.elf', 'f.bin'))
+    s, o, elf, bin_, ld = (os.path.join(tmp, x) for x in ('f.s', 'f.o', 'f.elf', 'f.bin', 'f.ld'))
+    # each function in its own section, so every function of the file lands at its own ROM address (calls between
+    # them then resolve as in the ROM)
+    funcs = re.findall(r'\t\.globl\t(\w+)\n', asm)
+    asm = re.sub(r'(\t\.align\t2, 0\n)?(\t\.globl\t(\w+)\n)', r'\t.section .text.\3,"ax",%progbits\n\1\2', asm)
     open(s, 'w').write(asm)
     run(['arm-none-eabi-as', '-mcpu=arm7tdmi', '-mthumb-interwork', s, '-o', o])
-    offs = {m.group(2): int(m.group(1), 16) for m in re.finditer(r'^([0-9a-f]+) [Tt] (\w+)$', run(['arm-none-eabi-nm', o]), re.M)}
-    if name not in offs:
+    if name not in funcs:
         sys.exit(f'{name}: not in {src}')
     addr, size, _ = syms[name]
-    defined = set(offs)
+    placed = [f for f in funcs if f in syms]
     # every other symbol where it is, Thumb functions marked as such (else ld puts an interworking stub on BLs)
     ss, so = os.path.join(tmp, 'syms.s'), os.path.join(tmp, 'syms.o')
     with open(ss, 'w') as f:
         for n, (a, _, k) in syms.items():
-            if n not in defined:
+            if n not in funcs:
                 f.write(f'.global {n}\n' + (f'.thumb_set {n}, {a:#x}\n' if k == 'thumb' else f'.set {n}, {a:#x}\n'))
     run(['arm-none-eabi-as', '-mthumb-interwork', ss, '-o', so])
-    run(['arm-none-eabi-ld', f'-Ttext={addr - offs[name]:#x}', '-o', elf, o, so])
-    run(['arm-none-eabi-objcopy', '-O', 'binary', '-j', '.text', elf, bin_])
-    return open(bin_, 'rb').read()[offs[name]:offs[name] + size]
+    with open(ld, 'w') as f:
+        f.write('SECTIONS {\n' + ''.join(f'  .text.{n} {syms[n][0]:#x} : {{ *(.text.{n}) }}\n' for n in placed) + '}\n')
+    run(['arm-none-eabi-ld', '-T', ld, '-o', elf, o, so])
+    run(['arm-none-eabi-objcopy', '-O', 'binary', '-j', f'.text.{name}', elf, bin_])
+    return open(bin_, 'rb').read()[:size]
 
 
 def first_diff(a, b, addr, thumb):
     md = capstone.Cs(capstone.CS_ARCH_ARM, capstone.CS_MODE_THUMB if thumb else capstone.CS_MODE_ARM)
     rom = list(md.disasm(a, addr))
     ours = list(md.disasm(b, addr))
-    for k, (x, y) in enumerate(zip(rom, ours)):
-        if x.bytes != y.bytes:
-            lines = [f'  ROM  {i.address:08X} {i.mnemonic} {i.op_str}' for i in rom[k:k + 4]]
-            lines += [f'  ours {i.address:08X} {i.mnemonic} {i.op_str}' for i in ours[k:k + 4]]
-            return '\n'.join(lines)
+
+    def shape(i):  # an instruction without the offsets that only move because something else did
+        return re.sub(r'\[pc, #0x[0-9a-f]+\]|#0x[0-9a-f]{6,}', '<pc>', f'{i.mnemonic} {i.op_str}')
+    for exact in (False, True):  # the first real divergence, else the first byte difference
+        for k, (x, y) in enumerate(zip(rom, ours)):
+            if (x.bytes != y.bytes) if exact else (shape(x) != shape(y)):
+                lines = [f'  ROM  {i.address:08X} {i.mnemonic} {i.op_str}' for i in rom[k:k + 4]]
+                lines += [f'  ours {i.address:08X} {i.mnemonic} {i.op_str}' for i in ours[k:k + 4]]
+                return '\n'.join(lines)
     return f'  sizes: ROM {len(a)} bytes, ours {len(b)}'
 
 
