@@ -183,6 +183,17 @@ def run():
                     found += 1
         if not found:
             break
+    # a "function" inside another one's instructions without a prologue of its own is a block of that one (the
+    # target of agbcc's long bl jump, a shared epilogue): folded back
+    owner = {}
+    for e in sorted(funcs, key=lambda e: -len(funcs[e][1])):
+        for a in funcs[e][1]:
+            owner.setdefault(a, e)
+    for e in list(funcs):
+        t = funcs[e][0]
+        prologue = b[e - ROM + 1] == 0xB5 if t else word(e) & 0xFFFF4000 == 0xE92D4000
+        if owner.get(e, e) != e and not prologue:
+            del funcs[e]
     return funcs
 
 
@@ -200,16 +211,29 @@ def main():
     lo, hi = min(funcs), max(funcs)
     print(f'functions from {lo:08X} to {hi:08X}')
     assert ROM in funcs and len(funcs) > 1000, 'the entry and the bulk of the code must be found'
-    if '--write' in sys.argv:
+    if '--write' in sys.argv:  # merged: the names already given and the data symbols stay
+        names, data = {}, []
+        try:
+            for line in open('symbols.txt'):
+                if line.strip() and not line.startswith('#'):
+                    a, name, size, kind = line.split()[:4]
+                    if kind in ('thumb', 'arm'):
+                        names[int(a, 16)] = name
+                    else:
+                        data.append(line.rstrip('\n'))
+        except FileNotFoundError:
+            pass
+        lines = []
+        entries = sorted(funcs)
+        for k, e in enumerate(entries):
+            t, insns, pools = funcs[e]
+            end = max([a + n for a, n in insns.items()] + [p + 4 for p in pools if p >= e and p < e + 0x1000])
+            if k + 1 < len(entries):
+                end = min(end, entries[k + 1])  # a branch into a neighbour is not its body
+            lines.append(f'{e:08X} {names.get(e, f"sub_{e:08X}")} {end - e:X} {"thumb" if t else "arm"}')
         with open('symbols.txt', 'w', newline='\n') as f:
-            f.write('# address name size type (thumb/arm function); tools/disasm.py --write\n')
-            entries = sorted(funcs)
-            for k, e in enumerate(entries):
-                t, insns, pools = funcs[e]
-                end = max([a + n for a, n in insns.items()] + [p + 4 for p in pools if p >= e and p < e + 0x1000])
-                if k + 1 < len(entries):
-                    end = min(end, entries[k + 1])  # a branch into a neighbour is not its body
-                f.write(f'{e:08X} sub_{e:08X} {end - e:X} {"thumb" if t else "arm"}\n')
+            f.write('# address name size type: functions (thumb/arm; tools/disasm.py --write keeps their names), data\n')
+            f.write('\n'.join(sorted(lines + data)) + '\n')
         print('symbols.txt written')
 
 

@@ -17,10 +17,19 @@ build/mvdk.elf: build/rom.o ld_script.ld
 build/rom.o: build/rom.s
 	$(AS) $< -o $@
 
-# the ROM as assembly (Nintendo's code: generated here, never committed); raw.txt: instructions kept as bytes
-build/rom.s: baserom.ok symbols.txt tools/split.py tools/disasm.py $(wildcard raw.txt)
+# the ROM as assembly (Nintendo's code: generated here, never committed); raw.txt: instructions kept as bytes;
+# the functions decompiled in src/ go in as agbcc compiles them
+C_ASM := $(patsubst src/%.c,build/src/%.s,$(wildcard src/*.c))
+build/rom.s: baserom.ok symbols.txt tools/split.py tools/disasm.py $(wildcard raw.txt) $(C_ASM)
 	@mkdir -p build
-	python3 tools/split.py baserom.gba symbols.txt $@
+	python3 tools/split.py baserom.gba symbols.txt $@ $(C_ASM)
+
+# the game's compiler and flags (tools/check.py: the same)
+AGBCC ?= /root/agbcc/agbcc
+CFLAGS := -mthumb-interwork -O2 -fhex-asm
+build/src/%.s: src/%.c $(wildcard include/*.h)
+	@mkdir -p build/src
+	cpp -nostdinc -undef -Iinclude $< | $(AGBCC) $(CFLAGS) -o $@
 
 # after a mismatch: the differing instructions go to raw.txt (then make again)
 raw: build/mvdk.gba
