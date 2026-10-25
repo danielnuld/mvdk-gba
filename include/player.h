@@ -48,7 +48,7 @@ struct Player {
     s16 x30;  /* written by 4: sub_08039C44, sub_0803D800, sub_0803D96C, sub_0803DD20 */
     s16 x32;  /* written by 4: sub_08039C44, sub_0803D800, sub_0803D96C, sub_0803DD20 */
     u8 x34;  /* written by 1: sub_080394A8 */
-    u8 pad_35[0x1];
+    u8 x35;  /* sub_080497A0: n+1 of a pending sub_0802BC64(n, 1), 0 = none */
     u16 x36;  /* written by 3: sub_080394A8, sub_08039C44, sub_0803DD20 */
     u8 pad_38[0x2];
     u16 x3A;  /* sub_0803C650: the hit entry value (+2) when the entry has flag 0x1000000 */

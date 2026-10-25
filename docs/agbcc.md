@@ -1,6 +1,6 @@
 # Matching with agbcc: what we have learned
 
-Patterns found while matching the player group (phase 3). Each one is an asm shape in the ROM and the C that gives it.
+Patterns found while matching the player group (phase 3) and Mario's check functions (phase 4). Each one is an asm shape in the ROM and the C that gives it.
 
 | ROM shape | C that gives it |
 |---|---|
@@ -17,6 +17,32 @@ Patterns found while matching the player group (phase 3). Each one is an asm sha
 
 | `muls r0, r4, r0` with gPlayer loaded first | index `gPlayer[id].f` each time instead of a `p = &gPlayer[id]` local (CSE still shares the address) |
 | a call result in r3 instead of r0 after a join | the variable lives across blocks, so global allocation picks it last: duplicate the tail into each branch with a block-scoped variable; cross-jumping merges the tails back |
+| `ldr rX, =-C; adds` on one bound, `movs/lsls` +C on the other | a margin parameter of a `static inline` (`f(p, e, 0x200)`): substituted at inline time, it escapes CSE's "minus of the positive register"; a literal `- 0x200` gives `subs` |
+| `movs r0,#1` / `movs r0,#0` then `cmp r0,#0; beq` | a `static inline` returning u8 (a box-overlap test, etc.) |
+| `movs r0,#0; lsls #0x18; asrs #0x18` before an s8 return | the returned value comes from an inline with a `return` in each branch |
+| `bne L; b ret0; L: movs r0,#1` | `if (!x) return 0; return 1;` |
+| a shared `return 1` block placed early, later failures jumping back to it | nested positive ifs whose inner success returns 0, `return 1;` after the nest; early `return 1`s put it at the end |
+| `beq ret0; b body` | the body written in both branches and cross-jumped into one |
+| one duplicated `return 1` kept, the others `b` to it | the ROM keeps the last one in the source |
+| call arguments computed in r4/r6 then moved to r0..r3 | function-scope variables reused in every branch (global allocation, not tied to r0..r3) |
+| a constant held in r8 and compared twice | `r = f(); if (r == K) { r = g(); if (r == K) ...` with one variable; `&&` lets CSE compare with the saved result |
+| a constant kept in a register across a call (unwanted) | early `return 0` for the first checks, a nested `if (!(...)) { ...; return 1; } return 0;` for the last |
+| `movs rI,#0` before `ldr base` | `for (i = 0, o = gPlayer; ...)`; a separate `o = gPlayer;` reverses them |
+| loop increments in the order i then j | `for (...; i++, j--)`, not `j--` at the end of the body |
+| a loop counter spilled around a call in one loop, a high register in another | a block-scoped `u8 i` per loop (caller-save profitability counts calls per pseudo) |
+| one loaded u8 stored to two globals | `A = q->f; B = A;` |
+| `eors rX, rFlag` with rFlag = the 1 of `flag = 1` | `if (c && x == K) flag = 0;` |
+| abs value whose later `g = 0` reuses a register known 0 | a ternary `(a - b >= 0 ? a - b : b - a)`: an `if (d < 0) d = ...` block lets CSE carry "reg == 0" across it |
+| a loop with an invariant flag hoisted, other loads not | `for (...) { if (g & 1) return 0; if (...) return 1; }`; `break` or a flag rotates/duplicates the test |
+| `bge fail; b common` at the end of one arm | the whole final condition and body duplicated into both arms |
+| `x + K + a` in that order | `p->x += K + a;` (`p->x = p->x - K + a` reassociates) |
+| two stack slots for two branch-local structs | declare both at function scope; block-scoped ones share a slot |
+| a reused constant (`adds r1, #0xff` from a live 1) instead of `movs #0x80; lsls` | split `!(a & 1) && (b & 0x100)` into separate `if`s with returns |
+| the pointer argument copied to r2 | an unused second parameter passed on to the callee, `f(p, a)` |
+| `s8` result with `beq` to `movs #0` | `s32 r; if (g) r = f(); else r = 0; return r;` |
+| `mov sl, rX` copy after the first test of an inlined search | a block-scoped alias (`struct Player *q = o;`) in the `if (o->x98)` body |
+| operand order of `ands` / `cmp` loads | follows the source: `g & a->x07` loads the global first; `g >= a->x0C`, not `a->x0C <= g` |
+| a dead `ldrb` of a global | only a `volatile` access reproduced it (sub_08048818) |
 
 | two identical tails not merged (a call emitted twice) | a call that falls straight into a join label gets a `(use (const_int 0))` nop (flow.c), so its tail differs: put the same statement (e.g. the shared store and `return`) after the call in every branch. See it with `-dJ` (grep `.jump2` for `use (const_int 0)`) |
 | a call's argument set-up slightly out of order | change the parameter types in the callee's prototype (e.g. a function pointer's `s32` to `s16`) |
@@ -49,3 +75,7 @@ blocks, or "set N times".
 Strict aliasing is on: a `u32` store does not force a reload of a pointer-typed load.
 
 The permuter (tools/permute.py) "cheats" on these: its best scores tend to come from an early return. Check its outputs with check.py before believing them.
+
+Moving a file from src/ to src/nonmatching/ leaves its build/src/*.s behind: delete it and build/rom.s before
+`make compare`. A scratch script named dis.py shadows Python's `dis` and breaks capstone. From Git Bash, WSL scripts
+need `MSYS_NO_PATHCONV=1`.
