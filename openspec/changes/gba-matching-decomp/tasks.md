@@ -35,7 +35,7 @@
 - [ ] 4.1 Ubicar la tabla de actores y sus funciones de actualización; un subgrupo por enemigo
 - [ ] 4.2 (A2) Decompilar por enemigo, por orden de aparición en los mundos
 - [ ] 4.3 `docs/enemies.md` por enemigo: estados, transiciones, velocidades, temporizadores
-- [ ] 4.4 Gate: todos los enemigos casados; mvdk-ps2 reemplaza sus comportamientos aproximados
+- [ ] 4.4 Gate: todos los enemigos casados
 
 ## 5. El resto
 
@@ -43,3 +43,10 @@
 - [ ] 5.2 Menús, guardado (flash), e-Reader, minijuegos
 - [ ] 5.3 Sonido (m4a), con la decompilación pública de otros juegos como referencia
 - [ ] 5.4 Gate: 100 % de funciones casadas; `progress.py` en 100 %
+
+## 6. Port (después del decomp)
+
+Daniel (2026-10-25): primero el decomp; mvdk-ps2 no se toca hasta terminarlo.
+
+- [ ] 6.1 mvdk-ps2 toma de `src/` el comportamiento de Mario (salir del pino, salto hacia atrás, resortes, rebotes, escalera) y quita lo estimado
+- [ ] 6.2 mvdk-ps2 reemplaza enemigos, objetos y lógica de nivel por los del decomp
