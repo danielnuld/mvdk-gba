@@ -1,8 +1,3 @@
-/* NONMATCHING: 1 compare differs. In the "old == 0x16F && cur == old" test the ROM sign-extends cur
- * ("lsls/asrs r0, r2, #0x10; cmp r0, r8"); here it compares the u16 directly ("cmp r2, r8"). Every way of making
- * that compare signed tried so far lets gcc hoist the shift and breaks the neighbouring blocks. The cast mix
- * (u16 cur with (s16) only in some compares) is a matching hack, not the real source. Lessons: no variable for
- * a->x1C or &p->x84, because GCSE creates the r6 / stack pseudos the ROM has. */
 #include "player.h"
 
 /* the current action set (p->x84) */
@@ -97,7 +92,7 @@ void sub_0803E444(struct Player *, struct Action *, s32);
 void sub_0803E128(u32, u32);
 void sub_0803DD20(struct Player *, struct AnimEntry *, struct Action *);
 
-#define OAM(p) ((struct OamBits *)&(p)->x7C)
+#define OAM(p) ((struct OamBits *)&(p)->oam)
 #define X81(p) ((struct Nibbles *)((u8 *)(p) + 0x81))
 
 #define UNLINK(g)                                                     \
@@ -140,7 +135,7 @@ void sub_0803ED98(struct Player *p, struct Action *a, u16 n)
     }
     if (a->x1C & 8)
         sub_0803E1F4(p, a);
-    *(struct Oam *)&p->x7C = *e->oam;
+    *(struct Oam *)&p->oam = *e->oam;
     X81(p)->hi = t->palette;
     OAM(p)->x = p->x >> 8;
     OAM(p)->y = p->y >> 8;
@@ -244,18 +239,16 @@ void sub_0803ED98(struct Player *p, struct Action *a, u16 n)
         }
     }
     if (a->x1C & 0x2000000) {
-        u16 cur = p->x04;
-
-        if (old == 0x16F && cur == 0x170)
+        if (old == 0x16F && p->x04 == 0x170)
             p->x08--;
-        else if (old == 0x192 && (s16)cur == 0x193)
+        else if (old == 0x192 && p->x04 == 0x193)
             p->x08--;
-        else if (old == 0x192 && (s16)cur == old)
+        else if (old == 0x192 && p->x04 == 0x192)
             p->x08--;
-        else if (old == 0x16F && cur == old)
+        else if (old == 0x16F && p->x04 == 0x16F)
             p->x08--;
-        else if ((s16)cur != 0x193 && (s16)cur != 0x170 && !(old == 0x16F && (s16)cur == 0x16D)
-                 && !(old == 0x192 && (s16)cur == 0x191) && !(((struct ActionList *)p->x84)->x0C & 0x4000000))
+        else if (p->x04 != 0x193 && p->x04 != 0x170 && !(old == 0x16F && p->x04 == 0x16D)
+                 && !(old == 0x192 && p->x04 == 0x191) && !(((struct ActionList *)p->x84)->x0C & 0x4000000))
             p->x08++;
         if (p->x08 >= ((struct ActionList *)p->x84)->x14)
             p->x08 = ((struct ActionList *)p->x84)->x14 - 1;

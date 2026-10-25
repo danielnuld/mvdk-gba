@@ -21,6 +21,13 @@ Patterns found while matching the player group (phase 3). Each one is an asm sha
 | two identical tails not merged (a call emitted twice) | a call that falls straight into a join label gets a `(use (const_int 0))` nop (flow.c), so its tail differs: put the same statement (e.g. the shared store and `return`) after the call in every branch. See it with `-dJ` (grep `.jump2` for `use (const_int 0)`) |
 | a call's argument set-up slightly out of order | change the parameter types in the callee's prototype (e.g. a function pointer's `s32` to `s16`) |
 
+| `ldr base` before `muls`, then `adds rD, rMul, rBase` | `(T *)(i * sizeof(T) + (u32)base)` with an integer base local; pointer arithmetic orders the operands differently |
+| `cmp rX, r8` where r8 holds `old` | after `if (old == K && ...)` CSE swaps K for old's register: the source is `x == K`, not `x == old` |
+| one ldrh, then lsls/asrs again in every block | repeated reads of an s16 field (GCSE merges loads, not the sign extensions); an s16 local makes PRE hoist the shift |
+
+check.py's diff stops at the first literal pool; for every remaining difference, disassemble the whole function with
+capstone `skipdata=True` and diff with difflib.
+
 To see why a register is wrong: agbcc `-dl -dg` and look in the `.lreg` dump for a "user var" register used across
 blocks, or "set N times".
 

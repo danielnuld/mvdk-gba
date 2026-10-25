@@ -1,6 +1,3 @@
-/* NONMATCHING: 2 instructions differ, register allocation only: after the second sub_08038DF4 call the gPlayer base
- * should be loaded into r1 and the object computed as "adds r0, r0, r1" (mul + base); here it is r3 and
- * "adds r0, r3, r0". Reusing h as the base temp is what got this close. */
 #include "player.h"
 
 struct Box {
@@ -71,8 +68,11 @@ void sub_0803C4C8(struct Player *p)
         id = sub_08038DF4(0xFF, 0xC1, 0, 0, 0, 0);
         sub_08071990(0x81, 8, 0x10, 0x40, 0, 0x80, 0);
     }
-    h = (s16 *)gPlayer;
-    o = &((struct Player *)h)[id];
+    {
+        u32 base = (u32)gPlayer;
+
+        o = (struct Player *)(id * sizeof(struct Player) + base);
+    }
     {
         s32 nx = x - 0x800;
         s32 ny;
