@@ -1,4 +1,3 @@
-/* NONMATCHING: the hFlip if/else that sets oam->x in the sub-sprite block: ROM computes x in both branches and shares the 9-bit store (lsls/lsrs #0x17) after the join and its else branch loads obj->x before the offset; a shared temp (or ?:) gets that tail but throws the whole register allocation off (obj r8 instead of r6). Everything else matches. */
 #include "player.h"
 
 /* the 0x24-byte animation cell obj->x88 points at */
@@ -50,16 +49,14 @@ void sub_0803CE1C(struct Player *obj, u16 *oamIndex, u16 *tileNum, u16 *vramOffs
     s32 camY = gUnk_030012F4;
     struct AnimCell *cell, *cell2;
     struct OamData *oam;
-    u32 f;
     s16 s;
-    u8 y;
 
     if (gUnk_03001A1C & 0x200)
         sub_0803CD7C(obj, oamIndex, tileNum, vramOffset, arg);
     cell2 = (struct AnimCell *)obj->x88;
     if (cell2->flags < 0) {
-        cell = (struct AnimCell *)obj->x88;
         oam = &gUnk_03000EA0[*oamIndex];
+        cell = (struct AnimCell *)obj->x88;
         w = (u32)cell->sub->flags >> 24;
         h = (u8)((u32)cell->sub->flags >> 16);
         size = w * h;
@@ -71,10 +68,13 @@ void sub_0803CE1C(struct Player *obj, u16 *oamIndex, u16 *tileNum, u16 *vramOffs
         DMA3_SET(cell->tiles + cell->sub[obj->x02].tile * s * 4, 0x06010000 + *vramOffset, ((s16)size / 4) | 0x84000000);
         if (cell->sub[obj->x02].flags & 0x80)
             gUnk_03000EA0[*oamIndex].objMode = 1;
-        if (obj->oam.hFlip)
-                oam->x = (obj->x >> 8) - ((struct AnimCell *)obj->x88)->sub[obj->x02].xOffset;
-        else
-                oam->x = (obj->x >> 8) + ((struct AnimCell *)obj->x88)->sub[obj->x02].xOffset;
+        if (obj->oam.hFlip) {
+            s16 x = (obj->x >> 8) - ((struct AnimCell *)obj->x88)->sub[obj->x02].xOffset;
+            oam->x = x;
+        } else {
+            s16 x = (obj->x >> 8) + ((struct AnimCell *)obj->x88)->sub[obj->x02].xOffset;
+            oam->x = x;
+        }
         oam->y = (obj->y >> 8) + ((struct AnimCell *)obj->x88)->sub[obj->x02].yOffset;
         oam->bpp = cell->oam->bpp;
         oam->shape = cell->oam->shape;

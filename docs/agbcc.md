@@ -29,6 +29,13 @@ Patterns found while matching the player group (phase 3). Each one is an asm sha
 | `mov ip, rX` right before a join, ip used after it | a GCSE reaching register that reload put in ip (`.lreg`: a high pseudo set by a copy with `REG_EQUIV symbol_ref`) |
 | `add rIdx, rBase; strh [rIdx, #off]` | `((struct S *)&((u16 *)sym)[i])->field`; `((u16 *)sym)[i + k]` folds into `adds rT, rBase, #2k; adds rT, rIdx` |
 
+| `lsls #0x17; lsrs #0x17` before a 9-bit bitfield store | store from a narrow local, `s16 x = expr; o->x = x;`, one per branch; an s32 value or a hand `& 0x1FF` gives a pooled 0x1FF + `ands` |
+| `local = *pp;` swaps registers and adds a copy | drop the local and repeat `(*pp)->f` |
+
+Stack-slot order of spilled gcse temps follows pseudo number, which follows hash bucket (`hash % size`, size =
+`(insns / 2) | 1`, "Expression hash table (N buckets" in `-dG`). A rewrite that changes the insn count by ~4 without
+changing the final code (e.g. a temp's type) can fix the slot order.
+
 CSE canonical register: after `new = old`, CSE uses `new` for the rest of the block only if `new` lives past the extended
 basic block and its last use is later than `old`'s; assigning a cross-block variable mid-block switches the register.
 

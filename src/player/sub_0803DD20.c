@@ -1,8 +1,3 @@
-/* NONMATCHING: same control flow and instructions, these remain:
- * - the first COPY_FLAG after "l = *lp": ROM keeps the bit constant in r3 and l in r2, here r2/r3 swapped plus an
- *   extra copy;
- * - "p->x50 -= p->x32" after sub_0803D96C: ldrsh index register r0 in ROM, r2 here;
- * - OAM x store: ROM masks the 9 bits with "lsls #0x17; lsrs #0x17", here "ands" with a pooled 0x1FF. */
 #include "player.h"
 
 /* p->x84: the current action set */
@@ -39,7 +34,7 @@ struct Frame {
     u8 pad[0x20];
 };
 
-/* +0x7C: his OAM attributes 0 and 1 */
+/* +0x7C (p->oam) seen as halfwords: the u16 units make the attr1 x store use p+0x7E as its base */
 struct OamBits {
     u16 y:8;
     u16 affine:2;
@@ -65,7 +60,7 @@ void sub_0803D910(struct Player *);
 
 #define LIST(p) ((struct ActionList *)(p)->x84)
 #define FRAME(p) (((struct Frame *)(p)->x88)[(p)->x02])
-#define OAM(p) ((struct OamBits *)&(p)->x7C)
+#define OAM(p) ((struct OamBits *)&(p)->oam)
 #define X7F(p) (((u8 *)(p))[0x7F])
 
 #define COPY_FLAG(dst, src, bit) \
@@ -76,7 +71,6 @@ void sub_0803D910(struct Player *);
 
 void sub_0803DD20(struct Player *p, struct ActionList **lp, struct Action *a)
 {
-    struct ActionList *l;
     u32 h;
 
     if (p->x00 == 0)
@@ -103,21 +97,20 @@ void sub_0803DD20(struct Player *p, struct ActionList **lp, struct Action *a)
     p->x0C &= ~1;
     COPY_FLAG(p->x5C, LIST(p)->x08, 0x200000);
     COPY_FLAG(p->x5C, (*lp)->x08, 0x100000);
-    l = *lp;
-    COPY_FLAG(p->x5C, l->x08, 0x400000);
-    COPY_FLAG(p->x5C, l->x08, 0x4000000);
-    COPY_FLAG(p->x5C, l->x08, 0x2000);
-    COPY_FLAG(p->x60, l->x0C, 0x2000000);
-    COPY_FLAG(p->x5C, l->x08, 0x40000);
+    COPY_FLAG(p->x5C, (*lp)->x08, 0x400000);
+    COPY_FLAG(p->x5C, (*lp)->x08, 0x4000000);
+    COPY_FLAG(p->x5C, (*lp)->x08, 0x2000);
+    COPY_FLAG(p->x60, (*lp)->x0C, 0x2000000);
+    COPY_FLAG(p->x5C, (*lp)->x08, 0x40000);
     p->x0C &= 0xB1;
-    COPY_FLAG(p->x60, l->x0C, 1);
-    COPY_FLAG(p->x60, l->x0C, 0x100);
-    COPY_FLAG(p->x60, l->x0C, 0x20000000);
-    COPY_FLAG(p->x60, l->x0C, 0x200);
-    COPY_FLAG(p->x60, l->x0C, 0x1000);
-    COPY_FLAG(p->x5C, l->x08, 0x800000);
-    COPY_FLAG(p->x60, l->x0C, 0x10000);
-    COPY_FLAG(p->x60, l->x0C, 0x8000);
+    COPY_FLAG(p->x60, (*lp)->x0C, 1);
+    COPY_FLAG(p->x60, (*lp)->x0C, 0x100);
+    COPY_FLAG(p->x60, (*lp)->x0C, 0x20000000);
+    COPY_FLAG(p->x60, (*lp)->x0C, 0x200);
+    COPY_FLAG(p->x60, (*lp)->x0C, 0x1000);
+    COPY_FLAG(p->x5C, (*lp)->x08, 0x800000);
+    COPY_FLAG(p->x60, (*lp)->x0C, 0x10000);
+    COPY_FLAG(p->x60, (*lp)->x0C, 0x8000);
     if (LIST(p)->x14 == 0) {
         p->x32 = 0;
         p->x30 = 0;
@@ -148,9 +141,12 @@ void sub_0803DD20(struct Player *p, struct ActionList **lp, struct Action *a)
         p->x02 = 0;
     if (!(a->x1C & 0x200))
         p->x3C = FRAME(p).x01;
-    if ((s8)(X7F(p) << 3) < 0)
-        OAM(p)->x = (p->x >> 8) - FRAME(p).x02;
-    else
-        OAM(p)->x = (p->x >> 8) + FRAME(p).x02;
+    if ((s8)(X7F(p) << 3) < 0) {
+        s16 x = (p->x >> 8) - FRAME(p).x02;
+        OAM(p)->x = x;
+    } else {
+        s16 x = (p->x >> 8) + FRAME(p).x02;
+        OAM(p)->x = x;
+    }
     OAM(p)->y = (p->y >> 8) + FRAME(p).x03;
 }
