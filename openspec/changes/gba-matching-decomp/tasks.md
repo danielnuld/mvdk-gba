@@ -26,8 +26,8 @@
 
 - [x] 3.1 (A6) Ubicar con trazas las funciones que escriben posición/velocidad de Mario en RAM; asignarlas al grupo player
 - [x] 3.2 (A8) Inferir el struct de Mario desde sus offsets
-- [ ] 3.3 (A2) Decompilar el grupo con agentes en paralelo; cada resultado pasa `check.py`
-- [ ] 3.4 `docs/player.md`: constantes con dirección y unidades, máquina de estados
+- [x] 3.3 (A2) Decompilar el grupo con agentes en paralelo; cada resultado pasa `check.py`
+- [x] 3.4 `docs/player.md`: constantes con dirección y unidades, máquina de estados
 - [ ] 3.5 Gate: grupo player 100 % casado; mvdk-ps2 usa sus valores
 
 ## 4. Enemigos y objetos

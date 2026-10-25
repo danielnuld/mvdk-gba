@@ -31,6 +31,7 @@ Patterns found while matching the player group (phase 3). Each one is an asm sha
 
 | `lsls #0x17; lsrs #0x17` before a 9-bit bitfield store | store from a narrow local, `s16 x = expr; o->x = x;`, one per branch; an s32 value or a hand `& 0x1FF` gives a pooled 0x1FF + `ands` |
 | `local = *pp;` swaps registers and adds a copy | drop the local and repeat `(*pp)->f` |
+| two near-identical branches that share a join, a GCSE reg (ip) used in one branch where the other uses the local | the join was never a join: write the whole tail in every branch with a block-scoped local (`struct OamData *base = sym;` per branch); jump2 cross-jumps the identical tails into one copy, and the register choice changes with the scoping (the CSE canonical-register rule). sub_0803D64C: ~5000 single-join variants failed, the duplicated-tail form matched at once |
 
 Stack-slot order of spilled gcse temps follows pseudo number, which follows hash bucket (`hash % size`, size =
 `(insns / 2) | 1`, "Expression hash table (N buckets" in `-dG`). A rewrite that changes the insn count by ~4 without
