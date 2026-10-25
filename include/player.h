@@ -54,7 +54,7 @@ struct Player {
     u16 x3A;  /* sub_0803C650: the hit entry value (+2) when the entry has flag 0x1000000 */
     u8 x3C;  /* written by 2: sub_0803DBF0, sub_0803DD20 */
     u8 x3D;  /* written by 2: sub_080394A8, sub_0803DD20 */
-    u8 pad_3E[0x1];
+    u8 x3E;  /* written in sub_0803AA74 */
     u8 x3F;  /* sub_0803C650: the hit entry index, same case */
     u8 x40;  /* written by 4: sub_0803D800, sub_0803D96C, sub_0803DD20, sub_0803ED98 */
     u8 pad_41[0x1];
