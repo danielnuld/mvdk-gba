@@ -139,6 +139,14 @@ def run():
             seen.add((addr, t))
             work.append((addr, t))
 
+    try:  # what the emulator ran that the analysis does not reach (tools/coverage.py)
+        for line in open('trace_seeds.txt'):
+            if line.strip() and not line.startswith('#'):
+                a, k = line.split()[:2]
+                add(int(a, 16), k == 'thumb')
+    except FileNotFoundError:
+        pass
+
     while True:
         while work:
             e, t = work.pop()

@@ -1,0 +1,26 @@
+# executed code tools/disasm.py does not reach by itself (tools/coverage.py): address mode
+0800023C arm
+08000430 arm
+080004F4 arm
+080005E8 arm
+080006D8 arm
+08000798 arm
+08000848 arm
+08000904 arm
+080009F8 arm
+08000C68 arm
+08000DB0 arm
+08000E84 arm
+08000F38 arm
+08001284 arm
+080012D0 arm
+080013C4 arm
+080014B0 arm
+08001514 arm
+0800158C arm
+08001840 arm
+080018C0 arm
+08001968 arm
+08001B58 arm
+0801BAD4 thumb
+0807635C arm

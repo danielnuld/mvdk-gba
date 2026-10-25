@@ -1,0 +1,46 @@
+diff --git a/src/arm/arm.c b/src/arm/arm.c
+index 0b92d7f..e1126d1 100644
+--- a/src/arm/arm.c
++++ b/src/arm/arm.c
+@@ -198,7 +198,33 @@ static const uint16_t conditionLut[16] = {
+ 	0x0000 // NV
+ };
+ 
++
++/* mvdk coverage: executed addresses, written at exit to $MGBA_COVERAGE (ROM 16 MB, IWRAM 32 KB, EWRAM 256 KB) */
++#include <stdio.h>
++#include <stdlib.h>
++static uint8_t _covRom[0x1000000], _covIwram[0x8000], _covEwram[0x40000];
++static uint8_t _opIwram[0x8000], _opEwram[0x40000];  /* the opcodes run from RAM, as they were */
++static inline void _cover(uint32_t a, uint8_t mode, uint32_t op) {
++	int n = mode == 1 ? 2 : 4;
++	switch (a >> 24) {
++	case 0x08: case 0x09: _covRom[a & 0xFFFFFF] |= mode; break;
++	case 0x03: _covIwram[a & 0x7FFF] |= mode; for (int k = 0; k < n; ++k) _opIwram[(a + k) & 0x7FFF] = op >> (8 * k); break;
++	case 0x02: _covEwram[a & 0x3FFFF] |= mode; for (int k = 0; k < n; ++k) _opEwram[(a + k) & 0x3FFFF] = op >> (8 * k); break;
++	}
++}
++__attribute__((destructor)) static void _coverDump(void) {
++	const char* path = getenv("MGBA_COVERAGE");
++	FILE* f = path ? fopen(path, "wb") : NULL;
++	if (!f) return;
++	fwrite(_covRom, 1, sizeof(_covRom), f);
++	fwrite(_covIwram, 1, sizeof(_covIwram), f);
++	fwrite(_covEwram, 1, sizeof(_covEwram), f);
++	fwrite(_opIwram, 1, sizeof(_opIwram), f);
++	fwrite(_opEwram, 1, sizeof(_opEwram), f);
++	fclose(f);
++}
+ static inline void ARMStep(struct ARMCore* cpu) {
++	_cover(cpu->gprs[ARM_PC] - 4, 2, cpu->prefetch[0]);
+ 	uint32_t opcode = cpu->prefetch[0];
+ 	cpu->prefetch[0] = cpu->prefetch[1];
+ 	cpu->gprs[ARM_PC] += WORD_SIZE_ARM;
+@@ -218,6 +244,7 @@ static inline void ARMStep(struct ARMCore* cpu) {
+ }
+ 
+ static inline void ThumbStep(struct ARMCore* cpu) {
++	_cover(cpu->gprs[ARM_PC] - 2, 1, cpu->prefetch[0]);
+ 	uint32_t opcode = cpu->prefetch[0];
+ 	cpu->prefetch[0] = cpu->prefetch[1];
+ 	cpu->gprs[ARM_PC] += WORD_SIZE_THUMB;
