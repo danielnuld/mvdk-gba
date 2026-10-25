@@ -99,6 +99,8 @@ sub_0803ED98 player
 # or not referenced by any table (helpers between them)
 # obj_NN: 0x0804ADB8-0x08072000, one file per object type NN with its own init (sub_080394A8 calls it), up to the next
 # one; types 0B 0C 0D 14 15 16 18 19 head the per-world type tables (0x080B512C)
+# scene: 0x08053A70-0x0805744C, not object code: the level intro / retry screens (sub_080559D0, sub_08055A34 install
+# their callbacks in gUnk_030009F4/F8) and their layer helpers
 sub_08043B48 player
 sub_08043C14 player
 sub_08043CBC player
@@ -531,34 +533,34 @@ sub_08053918 obj_09
 sub_08053984 obj_09
 sub_080539CC obj_09
 sub_08053A1C obj_09
-sub_08053A70 obj_09
-sub_08053BB8 obj_09
-sub_08053CD0 obj_09
-sub_08054C9C obj_09
-sub_080559D0 obj_09
-sub_08055A34 obj_09
-sub_08055AA0 obj_09
-sub_08055AE4 obj_09
-sub_08055B2C obj_09
-sub_08055E6C obj_09
-sub_08055FB8 obj_09
-sub_08056494 obj_09
-sub_080565C0 obj_09
-sub_080566E0 obj_09
-sub_08056774 obj_09
-sub_080569C0 obj_09
-sub_08056FD8 obj_09
-sub_08057034 obj_09
-sub_080571B0 obj_09
-sub_0805727C obj_09
-sub_08057294 obj_09
-sub_080572B8 obj_09
-sub_080572E0 obj_09
-sub_08057324 obj_09
-sub_08057330 obj_09
-sub_0805739C obj_09
-sub_080573FC obj_09
-sub_08057420 obj_09
+sub_08053A70 scene
+sub_08053BB8 scene
+sub_08053CD0 scene
+sub_08054C9C scene
+sub_080559D0 scene
+sub_08055A34 scene
+sub_08055AA0 scene
+sub_08055AE4 scene
+sub_08055B2C scene
+sub_08055E6C scene
+sub_08055FB8 scene
+sub_08056494 scene
+sub_080565C0 scene
+sub_080566E0 scene
+sub_08056774 scene
+sub_080569C0 scene
+sub_08056FD8 scene
+sub_08057034 scene
+sub_080571B0 scene
+sub_0805727C scene
+sub_08057294 scene
+sub_080572B8 scene
+sub_080572E0 scene
+sub_08057324 scene
+sub_08057330 scene
+sub_0805739C scene
+sub_080573FC scene
+sub_08057420 scene
 sub_0805744C obj_0b
 sub_080575F4 obj_0b
 sub_080576B8 obj_0b
