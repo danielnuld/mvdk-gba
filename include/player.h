@@ -32,7 +32,7 @@ struct Player {
     u16 x06;  /* written by 1: sub_080394A8 */
     u16 x08;  /* written by 5: sub_080394A8, sub_0803AA74, sub_0803D800, sub_0803D96C, sub_ */
     u8 x0A;  /* written by 1: sub_0803ED98 */
-    u8 x0B;  /* written by 2: sub_080394A8, sub_08039C44 */
+    s8 x0B;  /* written by 2: sub_080394A8, sub_08039C44 */
     u8 x0C;  /* written by 9: sub_080394A8, sub_08039C44, sub_0803A884, sub_0803AA74, sub_ */
     u8 x0D;  /* written by 1: sub_080394A8 */
     u8 x0E;  /* written by 1: sub_0803B4BC */
@@ -56,10 +56,10 @@ struct Player {
     u8 x3D;  /* written by 2: sub_080394A8, sub_0803DD20 */
     u8 x3E;  /* written in sub_0803AA74 */
     u8 x3F;  /* sub_0803C650: the hit entry index, same case */
-    u8 x40;  /* written by 4: sub_0803D800, sub_0803D96C, sub_0803DD20, sub_0803ED98 */
+    s8 x40;  /* written by 4: sub_0803D800, sub_0803D96C, sub_0803DD20, sub_0803ED98 */
     u8 pad_41[0x1];
     u8 x42;  /* written by 1: sub_08039C44 */
-    u8 x43;  /* written by 2: sub_080394A8, sub_0803ED98 */
+    s8 x43;  /* written by 2: sub_080394A8, sub_0803ED98 */
     u16 x44;  /* written by 1: sub_080394A8 */
     u16 x46;  /* read by 1: sub_08039C44 */
     u32 x48;  /* written by 2: sub_080394A8, sub_0803B738 */

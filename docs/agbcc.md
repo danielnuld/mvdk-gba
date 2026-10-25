@@ -1,0 +1,20 @@
+# Matching with agbcc: what we have learned
+
+Patterns found while matching the player group (phase 3). Each one is an asm shape in the ROM and the C that gives it.
+
+| ROM shape | C that gives it |
+|---|---|
+| a call shared by two branches (`b` to one tail) | both branches end with the same call **and** the same statements after it; cross-jumping needs 2+ identical tail insns |
+| `mov r4, sp` then field stores | `r = &local; memset(r, 0, n); r->f = ...` |
+| a register copy mid-function (`adds r6, r4, #0`) | a second variable holding the same value (`struct Player *p = o;`) |
+| `ldrb r0; movs r1,#2; orrs r0,r1` | a bitfield set (`F(p)->b1 = 1`); `x \|= 2` gives `ldrb r1; movs r0,#2; orrs r0,r1` |
+| loads in odd places (after an `ands`, spilled) | gcc's PRE: no local, repeat the expression (`a->x1C`, `p->x84`) |
+| `ldrb; lsls #0x1b; cmp; bge` | `(s8)(byte << 3) < 0`; a u8/u16 bitfield test gives `ands` |
+| `lsls; adds 0xFFFC0000; lsrs` range test | `((u32)(v << 16) - (k << 16)) >> 16 <= 1` |
+| `-1` passed where the prototype says u16 | call through a cast prototype with an `s32` argument |
+| a search loop then a separate bound check | `for (...; i < 20; i++) if (!x) break;` then `if (i > 0x13) return 0xFF;` |
+| ldrsh / ldrsb on a field | the field is signed in the struct; a cast at the access is not enough (values stay in registers) |
+
+Strict aliasing is on: a `u32` store does not force a reload of a pointer-typed load.
+
+The permuter (tools/permute.py) "cheats" on these: its best scores tend to come from an early return. Check its outputs with check.py before believing them.
