@@ -30,6 +30,7 @@ def state():
     except FileNotFoundError:
         pass
     done |= {n for n in funcs if group[n] == 'lib'}  # libgcc/libc, found by tools/libmatch.py: their sources are public
+    done |= {n for n in funcs if group[n] == 'asm'}  # hand-written assembly: the disassembly in rom.s is the source
     return funcs, done, group
 
 
