@@ -1,4 +1,4 @@
-/* NONMATCHING: register allocation/hoisting order (pos address hoisted before the list load in the ROM, spills differ); logic complete */
+/* NONMATCHING: first loop matches (static inline put() taking a Pos pointer). Left (~230 diff lines): the idx/tab compare loads &gUnk_0300092C and &gUnk_08078210 before both derefs in the ROM; register choices of the h[idx] reload and of the second (place) loop (ROM hoists &gUnk_030008C8 into sb before the loop test and reloads gUnk_030008E8 per iteration); rest of the function not yet compared */
 #include "global.h"
 
 struct Ent { u16 v; s16 pad; s16 x; s16 y; };
@@ -40,28 +40,48 @@ static inline s32 tile(s32 a, s32 b)
     return ((((b >> 5) << (gUnk_030008E8 + 5)) + (b & 0x1f)) * 0x20) + ((a >> 5) * 0x400 + (a & 0x1f));
 }
 
+static inline void put(struct List *l, struct Pos *q)
+{
+    struct Ent *e = l->e;
+    struct Ent *end = e + l->n;
+    for (; e < end; e++) {
+        s32 y = e->y + q->y;
+        s32 x = e->x + q->x;
+        gUnk_0807820C->map[tile(x, y)] = e->v;
+    }
+}
+
+static inline void place(struct Hdr *h, struct Pos *q)
+{
+    struct Ent *p = (struct Ent *)((u8 *)h + (h->off + 0x20));
+    struct Ent *pe = p + h->n;
+    struct Ent *s = gUnk_030008DC->e;
+    for (; p < pe; p++, s++) {
+        s32 y = p->y + q->y;
+        s32 x = p->x + q->x;
+        s32 t = tile(x, y);
+        u16 *m;
+        s->x = x;
+        s->y = y;
+        m = &gUnk_0807820C->map[t];
+        s->v = *m;
+        *m = p->v;
+    }
+}
+
 void sub_08005FA0(void)
 {
-    struct Ent *e = gUnk_030008DC->e;
-    struct Ent *end = e + gUnk_030008DC->n;
-    volatile struct Pos *pos = &gUnk_0807822C;
-
-    while (e < end) {
-        s32 y = e->y + pos->y;
-        s32 x = e->x + pos->x;
-        gUnk_0807820C->map[tile(x, y)] = e->v;
-        e++;
-    }
+    put(gUnk_030008DC, &gUnk_0807822C);
     sub_08005EE4();
     if (gUnk_03000934 == 0 && gUnk_03000928 <= 8) {
+        struct Tab *tab = gUnk_08078210;
         u32 idx = gUnk_0300092C;
-        if (idx < gUnk_08078210->count) {
-            struct Hdr *h = gUnk_08078210->h[idx];
+        if (idx < tab->count) {
+            struct Hdr *h = tab->h[idx];
             u32 cnt;
             if ((u32)(gUnk_030008D0 - 2) < 2) {
                 struct Pos *pp = &gUnk_030008C8;
-                struct Pos *pp = &gUnk_030008C8;
-                struct Hdr *o = *(struct Hdr * volatile *)&gUnk_08078210->h[idx];
+                struct Hdr *o = *(struct Hdr * volatile *)&tab->h[idx];
                 if (o != 0) {
                     struct Ent *p = (struct Ent *)sub_080064A0((u8 *)o);
                     struct Ent *pe = p + o->n;
@@ -75,22 +95,7 @@ void sub_08005FA0(void)
             }
             if (gUnk_030008D0 == 1 || gUnk_030008D0 == 3)
                 sub_08001FD8(&gUnk_030008C8, gUnk_0300092C);
-            {
-                struct Ent *p = (struct Ent *)((u8 *)h + (h->off + 0x20));
-                struct Ent *pe = p + h->n;
-                struct Ent *s = gUnk_030008DC->e;
-                for (; p < pe; p++, s++) {
-                    s32 y = p->y + gUnk_030008C8.y;
-                    s32 x = p->x + gUnk_030008C8.x;
-                    s32 t = tile(x, y);
-                    u16 *m;
-                    s->x = x;
-                    s->y = y;
-                    m = &gUnk_0807820C->map[t];
-                    s->v = *m;
-                    *m = p->v;
-                }
-            }
+            place(h, &gUnk_030008C8);
             cnt = h->n;
             gUnk_030008DC->n = cnt;
         } else {

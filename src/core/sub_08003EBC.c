@@ -1,6 +1,3 @@
-/* NONMATCHING: only the PUT loop's hoisted invariants: the ROM hoists xy.x (r8) in loop pass 1 and xy.y (ip, plain
- * ldr [sp, #4]) in pass 2, dst in sb. Reading xy.y through pxy gives that order but loads it via the pxy spill slot;
- * a plain xy.y read is hoisted in pass 1 (then xy.x lands in ip, xy.y in sb, dst in r8). */
 #include "global.h"
 
 struct XY {
@@ -54,13 +51,22 @@ struct Tab {
     u32 p[1];
 };
 
-#define PUT(r, xy, dst)                                                                           {                                                                                                 s32 y_ = r->y + pxy->y;                                                                         s32 x_ = r->x + xy.x;                                                                         dst[((((y_ >> 5) << (gUnk_030008E8 + 5)) + (y_ & 0x1F)) << 5) + (((x_ >> 5) << 10) + (x_ & 0x1F))] = r->tile;     }
+static inline void put(struct Blk *b, struct XY *q)
+{
+    u16 *dst = (u16 *)(gUnk_0807820C + 0x800C);
+    struct Rec *r = (struct Rec *)((u8 *)b + (b->off + 0x20));
+    struct Rec *end = r + b->count;
+    for (; r < end; r++) {
+        s32 y_ = r->y + q->y;
+        s32 x_ = r->x + q->x;
+        dst[((((y_ >> 5) << (gUnk_030008E8 + 5)) + (y_ & 0x1F)) << 5) + (((x_ >> 5) << 10) + (x_ & 0x1F))] = r->tile;
+    }
+}
 
 void sub_08003EBC(u8 flag)
 {
     s16 w, i, j, h;
     struct XY xy;
-    struct XY *pxy;
     u32 id;
     s32 k;
 
@@ -68,7 +74,6 @@ void sub_08003EBC(u8 flag)
     h = gUnk_0300170C >> 3;
     for (j = 0; j < h; j++) {
         for (i = 0; i < w; i++) {
-            pxy = &xy;
             k = (j << 6) + i;
             id = ((struct Level *)gUnk_0807820C)->map[k];
             if (id != 0) {
@@ -83,31 +88,21 @@ void sub_08003EBC(u8 flag)
                     continue;
                 if (a->type == 0x39) {
                     xy.x = c->x0E;
-                    pxy->y = c->x0F;
+                    xy.y = c->x0F;
                     if (flag != 0)
                         b = (struct Blk *)((struct Tab *)gUnk_08078210)->p[fl - 5];
                     else
                         b = (struct Blk *)((struct Tab *)gUnk_08078210)->p[fl - 1];
-                    dst = (u16 *)(gUnk_0807820C + 0x800C);
-                    r = (struct Rec *)((u8 *)b + (b->off + 0x20));
-                    end = r + b->count;
-                    for (; r < end; r++) {
-                        PUT(r, xy, dst);
-                    }
+                    put(b, &xy);
                     sub_08001BA4(&xy, b);
                 } else if (a->type == 0x3A) {
                     xy.x = c->x0E;
-                    pxy->y = c->x0F;
+                    xy.y = c->x0F;
                     if (flag != 0)
                         b = (struct Blk *)((struct Tab *)gUnk_08078210)->p[fl + 3];
                     else
                         b = (struct Blk *)((struct Tab *)gUnk_08078210)->p[fl - 1];
-                    dst = (u16 *)(gUnk_0807820C + 0x800C);
-                    r = (struct Rec *)((u8 *)b + (b->off + 0x20));
-                    end = r + b->count;
-                    for (; r < end; r++) {
-                        PUT(r, xy, dst);
-                    }
+                    put(b, &xy);
                     sub_08001BA4(&xy, b);
                 }
             }

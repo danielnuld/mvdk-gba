@@ -1,4 +1,3 @@
-/* NONMATCHING: only the prologue differs (20 diff lines): the ROM loads &gUnk_03000934 before the gUnk_03001708 test (a GCSE/PRE-style hoist this source does not trigger), which also swaps two entries of the first literal pool */
 #include "global.h"
 
 struct Cursor {
@@ -86,10 +85,13 @@ void sub_08004FBC(void)
     struct Cursor *c;
 
     gUnk_03000004 <<= 2;
-    if (gUnk_03001708 != 0) {
-        gUnk_03000934 = 0;
-        gUnk_030008D4 = 1;
-        gUnk_030008C4 = 0x1E;
+    {
+        u8 *f = &gUnk_03000934;
+        if (gUnk_03001708 != 0) {
+            *f = 0;
+            gUnk_030008D4 = 1;
+            gUnk_030008C4 = 0x1E;
+        }
     }
     if (gUnk_030008C4 != 0) {
         gUnk_030008C4--;

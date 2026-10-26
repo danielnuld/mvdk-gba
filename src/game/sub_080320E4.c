@@ -1,4 +1,3 @@
-/* NONMATCHING: stack slots swapped: ROM has f32 at sp+4 and z (r4) at sp+8, ours the reverse */
 #include "global.h"
 
 extern struct OamData gUnk_03000EA0[];
@@ -23,10 +22,11 @@ void sub_08031D44(u32 a, u32 b, u32 c, u32 d);
 
 void sub_080320E4(void)
 {
+    volatile u32 f32;
     u16 z;
-    u16 *zp = &z;
-    u32 f32;
+    u16 *zp;
 
+    zp = &z;
     *zp = 0;
     f32 = 0xA0;
     DMA3_SET(&f32, gUnk_03000EA0, 0x85000100);
