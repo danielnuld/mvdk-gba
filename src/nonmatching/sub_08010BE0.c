@@ -1,4 +1,4 @@
-/* NONMATCHING: register allocation only (a in r8, h in r6, flag in r7 in ROM) */
+/* NONMATCHING: register allocation only. ROM: h (pseudo 27, b's copy) in r6 above flag (r7), a in r8, &v1 in sb; ours ranks flag > a > &v1 > h by global-alloc priority (h 5 refs / 80 insns). h must stay s32 (signed bge vs v1) */
 #include "global.h"
 
 struct Ctx {
@@ -37,7 +37,7 @@ void sub_08010BE0(u8 a, u8 b)
     s8 v2;
     struct Ctx *c = gUnk_08078900 + *gUnk_080788F4;
     u32 flag;
-    u32 h = b;
+    s32 h = b;
 
     if (gUnk_03000BB4 != 0) {
         sub_0802F1D4();

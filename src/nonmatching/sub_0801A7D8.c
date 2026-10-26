@@ -1,4 +1,4 @@
-/* NONMATCHING: structure and values follow the ROM (10 tile DMA loads, 6 descriptor loads, 7-entry loop, tail), registers differ: ROM keeps cur in r6 and the global addresses in sl/sb/ip/r8, we spill cur and hold the DMA count in sl */
+/* NONMATCHING: LOAD_DESC is now a static inline (d, idx, dst pointer): the tile loads and the six descriptor loads match. Left: the two 7-entry loops and the shared xE tail; ROM keeps each flag in its own stack slot (sp, sp+4) and computes flag*24 after the loop, ours hoists flag*2/flag*8 before it */
 #include "global.h"
 
 struct Ent {
@@ -87,12 +87,15 @@ extern struct Desc gUnk_08078CC4[];
     gUnk_03001930 += (words) / 8;                                         \
     gUnk_0300192C += (words) * 4;
 
-#define LOAD_DESC(d, idx, dst)                                                              \
-    DMA3_SET((u32)(d)->x14 + (d)->xC[idx].b0 * (d)->x4 * 4, 0x06010000 + gUnk_0300192C, \
-             ((d)->x8 >> 2) | 0x84000000);                                                  \
-    dst = gUnk_03001930;                                                                    \
-    gUnk_03001930 += (d)->x6;                                                               \
-    gUnk_0300192C += (d)->x8;
+static inline void load_desc(struct Desc *d, u8 idx, u16 *dst)
+{
+    volatile u32 *dma = (volatile u32 *)0x040000D4;
+
+    DMA3_SET((u32)d->x14 + d->xC[idx].b0 * d->x4 * 4, 0x06010000 + gUnk_0300192C, (d->x8 >> 2) | 0x84000000);
+    *dst = gUnk_03001930;
+    gUnk_03001930 += d->x6;
+    gUnk_0300192C += d->x8;
+}
 
 void sub_0801A7D8(void)
 {
@@ -115,23 +118,23 @@ void sub_0801A7D8(void)
     LOAD_TILES(gUnk_085C2634, 0x20, x18);
     LOAD_TILES(gUnk_085E200C + (gUnk_085E1F2C[gUnk_03000085].b0 << 7), 0x20, x1A);
     LOAD_TILES(gUnk_085E1C2C, 0x20, x1C);
-    LOAD_DESC(&gUnk_080793B4, gUnk_03000086, c->x1E);
-    LOAD_DESC(&gUnk_08079414, gUnk_03000087, gUnk_03000094->x20);
-    LOAD_DESC(&gUnk_08079474, gUnk_03000086, gUnk_03000094->x22);
-    LOAD_DESC(&gUnk_08079384, 0, gUnk_03000094->x24);
-    LOAD_DESC(&gUnk_080793E4, 0, gUnk_03000094->x26);
-    LOAD_DESC(&gUnk_08079444, 0, gUnk_03000094->x28);
+    load_desc(&gUnk_080793B4, gUnk_03000086, &c->x1E);
+    load_desc(&gUnk_08079414, gUnk_03000087, &gUnk_03000094->x20);
+    load_desc(&gUnk_08079474, gUnk_03000086, &gUnk_03000094->x22);
+    load_desc(&gUnk_08079384, 0, &gUnk_03000094->x24);
+    load_desc(&gUnk_080793E4, 0, &gUnk_03000094->x26);
+    load_desc(&gUnk_08079444, 0, &gUnk_03000094->x28);
     if (gUnk_03000082 == 2 || gUnk_03000082 == 3 || gUnk_03000082 == 5) {
         flag = gUnk_03000081 == 1;
         for (j = 0; j <= 6; j++) {
-            LOAD_DESC(&gUnk_08078C1C[j], (u8)j, gUnk_03000094->x2A[j]);
+            load_desc(&gUnk_08078C1C[j], (u8)j, &gUnk_03000094->x2A[j]);
         }
-        LOAD_DESC(&gUnk_08078CF4[flag], flag, gUnk_03000094->xE);
+        load_desc(&gUnk_08078CF4[flag], flag, &gUnk_03000094->xE);
     } else {
         flag = gUnk_03000081 == 6;
         for (j = 0; j <= 6; j++) {
-            LOAD_DESC(&gUnk_08078B74[j], (u8)j, gUnk_03000094->x2A[j]);
+            load_desc(&gUnk_08078B74[j], (u8)j, &gUnk_03000094->x2A[j]);
         }
-        LOAD_DESC(&gUnk_08078CC4[flag], flag, gUnk_03000094->xE);
+        load_desc(&gUnk_08078CC4[flag], flag, &gUnk_03000094->xE);
     }
 }

@@ -1,4 +1,4 @@
-/* NONMATCHING: structure matches; zero regs (r5, ip) hoisted early and the BLDCNT/BLDALPHA 0xF/0x3D42 register split differ (same as sub_080161AC) */
+/* NONMATCHING: 0xF order (k before the stored 0xF) and the r5-zero reuse in the (1,5,0) branch now match; left: the c>1 branch needs two zero pseudos (r5 for the 0x80/BD8 stores, ip for the call args) but cse2/gcse merges z into r, so every later register shifts (r4/r5/r6 vs ROM r6/r5/r4) */
 #include "global.h"
 #include "gba.h"
 
@@ -19,6 +19,7 @@ void sub_080163F4(void)
     s32 c = gUnk_03000081;
     u8 v;
     u32 r;
+    u32 r2;
     u32 z;
     u16 *p;
     volatile u16 *b;
@@ -36,6 +37,8 @@ void sub_080163F4(void)
             sub_08071990(0xB7, 8, 0x10, 0x40, 0, 0x80, 0);
         } else if (c > 1) {
             p = gUnk_03000094;
+            r = 0;
+            z = 0;
             k = 0xF;
             *p = 0xF;
             b = (volatile u16 *)0x04000050;
@@ -52,7 +55,7 @@ void sub_080163F4(void)
             gUnk_03000081--;
             gUnk_03000BD4 = gUnk_03000081;
             gUnk_03000BD8 = gUnk_03000080 = 0;
-            sub_08071990(0xB1, 8, 0x10, 0x40, 0, 0x80, 0);
+            sub_08071990(0xB1, 8, 0x10, 0x40, z, 0x80, z);
         } else {
             r = sub_0800FA04(5, 0, 0);
             if (r) {
@@ -68,8 +71,8 @@ void sub_080163F4(void)
                 gUnk_03000081 = 8;
                 sub_08071990(0xB1, 8, 0x10, 0x40, z, 0x80, z);
             } else {
-                r = sub_0800FA04(1, 5, 0);
-                if (r) {
+                r2 = sub_0800FA04(1, 5, 0);
+                if (r2) {
                     gUnk_03000BD4 = gUnk_03000081 = 6;
                     gUnk_03000BD8 = gUnk_03000080 = 0;
                     p = gUnk_03000094;
@@ -88,7 +91,7 @@ void sub_080163F4(void)
                     gUnk_03000081 = 7;
                     sub_08071990(0xB1, 8, 0x10, 0x40, 0, 0x80, 0);
                 } else {
-                    sub_08071990(0x1B, 8, 0x10, 0x40, r, 0x80, r);
+                    sub_08071990(0x1B, 8, 0x10, 0x40, r2, 0x80, r2);
                 }
             }
         }

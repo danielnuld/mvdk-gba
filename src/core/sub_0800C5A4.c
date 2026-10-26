@@ -1,4 +1,3 @@
-/* NONMATCHING: logic complete (cursor movement, 4 directions); layout and registers differ: vertical fail/success arm order, A pointer alias kept in sb instead of r7, sl vs ip */
 #include "global.h"
 
 struct Cursor {
@@ -30,13 +29,13 @@ void sub_08071E14(u32 a);
         gUnk_03000A10[0x38] = gUnk_03000A10[0x37];                     \
     }
 
-#define BLOCKEDV(flag)                                                 \
-    {                                                                  \
-        gUnk_03000A10[0x37] |= (flag);                                 \
-        if (gUnk_03000A10[0x38] == 0)                                  \
-            sub_08071990(0x1B, 8, 0x10, 0x40, 0, 0x80, 0);             \
-        gUnk_03000A10[0x38] = gUnk_03000A10[0x37];                     \
-    }
+static inline void blockedv(u8 flag)
+{
+    gUnk_03000A10[0x37] |= flag;
+    if (gUnk_03000A10[0x38] == 0)
+        sub_08071990(0x1B, 8, 0x10, 0x40, 0, 0x80, 0);
+    gUnk_03000A10[0x38] = gUnk_03000A10[0x37];
+}
 
 u32 sub_0800C5A4(void)
 {
@@ -119,7 +118,7 @@ u32 sub_0800C5A4(void)
                 if (v < 0) {
                     flags &= ~2;
                     gUnk_030008C8.y = t;
-                    BLOCKEDV(1);
+                    blockedv(1);
                 } else {
                     sub_08033FAC((gUnk_030008C8.x << 20) + -0xF00000 >> 16, (v << 17) >> 16);
                     gUnk_03000A10[0x34] = 1;
@@ -128,7 +127,7 @@ u32 sub_0800C5A4(void)
                 gUnk_030008C8.y--;
                 if (gUnk_030008C8.y * 8 - 0x50 < 0) {
                     flags &= ~2;
-                    BLOCKEDV(1);
+                    blockedv(1);
                 }
                 gUnk_030008C8.y++;
             }
@@ -143,7 +142,7 @@ u32 sub_0800C5A4(void)
                 if (v + 0x50 > gUnk_0300170C) {
                     flags &= ~2;
                     gUnk_030008C8.y = t;
-                    BLOCKEDV(2);
+                    blockedv(2);
                 } else {
                     sub_08033FAC((gUnk_030008C8.x << 20) + -0xF00000 >> 16, ((v - 0x50) << 17) >> 16);
                     gUnk_03000A10[0x34] = 1;
@@ -152,7 +151,7 @@ u32 sub_0800C5A4(void)
                 gUnk_030008C8.y++;
                 if (gUnk_030008C8.y * 8 + 0x50 > gUnk_0300170C) {
                     flags &= ~2;
-                    BLOCKEDV(2);
+                    blockedv(2);
                 }
                 gUnk_030008C8.y--;
             }

@@ -1,4 +1,4 @@
-/* NONMATCHING: registers only (p/f/(f&1) and the pointer to gUnk_030019A0 get other registers; ROM loads &gUnk_03000038 before reading gUnk_03000034; ROM keeps a constant 1 in r8) */
+/* NONMATCHING: layout now matches (0x15 call block before the f&8 body, ldrb+ldrsb of B80). Left: ROM keeps both "bl sub_0802D468; movs r0,#0x1e; b call" tails of the c==4/c==5 arms (ours cross-jumps them), and registers: f in r2 (ours r3), &gUnk_030019A0 in r4/r3 (ours r5) */
 #include "global.h"
 
 struct S90 {
@@ -77,6 +77,7 @@ void sub_08007B58(void)
     u32 f;
     u32 v;
     u32 *q;
+    u8 m;
 
     sub_08029C20();
     sub_080331FC();
@@ -87,10 +88,8 @@ void sub_08007B58(void)
     if ((0x1B08 & cur) == 0)
         flag = 1;
     gUnk_03001A00 = flag;
-    prev = gUnk_03000034;
-    x = prev ^ cur;
-    gUnk_03000038 = cur & x;
-    gUnk_0300003C = x & prev;
+    gUnk_03000038 = (gUnk_03000034 ^ cur) & cur;
+    gUnk_0300003C = (gUnk_03000034 ^ cur) & gUnk_03000034;
     c = gUnk_0300002C;
     if (c < 0) {
         sub_08007544();
@@ -145,8 +144,8 @@ void sub_08007B58(void)
         gUnk_03000BD0 = 0;
         goto end;
     }
-    c = gUnk_03000B80;
-    if (c == 4) {
+    m = gUnk_03000B80;
+    if (gUnk_03000B80 == 4) {
         sub_080149F8(gUnk_03000BBC);
         sub_08010534(p->x12, p->x10, gUnk_03001A30);
         sub_08010BE0(p->x12, p->x10);
@@ -155,13 +154,12 @@ void sub_08007B58(void)
         if (sub_080148F0(4) == 0)
             sub_080148A4(4, 1);
         gUnk_03000B80 = 1;
-        gUnk_03000B74 = 0;
-        gUnk_03000B58 = 0;
+        gUnk_03000B58 = gUnk_03000B74 = 0;
         gUnk_03000BD0 = 0;
         sub_0802D468(3, 0x3e, 1, 8);
         a = 0x1e;
         goto call;
-    } else if (c == 5) {
+    } else if (gUnk_03000B80 == 5) {
         sub_080149F8(gUnk_03000BBC);
         sub_08010BE0(p->x12, p->x10);
         sub_08010534(p->x12, p->x10, gUnk_03001A30);
@@ -170,14 +168,13 @@ void sub_08007B58(void)
         if (sub_080148F0(0x40) == 0)
             sub_080148A4(0x40, 1);
         gUnk_03000B80 = 0;
-        gUnk_03000B74 = 0;
-        gUnk_03000B58 = 0;
+        gUnk_03000B58 = gUnk_03000B74 = 0;
         gUnk_03000BD0 = 1;
         sub_0802D468(3, 0x2e, 1, 6);
         a = 0x1e;
         goto call;
     } else {
-        if (c == 1) {
+        if (gUnk_03000B80 == 1) {
             gUnk_03000B74++;
             gUnk_03000BD0 = 0;
             if (f & 4) {
@@ -189,8 +186,27 @@ void sub_08007B58(void)
                 a = 0x14;
                 goto call;
             }
-        } else if ((u8)(c - 2) > 1 && gUnk_03000BB4 == 0) {
-            if ((f & 8) == 0) {
+            a = 0x15;
+            goto call;
+        } else if ((u8)(m - 2) <= 1 || gUnk_03000BB4 != 0) {
+            a = 0x15;
+        call:
+            sub_080070E8(a, 1);
+        } else {
+            if (f & 8) {
+                if ((f & 0x14) == 0x14) {
+                    sub_080070E8(0x14, 1);
+                    gUnk_03000B74++;
+                } else {
+                    sub_080070E8(0x15, 1);
+                    gUnk_03000B74++;
+                    gUnk_03000BD0 = 0;
+                    if (gUnk_03000B90.x20 & 4) {
+                        gUnk_03000B58++;
+                        gUnk_03000B74 = 0;
+                    }
+                }
+            } else {
                 gUnk_03000B74++;
                 gUnk_03000BD0 = 0;
                 if (f & 4) {
@@ -203,24 +219,9 @@ void sub_08007B58(void)
                 gUnk_03000B44 = gUnk_03000B54;
                 CpuSet(gUnk_03001A30, gUnk_030009E4, 2);
                 sub_080070E8(0xc, 1);
-            } else if ((f & 0x14) == 0x14) {
-                sub_080070E8(0x14, 1);
-                gUnk_03000B74++;
-            } else {
-                sub_080070E8(0x15, 1);
-                gUnk_03000B74++;
-                gUnk_03000BD0 = 0;
-                if (gUnk_03000B90.x20 & 4) {
-                    gUnk_03000B58++;
-                    gUnk_03000B74 = 0;
-                }
             }
-            goto end;
         }
-        a = 0x15;
     }
-call:
-    sub_080070E8(a, 1);
 end:
     gUnk_03000034 = gUnk_03001A1C;
     if (gUnk_03001A00 != 0) {

@@ -1,4 +1,3 @@
-/* NONMATCHING: registers/spill slots only (o->x2E address as x32-4, e->x00 temp and the 0xFF7F mask register, e32 pointer reload); logic complete */
 #include "global.h"
 
 struct Obj {
@@ -79,25 +78,24 @@ u16 sub_08032814(struct S *o, u32 a)
 {
     u16 ret = 0x1040;
     s32 i;
+    s32 off;
     struct Slot *e;
-    struct Slot *q;
     struct Slot *r5;
     struct Ent *obj;
     volatile u16 *bg;
     u32 r7;
     struct Ent *t;
-    struct Ent *u;
 
     gUnk_030012A4 = 0;
     gUnk_030012EC = 0;
     sub_0801B3C0();
     for (i = 0; i <= 3; i++) {
-        struct Slot *e1 = &o->e[o->x20[i]];
-        if (e1->x00 != 0) {
+        e = &o->e[o->x20[i]];
+        if (e->x00 != 0) {
             volatile u16 *bg1;
-            ret |= sub_08032E24(e1->x00, i, i + 1) << 8;
+            ret |= sub_08032E24(e->x00, i, i + 1) << 8;
             bg1 = &BG(i);
-            *bg1 = e1->x00->x38[i];
+            *bg1 = e->x00->x38[i];
             if (o->x24[i] != 0) {
                 *bg1 = (*bg1 & 0xFFFC) | ((o->x24[i] - 1) & 3);
             }
@@ -119,7 +117,7 @@ u16 sub_08032814(struct S *o, u32 a)
             t = e->x00;
             gUnk_03000E88 = (u32)t + t->x08;
             sub_08034790((u8 *)t + t->x08 + 4, r5->x00->x50[r7] + (t->x2C << 6), 1);
-            *bg = (*bg & 0xFF7F) | (e->x00->x38[e->x04] & 0x80);
+            { u16 v = *bg & 0xFF7F; *bg = v | (e->x00->x38[e->x04] & 0x80); }
             if (e->x06 == 0) {
                 sub_0801B3DC(e->x00, !(e->x00->x38[r7] & 0x80), r7);
             }
@@ -129,9 +127,10 @@ u16 sub_08032814(struct S *o, u32 a)
     obj = e->x00;
     if (obj != 0) {
         gUnk_030012E4 = obj->x2E;
-        if (obj->x0C[o->x32] != 0) {
-            if (obj->x0C[o->x32] > 0) {
-                u8 *t = (u8 *)obj + obj->x0C[o->x32];
+        off = obj->x0C[o->x32];
+        if (off != 0) {
+            if (off > 0) {
+                u8 *t = (u8 *)obj + off;
                 gUnk_03001720 = *(u16 *)(t + 4);
                 gUnk_0300170C = *(u16 *)(t + 6);
                 gUnk_030012A4 = (s8)gUnk_03000E70[1][8];
@@ -141,13 +140,13 @@ u16 sub_08032814(struct S *o, u32 a)
     }
     if (o->x28 != 0) {
         struct Ent *a0 = o->e[o->x20[o->x2C]].x00;
-        struct Ent *b0 = o->e[o->x20[o->x2D]].x00;
+        struct Ent *b0 = o->e[o->x2D].x00;
 
         gUnk_03000E80 = a0->x40[o->x2C];
         gUnk_03000E90 = a0->x40[o->x2C - 1];
         gUnk_03000E60 = b0->x2C;
         if ((b0->x38[0] & 0x80) == 0) {
-            gUnk_03000E60 <<= 1;
+            gUnk_03000E60 *= 2;
         }
         if (o->x33 & 2) {
             sub_08004428(o->x28);
@@ -164,7 +163,7 @@ u16 sub_08032814(struct S *o, u32 a)
         sub_08032E80(o->e[o->x2E].x00);
     }
     if (o->x33 & 1) {
-        obj = o->e[o->x31].x00;
+        struct Ent *obj = o->e[o->x31].x00;
         if (obj != 0) {
             if (gUnk_03000B90.x12 != 2 || (gUnk_030009D0 & 0x10)) {
                 sub_08029CDC(obj->x30, obj->x32, obj->x34);
