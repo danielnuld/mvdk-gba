@@ -1,4 +1,3 @@
-/* NONMATCHING: values and statement order right; register allocation differs (ROM keeps OAM ptr/desc/zero in r8/sl/sb) */
 #include "gameworld.h"
 
 extern struct AnimEntry gUnk_08664FE4[];
@@ -22,8 +21,7 @@ void sub_08066904(struct Player *o, struct Player *p, u8 type, u8 slot, struct D
     e = &gUnk_08664FE4[p->x04];
     o->xA0 = (u32)e;
     p->oam = *e->x08;
-    p->oam.paletteNum = desc->x06;
-    gUnk_030006E0->x68 = desc->x06;
+    gUnk_030006E0->x68 = p->oam.paletteNum = desc->x06;
     p->oam.x = p->x >> 8;
     p->oam.y = p->y >> 8;
     p->x0F = 0;
@@ -50,10 +48,13 @@ void sub_08066904(struct Player *o, struct Player *p, u8 type, u8 slot, struct D
         p->oam.hFlip = 1;
         p->x = 0xF000;
     }
-    p->x5C = gUnk_030006E0->subs[9].x08 = 0x100000;
-    gUnk_030006E0->subs[9].x0C = 0x8000;
-    ((struct WorldSub *)p->x84)->x13 = 0;
-    gUnk_030006E0->subs[9].x13 = 0;
+    {
+        struct World *b = gUnk_030006E0;
+        p->x5C = b->subs[9].x08 = 0x100000;
+        b->subs[9].x0C = 0x8000;
+        ((struct WorldSub *)p->x84)->x13 = 0;
+        b->subs[9].x13 = 0;
+    }
     gUnk_030006E0->subs[9].x11 = 2;
     gUnk_030006E0->subs[9].x12 = 2;
     gUnk_030006E0->subs[9].x20 = 0;

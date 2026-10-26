@@ -1,4 +1,3 @@
-/* NONMATCHING: r5/r6 swapped (the object pointer vs the zero flag) */
 #include "obj18.h"
 
 struct ActList {
@@ -35,7 +34,7 @@ u32 sub_08064574(struct Player *o)
             gUnk_03001A1C |= 0x10000;
         return 1;
     }
-    if (o->x4C >= 0) {
+    if (o->x4C > -1) {
     p = &gPlayer[o->x4C];
     if (p->x00 == 0) {
         sub_080410B4(p->x3D, 0x49, 0);

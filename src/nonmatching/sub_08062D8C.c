@@ -1,4 +1,10 @@
-/* NONMATCHING: register allocation: gPlayer address/0xb0 hoisted into high regs (sb/r8) and -1 kept in sl; ROM keeps them unshared */
+/* NONMATCHING: 2 instructions in the new-object block of the 0xC0 arm. After `id = sub_08038DF4(...)` the ROM
+ * multiplies into a copy of id (adds r2, r0, #0; muls r2, r1, r2; adds r2, r2, r3 with gPlayer in r3); a block-scoped
+ * id (u8/u16/s32, gPlayer[id] or a pointer) gives muls r1, r0, r1 (product in the 0xb0 register). Reusing the
+ * function-scope idx gives the ROM's shape but idx in r3 and the D48 temps in r1/r0. Fixed already: literal -1
+ * (no m variable: the ROM keeps -1 from the compare in r4 and rematerialises it after the 0xC1 arm), each goto F58
+ * replaced by the first goto + the label inside the py test's if, s32 v for x34, 06DC -= 0x1E then 1D4C = 06DC,
+ * chained 06BE = 06BC = 0. */
 #include "player.h"
 
 extern struct Player *gUnk_030019AC;
@@ -34,7 +40,6 @@ u8 sub_08062D8C(struct Player *o)
     struct Player *p;
     struct Player *q;
     s32 idx;
-    s32 m;
     u32 k;
 
     k = ((u32 *)gUnk_030019AC->x84)[3] & 0x1000000;
@@ -52,8 +57,7 @@ u8 sub_08062D8C(struct Player *o)
         return 0;
     }
     idx = o->x4C;
-    m = -1;
-    if (idx > m) {
+    if (idx > -1) {
         p = &gPlayer[idx];
         if (p->x00 == 0) {
             sub_080410B4(p->x3D, 0x49, 0);
@@ -78,22 +82,33 @@ u8 sub_08062D8C(struct Player *o)
                 s32 px, py;
                 if (!(((u32 *)p->x84)[3] & 0x800000))
                     goto F58;
+                {
+                s32 t = o->x04;
                 py = p->y;
-                if (o->x04 == 0xC && py < o->y + 0x10)
-                    goto F58;
+                if (t == 0xC && py < o->y + 0x10) {
+F58:
+                    o->x4C = -1;
+                    o->x5C &= 0xFFFFFF00;
+                    return 0;
+                }
+                }
                 px = p->x;
                 sub_08039B64(p->x3D);
-                idx = sub_08038DF4(0xFF, 0xC1, 0, 0, 0, 0);
-                gUnk_03001D48--;
-                gPlayer[idx].x = px - 0x800;
-                gPlayer[idx].y = py - 0x800;
+                {
+                    u8 id = sub_08038DF4(0xFF, 0xC1, 0, 0, 0, 0);
+
+                    gUnk_03001D48--;
+                    gPlayer[id].x = px - 0x800;
+                    gPlayer[id].y = py - 0x800;
+                }
                 sub_0804106C();
             }
         } else if (p->x00 == 0xC1) {
             s8 h;
-            u8 v = o->x34 - 1;
+            s32 v = o->x34 - 1;
             o->x34 = v;
-            gUnk_03001D4C = gUnk_030006DC = gUnk_030006DC - 0x1E;
+            gUnk_030006DC -= 0x1E;
+            gUnk_03001D4C = gUnk_030006DC;
             h = v;
             if (h <= 0) {
                 sub_0804A644(o, 0xF, 0, gUnk_030006B9, gUnk_08663C88);
@@ -104,18 +119,15 @@ u8 sub_08062D8C(struct Player *o)
                 if (h == 3) {
                     gUnk_030006B0 = 1;
                     gUnk_030006B4 = gUnk_08663C74;
-                    gUnk_030006BE = 0;
-                    gUnk_030006BC = 0;
+                    gUnk_030006BE = gUnk_030006BC = 0;
                 } else if (h == 2) {
                     gUnk_030006B0 = 1;
                     gUnk_030006B4 = gUnk_08663C78;
-                    gUnk_030006BE = 0;
-                    gUnk_030006BC = 0;
+                    gUnk_030006BE = gUnk_030006BC = 0;
                 } else if (h == 1) {
                     gUnk_030006B0 = 1;
                     gUnk_030006B4 = gUnk_08663C7C;
-                    gUnk_030006BE = 0;
-                    gUnk_030006BC = 0;
+                    gUnk_030006BE = gUnk_030006BC = 0;
                 }
                 sub_0804A644(o, 0xD, o->x40, gUnk_030006B9, gUnk_08663C88);
             }
@@ -125,12 +137,11 @@ u8 sub_08062D8C(struct Player *o)
             gUnk_03001A1C |= 0x20000000;
             sub_0804138C(10, 0, (u16)((p->x >> 8) - 8), (u16)((p->y >> 8) + 0x10));
         } else {
-F58:
-            o->x4C = m;
+            o->x4C = -1;
             o->x5C &= 0xFFFFFF00;
             return 0;
         }
-        o->x4C = m;
+        o->x4C = -1;
         o->x5C &= 0xFFFFFF00;
         return 1;
     }

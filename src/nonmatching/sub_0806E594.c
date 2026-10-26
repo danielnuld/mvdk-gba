@@ -1,4 +1,7 @@
-/* NONMATCHING: structure follows the ROM (DMA pairs, 0x10/4/8/2/1 branches, item loop) but register allocation differs (ROM spills tileNum and the HUD struct address to the stack and keeps the DMA constants in r8/r6/r5; frame 0x1c vs 0x14); W (gUnk_03001DF4) needs volatile to be reloaded like the ROM */
+/* NONMATCHING: structure follows the ROM (DMA pairs, 0x10/4/8/2/1 branches, item loop) but register allocation differs (ROM spills tileNum and the HUD struct address to the stack and keeps the DMA constants in r8/r6/r5; frame 0x1c vs 0x14); W (gUnk_03001DF4) needs volatile to be reloaded like the ROM. Item loop: the ROM computes the row pointer once in the loop test and reuses it in the body (comma form below)
+ * with ((B74 + 1) >> 1) evaluated before B58 * 7; that took the diff from 845 to 602 lines. Left: ROM spills
+ * tileNum (sp+8) and keeps gUnk_0812D030 in r8 (ours: tileNum in r8, the constant reloaded); a function-scope dma
+ * pointer like sub_0806E024 or a non-volatile W make it worse. */
 #include "player.h"
 
 struct HudState {
@@ -93,8 +96,9 @@ void sub_0806E594(u16 *oamIndex, u16 *tileNum, u16 *vramOffset)
                 u16 x = gUnk_03001D70.x86 - (gUnk_03001D70.x84 >> 1);
                 u16 y = gUnk_03001D70.x98 + 8 + gUnk_03001D70.x88;
                 u16 j;
-                for (j = 0; j < gUnk_08B2D578[gUnk_03000B58 * 7 + ((gUnk_03000B74 + 1) >> 1)].rows[gUnk_03001D70.x8E].count; j++) {
-                    sub_0806E024(gUnk_08B2D578[gUnk_03000B58 * 7 + ((gUnk_03000B74 + 1) >> 1)].rows[gUnk_03001D70.x8E].types[j], x, y, oamIndex, tileNum, vramOffset);
+                struct Row *row;
+                for (j = 0; row = &gUnk_08B2D578[((gUnk_03000B74 + 1) >> 1) + gUnk_03000B58 * 7].rows[gUnk_03001D70.x8E], j < row->count; j++) {
+                    sub_0806E024(row->types[j], x, y, oamIndex, tileNum, vramOffset);
                     x += 0x10;
                 }
             }

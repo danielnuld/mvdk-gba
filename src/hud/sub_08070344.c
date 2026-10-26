@@ -1,4 +1,3 @@
-/* NONMATCHING: only the order of the two parameter copies at entry differs (ROM copies r1 to r6 before r0 to r5) */
 #include "global.h"
 
 extern u8 gUnk_03001994;
@@ -9,11 +8,16 @@ extern u16 gUnk_03000814[];
 extern u8 gUnk_0300081A[];
 extern u8 gUnk_03001E40[];
 
-void sub_08070344(s32 a, s32 b, u8 c)
+void sub_08070344(s32 x, s32 y, s32 z)
 {
+    s32 a, b;
+    u8 f;
+    b = y;
+    a = x;
+    f = z;
     gUnk_03000800[gUnk_03001994 - 1] = 0;
     gUnk_03000806[gUnk_03001994 - 1] = 1;
-    if (c)
+    if (f)
         gUnk_0300081A[gUnk_03001994 - 1] = 1;
     else
         gUnk_0300081A[gUnk_03001994 - 1] = 0;

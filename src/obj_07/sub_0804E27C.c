@@ -1,5 +1,3 @@
-/* NONMATCHING: only register allocation differs: ROM computes x = o->x -/+ 0x600 into the register of the
- * o->x copy (r2) and reloads p->x into r0; ours puts x in r0 and p->x in r2 (both branches). */
 #include "player.h"
 
 struct Unk03000368 {
@@ -27,9 +25,10 @@ static inline s32 absdiff(s32 a, s32 b)
 u8 sub_0804E27C(struct Player *p)
 {
     struct Player *o;
-    s32 x;
 
     if (gUnk_03000368.x - p->x > 0) {
+        s32 x;
+
         o = gUnk_03001BB0[(s8)p->x0A + 1];
         if ((s8)p->x0A >= gUnk_03001BC8 - 1 || o->x04 == 0x28 || o->y != p->y)
             return 0;
@@ -40,6 +39,8 @@ u8 sub_0804E27C(struct Player *p)
             return 1;
         return 0;
     } else {
+        s32 x;
+
         o = gUnk_03001BB0[(s8)p->x0A + 1];
         if ((s8)p->x0A >= gUnk_03001BC8 - 1 || o->x04 == 0x28 || o->y != p->y)
             return 0;

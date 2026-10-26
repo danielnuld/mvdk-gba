@@ -1,4 +1,3 @@
-/* NONMATCHING: instruction-order/regalloc only: dead-chain const order, tail t/f zero-extension. */
 #include "player.h"
 
 struct ActList {
@@ -40,7 +39,6 @@ void sub_0805CFE4(struct Player *o)
 {
     struct AnimReq r;
     struct AnimReq *rp;
-    s32 x;
     s32 f;
     struct Player **pp = &gPlayer;
     u8 id = o->x3D;
@@ -62,21 +60,20 @@ void sub_0805CFE4(struct Player *o)
                    && (u16)(gUnk_030019AC->x04 - 0x1B) > 7)) {
                 sub_080410B4(o->x3D, 0x75, 0);
                 if (o->x04 == 0 || o->x04 == 2) {
-                    x = o->x;
-                    if (x <= 0xFFF)
+                    if (o->x < 0x1000)
                         f = 1;
-                    else if (x <= 0x3FFF)
+                    else if (o->x < 0x4000)
                         f = 0;
-                    else if (x <= 0x6FFF)
+                    else if (o->x < 0x7000)
                         f = 1;
-                    else if (x > 0x9FFF) {
+                    else if (o->x >= 0xA000) {
                         f = 1;
-                        if (x > 0xD000)
+                        if (o->x >= 0xD001)
                             f = 0;
                     } else
                         f = 0;
                     gUnk_03000510 = 1;
-                    sub_08038DF4(0xFF, 0xCA, 0, (x >> 8) + 8, (o->y >> 8) + 8, 0);
+                    sub_08038DF4(0xFF, 0xCA, 0, (o->x >> 8) + 8, (o->y >> 8) + 8, 0);
                     gUnk_03000510 = 0;
                     sub_08039B64(o->x3D);
                     return;
@@ -120,21 +117,21 @@ void sub_0805CFE4(struct Player *o)
         }
     }
     if ((o->x5C & 0xF0) >> 4 & 4) {
-        u16 t = o->x04;
-        if (o->y > 0x77FF && t == 2) {
+        if (o->y > 0x77FF && o->x04 == 2) {
             sub_080410B4(o->x3D, 0xB8, 0);
             sub_08038DF4(0xFF, 0xB0, 0, (o->x >> 8) + 8, (o->y >> 8) + 8, 0);
             sub_08039B64(o->x3D);
         } else {
-            x = o->x;
+            s32 x = o->x;
             if (x <= 0xFFF)
                 f = 1;
             else if (x > 0xD000)
                 f = 0;
             else if (o->x04 == 0 || o->x04 == 2) {
-                f = 0;
+                u8 g = 0;
                 if (x < gUnk_030019AC->x)
-                    f = 1;
+                    g = 1;
+                f = g;
             } else {
                 f = gUnk_08662778[gUnk_03000512++];
                 if (gUnk_03000512 == 0x10)
