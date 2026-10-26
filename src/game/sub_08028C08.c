@@ -1,4 +1,3 @@
-/* NONMATCHING: registers and block layout: cur/snd/keys live in different regs, the x1124 store is not shared as in the ROM */
 #include "global.h"
 
 struct AnimFrame {
@@ -92,59 +91,49 @@ void CpuSet(void *src, void *dst, u32 ctrl);
 void sub_08028C08(void)
 {
     s32 snd = 0xB2;
-    u32 up = 0x40;
-    u32 down = 0x80;
+    u16 up = 0x40;
+    u16 down = 0x80;
     s32 i;
-    s32 cur, n;
-    struct G *g;
+    s32 cur;
     u16 z0, z1;
-    u16 keys;
 
     sub_080331FC();
-    g = gUnk_030000FC;
-    if (g->x1128->xC0 & 1) {
+    if (gUnk_030000FC->x1128->xC0 & 1) {
         up = 0x20;
         down = 0x10;
         snd = 0x17;
     }
-    cur = g->x1124;
-    keys = gKeysPressed;
-    if (keys & up) {
-        n = cur - 1;
-        g->x1124 = n;
-        if (n < 0) {
-            if (g->x1128->xC0 & 2)
-                n = 0;
+    cur = gUnk_030000FC->x1124;
+    if (gKeysPressed & up) {
+        if (--gUnk_030000FC->x1124 < 0) {
+            if (gUnk_030000FC->x1128->xC0 & 2)
+                gUnk_030000FC->x1124 = 0;
             else
-                n = g->x1128->x0 - 1;
-            g->x1124 = n;
+                gUnk_030000FC->x1124 = gUnk_030000FC->x1128->x0 - 1;
         }
         gUnk_030000FC->x112E = 1;
         if (gUnk_030000FC->x1124 != cur)
             sub_08071990(snd, 8, 0x10, 0x40, 0, 0x80, 0);
-    } else if (keys & down) {
-        n = cur + 1;
-        g->x1124 = n;
-        if (n >= g->x1128->x0) {
-            if (g->x1128->xC0 & 2)
-                n = g->x1128->x0 - 1;
+    } else if (gKeysPressed & down) {
+        if (++gUnk_030000FC->x1124 >= gUnk_030000FC->x1128->x0) {
+            if (gUnk_030000FC->x1128->xC0 & 2)
+                gUnk_030000FC->x1124 = gUnk_030000FC->x1128->x0 - 1;
             else
-                n = 0;
-            g->x1124 = n;
+                gUnk_030000FC->x1124 = 0;
         }
         gUnk_030000FC->x112E = 1;
         if (gUnk_030000FC->x1124 != cur)
             sub_08071990(snd, 8, 0x10, 0x40, 0, 0x80, 0);
-    } else if (keys & 1) {
-        struct Ent *e = &g->x1128->ents[cur];
+    } else if (gKeysPressed & 1) {
+        struct Ent *e = &gUnk_030000FC->x1128->ents[cur];
         if (e->x8 != -1) {
             sub_08071990(0x23, 8, 0x10, 0x40, 0, 0x80, 0);
             sub_08028474(e->x8);
         }
         if (e->xC != 0)
             e->xC();
-    } else if (keys & 2) {
-        if (g->x1128->xB8 == -1) {
+    } else if (gKeysPressed & 2) {
+        if (gUnk_030000FC->x1128->xB8 == -1) {
             sub_080070E8(3, 1);
         } else {
             sub_08071C24();

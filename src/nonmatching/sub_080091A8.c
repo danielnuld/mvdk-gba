@@ -1,3 +1,5 @@
+/* Tried: the DMA as a macro (dma[0] = src stored before dst is computed, as the ROM orders it) fixes those stores
+ * but then 0x06010000 is CSE'd into one register (the ROM reloads it from the pool every time); net worse. */
 /* NONMATCHING: logic complete; the ROM keeps 0x84000000 in a spilled pseudo and builds the 0x84000008/0x84000058 counts with orrs (and loads each DMA source before the 0x040000D4 base), which shifts the register allocation of the whole function (~792 diff lines) */
 #include "global.h"
 

@@ -1,4 +1,3 @@
-/* NONMATCHING: first branch matches; in the gUnk_03000082 == 1 branch the Spr pointer s lands in r7 and the GCSE copy of &gUnk_03000094 in r8 (ROM: the other way round) */
 #include "player.h"
 
 struct OamCtx {
@@ -81,8 +80,8 @@ void sub_080171C8(u8 a, u8 b)
         gUnk_03000094->index++;
     } else if (gUnk_03000082 == 1) {
         struct Spr *s;
-        u32 hi;
-        u32 lo;
+        s8 hi;
+        s8 lo;
         u32 f;
 
         s = &gUnk_080789F4[(s8)b];

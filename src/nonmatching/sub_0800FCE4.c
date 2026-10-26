@@ -1,4 +1,4 @@
-/* NONMATCHING: not compiled to a match; the logic follows the ROM (tests whether slot (a, b, c) is a full one) */
+/* NONMATCHING: only register allocation differs: the ROM keeps a's zero-extension (r3) for all three tests (a==0/4/1) and a dead copy in r7; here CSE loses it at the a==1 test (r5/r3 swap for a/b) */
 #include "global.h"
 
 struct Slot {
@@ -20,58 +20,59 @@ extern s8 gUnk_03000BB4;
 u8 sub_0800FCE4(u8 a, u8 b, u8 c)
 {
     struct Big *p = (struct Big *)((u8 *)gUnk_08078900 + *gUnk_080788F4 * 0x37C);
+    u8 v;
 
     if (gUnk_03000BB4 != 0)
         return 0;
     if (a == 0) {
-        struct Slot *q;
-        u8 v;
         if (c > 7)
             c = 7;
         if (b > 5)
             b = 5;
-        q = &p->a[b * 8 + c];
-        if (!(q->flags & 0x80))
+        if (!(p->a[b * 8 + c].flags & 0x80))
             return 0;
         if (c == 6) {
-            struct Slot *s = &p->a[b * 8 + 6];
-            if ((s->flags & 7) <= 5)
+            if ((p->a[b * 8 + 6].flags & 7) <= 5)
                 return 0;
-            return (s->flags & 0x40) != 0;
+            if (p->a[b * 8 + 6].flags & 0x40)
+                return 1;
+            return 0;
         }
         if (c == 7) {
-            struct Slot *s = &p->a[b * 8 + 7];
-            if ((s->flags & 7) <= 5)
+            if ((p->a[b * 8 + 7].flags & 7) <= 5)
                 return 0;
-            return (s->flags & 0x40) != 0;
+            if (p->a[b * 8 + 7].flags & 0x40)
+                return 1;
+            return 0;
         }
-        v = q->x1 * 2 + q->x0;
-        v = v + q->x2 * 4;
+        v = p->a[b * 8 + c].x1 * 2 + p->a[b * 8 + c].x0;
+        v = v + p->a[b * 8 + c].x2 * 4;
         if (v <= 6)
             return 0;
-        return (q->flags & 0x40) != 0;
+        if (p->a[b * 8 + c].flags & 0x40)
+            return 1;
+        return 0;
     } else if (a == 4) {
         return 0;
     } else if (a == 1) {
-        struct Slot *q;
-        u8 v;
         if (c > 6)
             c = 6;
         if (b > 5)
             b = 5;
-        q = &p->c[b * 8 + c];
-        if (!(q->flags & 0x80))
+        if (!(p->c[b * 8 + c].flags & 0x80))
             return 0;
         if (c == 6) {
             if ((p->c[b * 8 + 6].flags & 7) <= 5)
                 return 0;
         } else {
-            v = q->x1 * 2 + q->x0;
-            v = v + q->x2 * 4;
+            v = p->c[b * 8 + c].x0 + p->c[b * 8 + c].x1 * 2;
+            v = v + p->c[b * 8 + c].x2 * 4;
             if (v <= 6)
                 return 0;
         }
-        return (p->c[b * 8 + c].flags & 0x40) != 0;
+        if (p->c[b * 8 + c].flags & 0x40)
+            return 1;
+        return 0;
     }
     return 0;
 }

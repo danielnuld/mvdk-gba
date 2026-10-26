@@ -1,4 +1,3 @@
-/* NONMATCHING: unused 0xB84-byte local sits below h/v in ours (ROM has h/v at sp+4/+8); callee-saved reg use also differs */
 #include "global.h"
 
 struct Dma {
@@ -37,43 +36,40 @@ void sub_08006548(s32, s32, void *, u16 *, s32);
 void sub_080375EC(void *, u32);
 void sub_080372A0(void);
 
+static inline void DrawE(struct E *e)
+{
+    sub_08006548(e->x02, e->x03, gUnk_030002F0->x108[e->x00 + e->x04], gUnk_0882B4C4.x4C, 5);
+}
+
 void sub_08037848(void)
 {
+    volatile u16 h;
+    volatile u32 v;
     u8 big[0xB84];
 
-    {
-    u16 h;
     h = 0xA0;
     DMA3->src = (u32)&h;
     DMA3->dst = 0x07000000;
     DMA3->cnt = 0x81000100;
     DMA3->cnt;
-    }
-    {
-    u32 v;
     v = 0xA0;
     DMA3->src = (u32)&v;
     DMA3->dst = (u32)gUnk_03000EA0;
     DMA3->cnt = 0x85000100;
     DMA3->cnt;
-    }
-    gUnk_030002F6 = 0;
-    gUnk_0300192C = 0;
-    gUnk_03001930 = 0;
-    if (gUnk_030002F4 == 0) {
-        sub_08006548(gUnk_030002FC[0].x02, gUnk_030002FC[0].x03,
-                     gUnk_030002F0->x108[gUnk_030002FC[0].x00 + gUnk_030002FC[0].x04],
-                     gUnk_0882B4C4.x4C, 5);
-        sub_08006548(gUnk_030002FC[1].x02, gUnk_030002FC[1].x03,
-                     gUnk_030002F0->x108[gUnk_030002FC[1].x00 + gUnk_030002FC[1].x04],
-                     gUnk_0882B4C4.x4C, 5);
-    } else if (gUnk_030002F4 == 1) {
-        sub_08006548(gUnk_030002FC[1].x02, gUnk_030002FC[1].x03,
-                     gUnk_030002F0->x108[gUnk_030002FC[1].x00 + gUnk_030002FC[1].x04],
-                     gUnk_0882B4C4.x4C, 5);
+    gUnk_03001930 = gUnk_0300192C = gUnk_030002F6 = 0;
+    switch (gUnk_030002F4) {
+    case 0:
+        DrawE(&gUnk_030002FC[0]);
+        DrawE(&gUnk_030002FC[1]);
+        break;
+    case 1:
+        DrawE(&gUnk_030002FC[1]);
         sub_080375EC(gUnk_03000300, 0);
-    } else {
+        break;
+    default:
         sub_080375EC(gUnk_03000304, 1);
+        break;
     }
     DMA3->src = (u32)gUnk_03000EA0;
     DMA3->dst = 0x07000000;

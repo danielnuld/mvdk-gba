@@ -1,4 +1,6 @@
-/* NONMATCHING: structure right; register/spill allocation differs (ROM frame 0x20, j and i spilled differently) */
+/* NONMATCHING: only the PUT loop's hoisted invariants: the ROM hoists xy.x (r8) in loop pass 1 and xy.y (ip, plain
+ * ldr [sp, #4]) in pass 2, dst in sb. Reading xy.y through pxy gives that order but loads it via the pxy spill slot;
+ * a plain xy.y read is hoisted in pass 1 (then xy.x lands in ip, xy.y in sb, dst in r8). */
 #include "global.h"
 
 struct XY {
@@ -33,6 +35,11 @@ struct Cell {
     u8 x0F;
 };
 
+struct Level {
+    u8 pad_00[0x600C];
+    u16 map[0x1000];
+};
+
 extern u8 *gUnk_0807820C;
 extern u8 *gUnk_08078210;
 extern s16 gUnk_03001720;
@@ -42,31 +49,35 @@ extern u8 gUnk_030009EC;
 
 void sub_08001BA4(struct XY *xy, struct Blk *b);
 
-#define PUT(r, xy, dst) \
-    *(u16 *)((dst) + (((((r->y + xy.y) >> 5) << (gUnk_030008E8 + 5)) + ((r->y + xy.y) & 0x1F)) * 0x20 + ((r->x + xy.x) >> 5) * 0x400 + ((r->x + xy.x) & 0x1F)) * 2) = r->tile
+struct Tab {
+    u8 pad_00[0x108];
+    u32 p[1];
+};
+
+#define PUT(r, xy, dst)                                                                           {                                                                                                 s32 y_ = r->y + pxy->y;                                                                         s32 x_ = r->x + xy.x;                                                                         dst[((((y_ >> 5) << (gUnk_030008E8 + 5)) + (y_ & 0x1F)) << 5) + (((x_ >> 5) << 10) + (x_ & 0x1F))] = r->tile;     }
 
 void sub_08003EBC(u8 flag)
 {
-    s16 w, h, i, j;
+    s16 w, i, j, h;
     struct XY xy;
     struct XY *pxy;
     u32 id;
+    s32 k;
 
     w = gUnk_03001720 >> 3;
     h = gUnk_0300170C >> 3;
     for (j = 0; j < h; j++) {
-        pxy = &xy;
         for (i = 0; i < w; i++) {
-            id = *(u16 *)(gUnk_0807820C + 0x600C + (j * 64 + i) * 2);
+            pxy = &xy;
+            k = (j << 6) + i;
+            id = ((struct Level *)gUnk_0807820C)->map[k];
             if (id != 0) {
                 struct Cell *c = (struct Cell *)(gUnk_0807820C + (id - 1) * 4);
                 u32 fl = c->id;
-                u8 *tab = gUnk_08078210 + 0x108;
-                u32 *pp = (u32 *)(tab + (fl - 1) * 4);
                 struct Blk *b;
-                struct Act *a = (struct Act *)*pp;
+                struct Act *a = (struct Act *)((struct Tab *)gUnk_08078210)->p[fl - 1];
                 struct Rec *r, *end;
-                u8 *dst;
+                u16 *dst;
 
                 if (fl & 0x8000)
                     continue;
@@ -74,10 +85,10 @@ void sub_08003EBC(u8 flag)
                     xy.x = c->x0E;
                     pxy->y = c->x0F;
                     if (flag != 0)
-                        b = *(struct Blk **)(tab + (fl - 5) * 4);
+                        b = (struct Blk *)((struct Tab *)gUnk_08078210)->p[fl - 5];
                     else
-                        b = (struct Blk *)*pp;
-                    dst = gUnk_0807820C + 0x800C;
+                        b = (struct Blk *)((struct Tab *)gUnk_08078210)->p[fl - 1];
+                    dst = (u16 *)(gUnk_0807820C + 0x800C);
                     r = (struct Rec *)((u8 *)b + (b->off + 0x20));
                     end = r + b->count;
                     for (; r < end; r++) {
@@ -88,10 +99,10 @@ void sub_08003EBC(u8 flag)
                     xy.x = c->x0E;
                     pxy->y = c->x0F;
                     if (flag != 0)
-                        b = *(struct Blk **)(tab + (fl + 3) * 4);
+                        b = (struct Blk *)((struct Tab *)gUnk_08078210)->p[fl + 3];
                     else
-                        b = (struct Blk *)*pp;
-                    dst = gUnk_0807820C + 0x800C;
+                        b = (struct Blk *)((struct Tab *)gUnk_08078210)->p[fl - 1];
+                    dst = (u16 *)(gUnk_0807820C + 0x800C);
                     r = (struct Rec *)((u8 *)b + (b->off + 0x20));
                     end = r + b->count;
                     for (; r < end; r++) {

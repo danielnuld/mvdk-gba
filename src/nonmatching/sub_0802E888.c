@@ -1,4 +1,4 @@
-/* NONMATCHING: faithful draft, many register/layout differences remain (stack 0x1c vs 0x14, switch lowering, loop counter order) */
+/* NONMATCHING: DMA fill source is a volatile local (fixes the v/w stack slots), switches as in the ROM (unsigned first one, cases 3/6 second). Left: frame 0x1c vs 0x14 (ROM spills fewer: &gUnk_030001C4 in r8, b in r7 / a in r6 across the main loop, j+1 in r8), case 2/3 still lowered as a range test, loop register assignment */
 #include "global.h"
 
 struct E {
@@ -79,12 +79,13 @@ void sub_0801B4BC(void);
 
 void sub_0802E888(void)
 {
+    volatile u32 v;
     u16 w;
-    u32 v;
     u32 tiles;
     u32 arg;
     struct P *p;
     s32 i, o, j, k, m;
+    s32 a, b;
     u16 *ptr;
 
     w = 0;
@@ -106,14 +107,14 @@ void sub_0802E888(void)
     }
     tiles = gUnk_087DED6C.x44;
     sub_080351E0();
-    for (i = 8, o = 0; i >= 0; i--, o += 0x14)
+    for (o = 0, i = 8; i >= 0; o += 0x14, i--)
         sub_08028128((u8 *)gUnk_030001C4 + o);
     p = gUnk_030001C4;
-    switch (p->xBC) {
-    case 0: {
-        s32 sel = p->xC0;
-        sub_080281C8(p, ((sel & 3) * 5 + 8) * 8, ((sel >> 2) * 5 + 1) * 8, &w, 1);
-    }
+    switch ((u32)p->xBC) {
+    case 0:
+        a = (p->xC0 & 3) * 5 + 8;
+        b = (p->xC0 >> 2) * 5 + 1;
+        sub_080281C8(p, a * 8, b * 8, &w, 1);
     case 2:
     case 3:
         sub_0802E780(gUnk_030001C4->xC0, 0);
@@ -121,27 +122,31 @@ void sub_0802E888(void)
     default:
         sub_0802E780(0, 1);
         if (gUnk_030001C4->xBC == 1) {
-            sub_080281C8(gUnk_030001C4, 8, (gUnk_030001C4->xB4 * 5 + 4) * 8, &w, 1);
+            arg = 1;
+            b = gUnk_030001C4->xB4 * 5 + 4;
+            sub_080281C8(gUnk_030001C4, 8, b * 8, &w, arg);
             sub_08034CCC((void *)gUnk_0807CA88[gUnk_030001C4->xB4], 0xFFFF8001, 0x8D, -1, 3);
         }
         break;
     }
     p = gUnk_030001C4;
-    if (p->xBC <= 5) {
-        if (p->xBC == 3) {
-            sub_080281C8((u8 *)p + 0x14, gUnk_0807CA90[p->xB4], 0x50, &w, 1);
-            sub_08034CCC(gUnk_030001C4->xD4, 0xFFFF8001, 0x3A, -1, 0x12);
-        }
-    } else if (p->xBC == 6) {
+    switch (p->xBC) {
+    case 3:
+        sub_080281C8((u8 *)p + 0x14, gUnk_0807CA90[p->xB4], 0x50, &w, 1);
+        sub_08034CCC(gUnk_030001C4->xD4, 0xFFFF8001, 0x3A, -1, 0x12);
+        break;
+    case 6:
         sub_080281C8((u8 *)p + 0x14, 0x5C, 0x60, &w, 1);
         sub_08034CCC(gUnk_0807684C, 0xFFFF8001, 0x20, -1, 0x12);
         sub_08034CCC(gUnk_0807689C, 0xFFFF8001, 0x6D, -1, 2);
+        break;
     }
     sub_08035108(&w);
     for (j = 0; j <= 11; j++) {
-        s32 a = (j & 3) * 5 + 9;
-        s32 b = (j >> 2) * 5 + 2;
         u32 col;
+
+        a = (j & 3) * 5 + 9;
+        b = (j >> 2) * 5 + 2;
         ptr = (u16 *)(tiles + (b * 0x20 + a) * 2);
         if (sub_0802F108(j) == 0) {
             col = gUnk_0807CA2C[2];

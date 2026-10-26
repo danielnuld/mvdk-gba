@@ -1,4 +1,4 @@
-/* NONMATCHING: first counting loop is peeled/rotated by agbcc (ROM keeps it un-rotated, n spilled to stack); rest unchecked */
+/* NONMATCHING: structure now follows the ROM (un-hoisted first loop, n!=1 arm first, *px/*pp updates hoisted by gcc); left: idx in sb (ROM r7) and loop regs rotated, and the ROM saves pos.x before each blit loop guard (gcse PRE) for the pos.x++ */
 #include "global.h"
 
 struct Ent { u16 v; s16 pad; s16 x; s16 y; };
@@ -35,40 +35,39 @@ void sub_08005958(s32 idx, u16 **pp, s32 *px, s32 y)
     s32 sx;
     s32 sp0;
     s32 n2;
+    s32 x;
 
     pos.x = *px;
     pos.y = y;
     n = 0;
-    if (pos.x < 0x40) {
+    x = pos.x;
+    if (x < 0x40) {
         u16 *q = *pp;
-        s32 xx = pos.x;
-        do {
-            u32 v = *q;
-            struct EntA *e;
-            if (v == 0) break;
-            e = (struct EntA *)((u8 *)gUnk_0807820C + (v - 1) * 4);
-            if (e->idx != idx + 1) break;
-            if (e->f0E != xx) break;
-            if (e->f0F != y) break;
-            q++;
-            n++;
-            xx++;
-        } while (xx < 0x40);
+        u32 v;
+        struct EntA *e;
+
+    loop:
+        v = *q;
+        if (v == 0)
+            goto done;
+        e = (struct EntA *)((u8 *)gUnk_0807820C + (v - 1) * 4);
+        if (e->idx != idx + 1)
+            goto done;
+        if (e->f0E != x)
+            goto done;
+        if (e->f0F != y)
+            goto done;
+        q++;
+        n++;
+        x++;
+        if (x < 0x40)
+            goto loop;
     }
-    if (n == 1) {
-        struct Hdr *h = gUnk_08078210->h[idx];
-        u16 *dst = gUnk_0807820C->map;
-        sx = *px;
-        sp0 = (s32)*pp;
-        n2 = 2;
-        blit(&pos, h, dst);
-    } else {
+done:
+    if (n != 1) {
         struct Hdr *h = gUnk_08078210->h[idx + 2];
         u16 *dst = gUnk_0807820C->map;
         s32 i;
-        sx = *px;
-        sp0 = (s32)*pp;
-        n2 = n << 1;
         blit(&pos, h, dst);
         pos.x++;
         for (i = 1; i < n - 1; i++) {
@@ -80,7 +79,11 @@ void sub_08005958(s32 idx, u16 **pp, s32 *px, s32 y)
         h = gUnk_08078210->h[idx + 3];
         dst = gUnk_0807820C->map;
         blit(&pos, h, dst);
+    } else {
+        struct Hdr *h = gUnk_08078210->h[idx];
+        u16 *dst = gUnk_0807820C->map;
+        blit(&pos, h, dst);
     }
-    *px = sx - 1 + n;
-    *pp = (u16 *)(sp0 + (n2 - 2));
+    *px += n - 1;
+    *pp += n - 1;
 }

@@ -1,4 +1,7 @@
-/* NONMATCHING: first draft of the logic (ROM-derived); register allocation (a in r7, &count in r6) and operand order not yet matched */
+/* NONMATCHING: block-scoped e per use (the ROM recomputes it into scratch registers) and the n/base locals for the
+ * first and the a <= 1 "- 1" entries (D8 loaded before the multiply) fixed most of it; still different: in the
+ * a == 2 loop the ROM has i in r4, &gUnk_03001BC8 in r5 (copied to r6), e kept in r7 with &e->x42 in r1; ours swaps
+ * i/&gUnk_03001BC8 and reuses e's register; scratch-register choices in a few oam updates. */
 #include "player.h"
 
 struct Ent {
@@ -54,9 +57,7 @@ void sub_08030408(s32 a)
 {
     u16 z;
     u16 *zp;
-    struct Ent *e;
     s32 i;
-    s32 off;
     s32 t0;
     s32 t1;
 
@@ -66,7 +67,10 @@ void sub_08030408(s32 a)
     zp = &z;
     *zp = 0;
     CpuSet(zp, gUnk_030001D8, 0x01000438);
-    e = ((struct Ent *)(gUnk_030001D0 * 0x48 + (u32)gUnk_030001D8));
+    {
+    s32 n = gUnk_030001D0;
+    u32 base = (u32)gUnk_030001D8;
+    struct Ent *e = (struct Ent *)(n * 0x48 + base);
     e->x20 = 0;
     e->x24 = 0x400;
     switch (a) {
@@ -81,10 +85,13 @@ void sub_08030408(s32 a)
         sub_0802FCDC(e, 0x24, -1, 0);
         break;
     }
-    e = ((struct Ent *)(gUnk_030001D0 * 0x48 + (u32)gUnk_030001D8));
+    }
+    {
+    struct Ent *e = ((struct Ent *)(gUnk_030001D0 * 0x48 + (u32)gUnk_030001D8));
     e->oam.x = (u16)(e->x28 >> 8);
     e->oam.y = e->x2C >> 8;
     gUnk_030001D0++;
+    }
     sub_080302FC();
     sub_08030264();
     if ((u32)a <= 1) {
@@ -95,73 +102,93 @@ void sub_08030408(s32 a)
         }
         sub_08030058(0x1F, 0x13);
         if (gUnk_03000B80 == 1 && gUnk_03001BC8 == 6) {
-            e = ((struct Ent *)(gUnk_030001D0 * 0x48 + (u32)gUnk_030001D8)) - 1;
+            {
+            s32 n = gUnk_030001D0;
+            u32 base = (u32)gUnk_030001D8;
+            struct Ent *e = (struct Ent *)(n * 0x48 + base) - 1;
             e->x38 = gUnk_03001BC8 * 20 + 0x1E;
             gUnk_03000C18 = e->x38 + 0x64;
+            }
         } else {
             gUnk_03000C18 = 0x64;
         }
         sub_0802FF30();
-        e = ((struct Ent *)(gUnk_030001D0 * 0x48 + (u32)gUnk_030001D8));
+        {
+        struct Ent *e = ((struct Ent *)(gUnk_030001D0 * 0x48 + (u32)gUnk_030001D8));
         e->x20 = 0x5F00;
         e->x24 = 0x300;
         sub_0802FCDC(e, 0x25, -1, 0);
-        e = ((struct Ent *)(gUnk_030001D0 * 0x48 + (u32)gUnk_030001D8));
+        }
+        {
+        struct Ent *e = ((struct Ent *)(gUnk_030001D0 * 0x48 + (u32)gUnk_030001D8));
         e->oam.x = e->x28 >> 8;
         e->oam.y = e->x2C >> 8;
         gUnk_030001D0++;
+        }
     } else if (a == 2) {
         gUnk_03001BC8 = gUnk_03001BA0;
         sub_08030058(0x20, 0x13);
         (((struct Ent *)(gUnk_030001D0 * 0x48 + (u32)gUnk_030001D8)) - 1)->x38 = gUnk_03001BC8 * 20 + 0x8C;
         gUnk_030001E0 = gUnk_030001D0;
-        for (i = 0, off = 0; i < gUnk_03001BC8; i++, off += 0x14) {
-            e = &gUnk_030001D8[i + gUnk_030001D0];
+        for (i = 0; i < gUnk_03001BC8; i++) {
+            {
+            struct Ent *e = &gUnk_030001D8[i + gUnk_030001D0];
             e->x3E = i;
             sub_0802FCDC(e, 7, -1, gUnk_03001BC8);
-            e->x38 += off;
+            e->x38 += i * 20;
             e->oam.x = e->x28 >> 8;
             e->oam.y = e->x2C >> 8;
             e->x42 = 1000;
             if (i == 5) {
                 e->x42 = 0x1388;
             }
+            }
         }
         gUnk_030001D0 += gUnk_03001BC8;
         gUnk_03000C18 = gUnk_03001BC8 * 20 + 0xF0;
         sub_0802FCDC(((struct Ent *)(gUnk_030001D0 * 0x48 + (u32)gUnk_030001D8)), 0x26, -1, 0);
-        e = ((struct Ent *)(gUnk_030001D0 * 0x48 + (u32)gUnk_030001D8));
+        {
+        struct Ent *e = ((struct Ent *)(gUnk_030001D0 * 0x48 + (u32)gUnk_030001D8));
         gUnk_030001D0++;
         e->oam.x = (u16)(e->x28 >> 8);
         e->oam.y = e->x2C >> 8;
         sub_0802FCDC(((struct Ent *)(gUnk_030001D0 * 0x48 + (u32)gUnk_030001D8)), 0x27, -1, 0);
-        e = ((struct Ent *)(gUnk_030001D0 * 0x48 + (u32)gUnk_030001D8));
+        }
+        {
+        struct Ent *e = ((struct Ent *)(gUnk_030001D0 * 0x48 + (u32)gUnk_030001D8));
         e->x38 += gUnk_03001BC8 * 20;
         gUnk_030001D0++;
         e->oam.x = (u16)(e->x28 >> 8);
         e->oam.y = e->x2C >> 8;
+        }
     } else {
         t0 = gUnk_080769B0[0];
         t1 = gUnk_080769B0[1];
-        e = ((struct Ent *)(gUnk_030001D0 * 0x48 + (u32)gUnk_030001D8));
+        {
+        struct Ent *e = ((struct Ent *)(gUnk_030001D0 * 0x48 + (u32)gUnk_030001D8));
         gUnk_030001D0++;
         e->x20 = (gUnk_0807CB68[t0].x04 - 0xF0) << 8;
         e->x24 = gUnk_0807CB68[t0].x06 << 8;
         sub_0802FCDC(e, t0, 0, 0);
         e->oam.x = (u16)(e->x28 >> 8);
         e->oam.y = e->x2C >> 8;
-        e = ((struct Ent *)(gUnk_030001D0 * 0x48 + (u32)gUnk_030001D8));
+        }
+        {
+        struct Ent *e = ((struct Ent *)(gUnk_030001D0 * 0x48 + (u32)gUnk_030001D8));
         gUnk_030001D0++;
         e->x20 = (gUnk_0807CB68[t1].x04 - 0xF0) << 8;
         e->x24 = gUnk_0807CB68[t1].x06 << 8;
         sub_0802FCDC(e, t1, 0, 0);
         e->oam.x = (u16)(e->x28 >> 8);
         e->oam.y = e->x2C >> 8;
-        e = ((struct Ent *)(gUnk_030001D0 * 0x48 + (u32)gUnk_030001D8));
+        }
+        {
+        struct Ent *e = ((struct Ent *)(gUnk_030001D0 * 0x48 + (u32)gUnk_030001D8));
         gUnk_030001DC = e;
         gUnk_030001D0++;
         sub_0802FCDC(e, 0x19, -1, 0);
         e->x38 = 0x32;
+        }
     }
     gUnk_030012F4 = 0;
     gUnk_03001724 = 0;

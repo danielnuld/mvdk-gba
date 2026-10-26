@@ -1,4 +1,4 @@
-/* NONMATCHING: structure and pools right (~280 diff lines): register allocation, plus the up/down fallback scans where ROM keeps row-1/row+4 separate from the step and hoists a zero (movs r5,#0) before the loop */
+/* NONMATCHING: p reloads now written as direct gUnk_030001C4 accesses (first block matches); remaining (~240 lines) is register allocation in the case 1 key handlers (&p->xB4 in r1 instead of r2, the zero reused from keys & 0x40) and the later cases */
 #include "global.h"
 extern u16 gKeysPressed;
 
@@ -81,20 +81,19 @@ void sub_0802DF50(void)
             p->xD0 = 0;
             sub_0802ED28(7);
         }
-        p = gUnk_030001C4;
-        if (p->xC4 == 2) {
+        if (gUnk_030001C4->xC4 == 2) {
             REG_DISPCNT |= 0x100;
             *(volatile u16 *)0x04000050 = 0x2A41;
             *(volatile u16 *)0x04000052 = 0xA0A;
             gUnk_03001730[0] = 0;
             gUnk_03001730[1] = 0;
-            p->xD0 = 1;
-        } else if (p->xC4 == 6) {
+            gUnk_030001C4->xD0 = 1;
+        } else if (gUnk_030001C4->xC4 == 6) {
             sub_0802ED74(8);
-        } else if (p->xC4 == 3) {
+        } else if (gUnk_030001C4->xC4 == 3) {
             sub_0802ED74(7);
-        } else if (p->xC4 == 1) {
-            p->xC0 = -1;
+        } else if (gUnk_030001C4->xC4 == 1) {
+            gUnk_030001C4->xC0 = -1;
         }
         gUnk_030001C4->xBC = gUnk_030001C4->xC4;
     }

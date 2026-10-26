@@ -1,4 +1,3 @@
-/* NONMATCHING: instruction order only: in the 4 sub_080138D0 tails the ROM loads the table base (ldr) before the i<<3 scale; ours scales first; rest matches */
 #include "global.h"
 
 extern u8 gUnk_0300005D;
@@ -11,8 +10,8 @@ extern const u8 gUnk_080763DC[];
 extern const u8 gUnk_080763E2[];
 extern const u8 gUnk_080763E8[];
 extern const u8 gUnk_080763ED[];
-extern s16 gUnk_080785E0[];
-extern s16 gUnk_080785B0[];
+extern s16 gUnk_080785E0[][4];
+extern s16 gUnk_080785B0[][4];
 extern u8 gUnk_080787A8[];
 extern u8 gUnk_080787C0[];
 
@@ -25,10 +24,6 @@ void sub_08013FFC(u8 start);
 
 #define PX(t, i) (*(s16 *)((u8 *)(t) + (i) * 8))
 #define PY(t, i) (*(s16 *)((u8 *)(t) + 4 + (i) * 8))
-static inline void Pos(void *f, u8 idx, s8 pal, s16 *t, u32 i)
-{
-    sub_080138D0(f, idx, pal, *(s16 *)((u8 *)t + i * 8), *(s16 *)((u8 *)t + 4 + i * 8));
-}
 #define PY32(t, i) (*(s32 *)((u8 *)(t) + 4 + (i) * 8))
 
 void sub_08014118(void)
@@ -57,14 +52,14 @@ void sub_08014118(void)
             }
         }
         if (i == gUnk_03000058)
-            Pos(gUnk_080787C0, 0, a[i], gUnk_080785E0, i);
+            sub_080138D0(gUnk_080787C0, 0, a[i], gUnk_080785E0[i][0], gUnk_080785E0[i][2]);
         else
-            Pos(gUnk_080787C0, 0, b[i], gUnk_080785E0, i);
+            sub_080138D0(gUnk_080787C0, 0, b[i], gUnk_080785E0[i][0], gUnk_080785E0[i][2]);
         j = i + 1;
         if (j == gUnk_03000058)
-            Pos(gUnk_080787C0, 1, a[i], gUnk_080785E0, j);
+            sub_080138D0(gUnk_080787C0, 1, a[i], gUnk_080785E0[j][0], gUnk_080785E0[j][2]);
         else
-            Pos(gUnk_080787C0, 1, b[i], gUnk_080785E0, j);
+            sub_080138D0(gUnk_080787C0, 1, b[i], gUnk_080785E0[j][0], gUnk_080785E0[j][2]);
         sub_08013FFC(i + 2);
     } else {
         memcpy(a, gUnk_080763E8, 5);
@@ -82,14 +77,14 @@ void sub_08014118(void)
         }
         i++;
         if (i == gUnk_03000058)
-            Pos(gUnk_080787C0, 0, a[i], gUnk_080785B0, i);
+            sub_080138D0(gUnk_080787C0, 0, a[i], gUnk_080785B0[i][0], gUnk_080785B0[i][2]);
         else
-            Pos(gUnk_080787C0, 0, b[i], gUnk_080785B0, i);
+            sub_080138D0(gUnk_080787C0, 0, b[i], gUnk_080785B0[i][0], gUnk_080785B0[i][2]);
         j = i + 1;
         if (j == gUnk_03000058)
-            Pos(gUnk_080787C0, 1, a[i], gUnk_080785B0, j);
+            sub_080138D0(gUnk_080787C0, 1, a[i], gUnk_080785B0[j][0], gUnk_080785B0[j][2]);
         else
-            Pos(gUnk_080787C0, 1, b[i], gUnk_080785B0, j);
+            sub_080138D0(gUnk_080787C0, 1, b[i], gUnk_080785B0[j][0], gUnk_080785B0[j][2]);
         sub_08013EE0(i + 2);
     }
 }

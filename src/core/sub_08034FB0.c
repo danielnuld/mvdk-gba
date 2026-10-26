@@ -1,4 +1,3 @@
-/* NONMATCHING: loop-invariant hoisting/register allocation only (ROM hoists 4<<sh and pal<<4 to the outer preheader, (sh-2)&1 to the inner one) */
 #include "global.h"
 
 struct OamData {
@@ -45,46 +44,43 @@ void sub_08034FB0(struct Ent *e, s32 x, s32 y, u16 *p)
 {
     s32 w = e->x20;
     s32 h = e->x22;
-    s32 sh = gUnk_03001770.x14 - 2;
+    s32 sh = gUnk_03001770.x14;
     u32 tile = e->x08;
-    u32 pal = e->x04;
+    u32 pal;
     struct OamData *o;
     s32 row;
     s32 col;
 
+    sh -= 2;
+    pal = e->x04;
     if (e->x0C & 0x40)
         y -= e->x26;
     e->x05 = *p;
     o = &gUnk_03000EA0[*p];
-    for (row = 0; row < h; row++) {
+    for (row = 0; row < h; row++, y += 8) {
         for (col = 0; col < w; ) {
             o->y = y;
             o->x = x + col * 8;
             o->tileNum = tile;
             o->paletteNum = pal;
             o->priority = 0;
-            o->bpp = (sh - 2) & 1;
+            o->bpp = sh - 2;
             if (w - col > 3) {
                 o->shape = 1;
                 o->size = 1;
                 col += 4;
                 tile += 4 << sh;
+            } else if (w - col > 1) {
+                o->shape = 1;
+                o->size = 0;
+                col += 2;
+                tile += 2 << sh;
             } else {
-                u32 n;
-
-                if (w - col > 1) {
-                    o->shape = 1;
-                    o->size = 0;
-                    n = 2;
-                } else {
-                    n = 1;
-                }
-                col += n;
-                tile += n << sh;
+                col += 1;
+                tile += 1 << sh;
             }
             o++;
         }
-        y += 8;
     }
     *p = o - gUnk_03000EA0;
 }

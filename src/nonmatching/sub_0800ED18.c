@@ -1,4 +1,5 @@
-/* NONMATCHING: registers/CSE only - ROM keeps b0+0x200 etc. in r6/r7/sb/sl, ours allocates differently */
+/* NONMATCHING: the dataflow follows the ROM (b1/a1 updated in place so CSE cannot fold them into the loaded values); left: the ROM
+   keeps 0x84000080 in sb and rematerializes 0x06010000 and 0x200 per use, base in ip; ours gives 0x06010000 a register */
 #include "global.h"
 
 #define DMA3_SET(src, dst, ctrl)                        \
@@ -44,8 +45,7 @@ void sub_0806CFB0(void);
 
 void sub_0800ED18(u16 *a, u16 *b)
 {
-    u16 vb;
-    u16 va;
+    s32 b1, b2, a1, a2;
     P8(0x30) = 1;
     P8(0xB6) = 0;
     P8(0x39) = 0;
@@ -56,23 +56,28 @@ void sub_0800ED18(u16 *a, u16 *b)
     P8(0xD6) = 0;
     P32(0x14) = *a;
     DMA3_SET(gUnk_082EBC34, 0x06010000 + *b, 0x84000080);
-    vb = *b;
-    *b = vb + 0x200;
-    va = *a;
-    P32(0x28) = (u16)(va + 0x10);
+    b1 = *b;
+    b1 += 0x200;
+    *b = b1;
+    a1 = *a;
+    a1 += 0x10;
+    P32(0x28) = (u16)a1;
     DMA3_SET(gUnk_082E84DC, 0x06010000 + *b, 0x84000080);
-    *b = vb + 0x400;
-    P32(0x2C) = (u16)(va + 0x20);
+    b2 = b1 + 0x200;
+    *b = b2;
+    a2 = a1 + 0x10;
+    P32(0x2C) = (u16)a2;
     DMA3_SET(gUnk_082E8A58, 0x06010000 + *b, 0x84000080);
-    *b = vb + 0x600;
-    P32(0x1C) = (u16)(va + 0x30);
+    *b = b2 + 0x200;
+    a2 += 0x10;
+    P32(0x1C) = (u16)a2;
     DMA3_SET(gUnk_082F0CFC, 0x06010000 + *b, 0x84000020);
-    *b = vb + 0x680;
-    *a = va + 0x34;
+    *b = b1 + 0x480;
+    *a = a1 + 0x24;
     P32(0x48) = *a;
     DMA3_SET(gUnk_082F8F0C, 0x06010000 + *b, 0x84000080);
-    *b = vb + 0x880;
-    *a = va + 0x44;
+    *b = b1 + 0x680;
+    *a = a1 + 0x34;
     P8(0xD7) = 3;
     P8(0xD8) = 0;
     P32(0xDC) = 0;

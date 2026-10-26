@@ -1,4 +1,6 @@
-/* NONMATCHING: stack slot order of the two locals (u16 at sp+8, u32 at sp+4) and register allocation */
+/* NONMATCHING: the copy loop: the ROM strength-reduces &g->x120[i] and the x11C destination (stepped by ip << 1,
+ * ip = 0x400) but not &g->x920[i]; ours reduces none, so the loop body and the registers after it differ. v as a
+ * u16[1] array fixes the stack slots (v at sp+8 allocated before fill). */
 #include "global.h"
 
 struct AnimFrame {
@@ -59,8 +61,8 @@ struct G {
     struct AnimState anim[14];
     u8 *x118;
     u8 *x11C;
-    u8 x120[0x800];
-    u8 x920[0x800];
+    u16 x120[0x400];
+    u16 x920[0x400];
     u8 pad1120[4];
     s32 x1124;
     struct Menu *x1128;
@@ -89,57 +91,52 @@ void sub_0801B4BC(void);
 
 void sub_08028E44(void)
 {
-    u16 v;
     u32 fill;
+    u16 v[1];
     struct Ent *e;
     struct AnimState *a;
     s32 i;
     u32 x, y, x2, step;
 
-    fill = 0xA0;
-    v = 0;
+    v[0] = 0;
     e = &gUnk_030000FC->x1128->ents[gUnk_030000FC->x1124];
     a = gUnk_030000FC->anim;
     if (e->id == -1)
         a = &gUnk_030000FC->anim[4];
     if (sub_08029C20() == 0)
         sub_0801B2CC(a->def->frames[*(s16 *)&a->xA].x8);
+    fill = 0xA0;
     DMA3_SET(&fill, gUnk_03000EA0, 0x85000100);
     for (i = 0; i < 14; i++)
         sub_08028128(&gUnk_030000FC->anim[i]);
     if (gUnk_030000FC->x112E != 0)
         sub_0802834C(gUnk_030000FC->x1128, gUnk_030000FC->x1124);
     if (gUnk_030000FC->x1128->xC8 != 0)
-        gUnk_030000FC->x1128->xC8(&v);
+        gUnk_030000FC->x1128->xC8(v);
     if (gUnk_030000FC->x112E != 0) {
         struct G *g = gUnk_030000FC;
-        u8 *d1, *d2;
-        u8 *s;
-        gUnk_030000FC->x112E = 0;
+        u8 *d1;
+        g->x112E = 0;
         d1 = g->x118;
-        d2 = g->x11C;
-        s = g->x120;
         for (i = 0; i < 0x400; i += 0x400) {
-            DMA3_SET(s, d1, 0x80000400);
-            DMA3_SET((u8 *)g + i * 2 + 0x920, d2, 0x80000400);
+            DMA3_SET(&g->x120[i], d1, 0x80000400);
+            DMA3_SET(&g->x920[i], &((u16 *)g->x11C)[i], 0x80000400);
             d1 += 0x800;
-            d2 += 0x800;
-            s += 0x800;
         }
     }
     if (e->id >= 0) {
         x = e->x4 << 3;
         y = e->x5 << 3;
         x2 = e->x6 << 3;
-        sub_080281C8(gUnk_030000FC->anim, x, y, &v, 1);
+        sub_080281C8(gUnk_030000FC->anim, x, y, v, 1);
         x2 = x + (x2 - gUnk_030000FC->anim[1].def->x8);
-        sub_080281C8(&gUnk_030000FC->anim[1], x2, y, &v, 1);
+        sub_080281C8(&gUnk_030000FC->anim[1], x2, y, v, 1);
         step = gUnk_030000FC->anim[2].def->x8;
         x += gUnk_030000FC->anim[0].def->x8;
         for (; (s32)x < (s32)x2; x += step)
-            sub_080281C8(&gUnk_030000FC->anim[2], x, y, &v, 1);
+            sub_080281C8(&gUnk_030000FC->anim[2], x, y, v, 1);
     } else {
-        sub_080281C8(&gUnk_030000FC->anim[4], e->x4, e->x5, &v, 1);
+        sub_080281C8(&gUnk_030000FC->anim[4], e->x4, e->x5, v, 1);
     }
     sub_0801B4BC();
     DMA3_SET(gUnk_03000EA0, 0x07000000, 0x84000100);

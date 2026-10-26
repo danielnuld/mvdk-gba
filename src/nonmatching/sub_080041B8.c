@@ -1,4 +1,4 @@
-/* NONMATCHING: registers/stack slots only (z halfwords must be separate hoisted-pointer locals above a memory-resident found; loop-1 regs differ) */
+/* NONMATCHING: z fills are separate volatile u16 locals (matches the stores through hoisted pointers); second loop indexes ent[i + 1]. Left: the ROM hoists &z1..&z5 before the first loop with more register pressure (0x01000012 kept in r8, &z4/&z5 spilled, 0x108 not hoisted out of loop 1), and keeps a dead `ldrb x09; subs #1` (k) that ours drops */
 #include "global.h"
 
 struct Ent {
@@ -47,11 +47,17 @@ void sub_08071408(struct Ent *e, s32 d);
 
 void sub_080041B8(struct P *p)
 {
-    u16 z[6];
+    volatile u16 z0;
+    volatile u16 z1;
+    volatile u16 z2;
+    volatile u16 z3;
+    volatile u16 z4;
+    volatile u16 z5;
     volatile u32 found = 0;
     u32 i;
     struct Ent *e;
     struct W1 *w;
+    u32 k;
 
     sub_08034790((u8 *)p + p->x70, gUnk_08078210, 0);
     i = 0;
@@ -66,39 +72,36 @@ void sub_080041B8(struct P *p)
     gUnk_030008C8[1] = gUnk_0300170C / 16;
     gUnk_0300092C = 0;
     gUnk_03000928 = 0;
-    z[0] = 0;
-    CpuSet(&z[0], gUnk_03000900, 0x01000012);
+    z0 = 0;
+    CpuSet(&z0, gUnk_03000900, 0x01000012);
     gUnk_030008EC = -1;
     gUnk_030008D0 = 0;
-    z[1] = 0;
-    CpuSet(&z[1], gUnk_0807820C + 0x600C, 0x01001000);
-    z[2] = 0;
-    CpuSet(&z[2], gUnk_0807820C + 0x800C, 0x01001000);
-    z[3] = 0;
-    CpuSet(&z[3], gUnk_0807820C + 0xA00C, 0x01001000);
+    z1 = 0;
+    CpuSet(&z1, gUnk_0807820C + 0x600C, 0x01001000);
+    z2 = 0;
+    CpuSet(&z2, gUnk_0807820C + 0x800C, 0x01001000);
+    z3 = 0;
+    CpuSet(&z3, gUnk_0807820C + 0xA00C, 0x01001000);
     gUnk_03000000 = gUnk_080B51BC;
-    z[4] = 0;
-    CpuSet(&z[4], gUnk_03000940, 0x01000012);
-    z[5] = 0;
-    CpuSet(&z[5], gUnk_03000924, 0x01000002);
-    for (i = 0; i < gUnk_08078210->count;) {
-        u32 k;
-
+    z4 = 0;
+    CpuSet(&z4, gUnk_03000940, 0x01000012);
+    z5 = 0;
+    CpuSet(&z5, gUnk_03000924, 0x01000002);
+    for (i = 0; i < gUnk_08078210->count; i++) {
         e = (struct Ent *)gUnk_08078210->ent[i];
-        i++;
         if (e->x08 != 0) {
             k = e->x09 - 1;
             if (e->type == 0x23)
-                sub_0802BB20(e, gUnk_08078210->ent[i] - (u32)e);
+                sub_0802BB20(e, gUnk_08078210->ent[i + 1] - (u32)e);
             if (e->type == 0x2B)
-                sub_0802D0BC(e, gUnk_08078210->ent[i] - (u32)e);
+                sub_0802D0BC(e, gUnk_08078210->ent[i + 1] - (u32)e);
             if (e->type == 0x25)
-                sub_08031070(e, gUnk_08078210->ent[i] - (u32)e);
+                sub_08031070(e, gUnk_08078210->ent[i + 1] - (u32)e);
         }
         if ((u8)(e->type - 0x42) < 2 || e->type == 0x4C)
-            sub_080310D4(e, gUnk_08078210->ent[i] - (u32)e);
+            sub_080310D4(e, gUnk_08078210->ent[i + 1] - (u32)e);
         if ((u8)(e->type - 0x3D) < 5 && found == 0) {
-            sub_08071408(e, gUnk_08078210->ent[i] - (u32)e);
+            sub_08071408(e, gUnk_08078210->ent[i + 1] - (u32)e);
             found = 1;
         }
     }

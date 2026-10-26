@@ -1,4 +1,4 @@
-/* NONMATCHING: logic complete; registers only: gUnk_03000A10 base goes to ip (ROM r4), x/y/oam regs rotate */
+#include "global.h"
 #include "player.h"
 
 struct Cam {
@@ -26,43 +26,43 @@ extern u16 gUnk_030012F4;
 void sub_0800CAD4(u16 *oamIndex)
 {
     if (gUnk_03000A10.x44 == 5) {
+        s16 x;
         u16 y;
-        s32 x, xs;
 
-        x = (gUnk_03000A10.x3C - gUnk_03001724) << 16;
+        x = gUnk_03000A10.x3C - gUnk_03001724;
         y = gUnk_03000A10.x40 - gUnk_030012F4;
-        xs = x >> 16;
-        if ((u32)(x + 0x200000) > 0x010F0000)
+        if ((u16)(x + 0x20) > 0x10F)
             return;
         if ((s16)y + 0x20 < 0)
             return;
         if ((s16)y > 0x9F)
             return;
         DMA3_SET(0x0851400C, &gUnk_03000EA0[*oamIndex], 0x84000002);
-        gUnk_03000EA0[*oamIndex].x = xs;
+        gUnk_03000EA0[*oamIndex].x = x;
         gUnk_03000EA0[*oamIndex].y = y;
         gUnk_03000EA0[*oamIndex].paletteNum = 9;
+        gUnk_03000EA0[*oamIndex].priority = 1;
+        gUnk_03000EA0[*oamIndex].tileNum = gUnk_03000A10.x48;
+        gUnk_03000EA0[*oamIndex].objMode = 1;
+        (*oamIndex)++;
     } else if (gUnk_03000A10.x44 == 0x12) {
+        s16 x;
         u16 y;
-        s32 x, xs;
 
-        x = (gUnk_03000A10.x3C - gUnk_03001724) << 16;
+        x = gUnk_03000A10.x3C - gUnk_03001724;
         y = gUnk_03000A10.x40 - gUnk_030012F4;
-        xs = x >> 16;
-        if ((u32)(x + 0x100000) >> 16 > 0xFF)
+        if ((u16)(x + 0x10) > 0xFF)
             return;
         if ((s16)y + 0x10 < 0)
             return;
         if ((s16)y > 0x9F)
             return;
         DMA3_SET(0x082F8F04, &gUnk_03000EA0[*oamIndex], 0x84000002);
-        gUnk_03000EA0[*oamIndex].x = xs;
+        gUnk_03000EA0[*oamIndex].x = x;
         gUnk_03000EA0[*oamIndex].y = y;
-    } else {
-        return;
+        gUnk_03000EA0[*oamIndex].priority = 1;
+        gUnk_03000EA0[*oamIndex].tileNum = gUnk_03000A10.x48;
+        gUnk_03000EA0[*oamIndex].objMode = 1;
+        (*oamIndex)++;
     }
-    gUnk_03000EA0[*oamIndex].priority = 1;
-    gUnk_03000EA0[*oamIndex].tileNum = gUnk_03000A10.x48;
-    gUnk_03000EA0[*oamIndex].objMode = 1;
-    (*oamIndex)++;
 }

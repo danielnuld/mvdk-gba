@@ -1,4 +1,4 @@
-/* NONMATCHING: structure right; register/spill allocation differs (same as sub_08003EBC: ROM frame 0x20, act pointer and cell kept in other regs) */
+/* NONMATCHING: tile lookup (inline GetTile, struct-typed table) and block selection now match the ROM shape; remaining: (fl - 1) * 4 shares fl * 4 with fl + 3 (ROM computes each index separately), the 0x1F mask is hoisted into ip so the frame is 0x24 instead of 0x20 and the xy.x/xy.y/dst loop registers differ */
 #include "global.h"
 
 struct XY {
@@ -43,12 +43,27 @@ extern u8 gUnk_030009EC;
 void sub_08001BA4(struct XY *xy, struct Blk *b);
 void sub_0803E764(void);
 
-#define PAINT(b) \
-    dst = gUnk_0807820C + 0x800C; \
-    r = (struct Rec *)((u8 *)(b) + ((b)->off + 0x20)); \
-    end = r + (b)->count; \
-    for (; r < end; r++) { \
-        *(u16 *)(dst + (((((r->y + xy.y) >> 5) << (gUnk_030008E8 + 5)) + ((r->y + xy.y) & 0x1F)) * 0x20 + ((r->x + xy.x) >> 5) * 0x400 + ((r->x + xy.x) & 0x1F)) * 2) = r->tile; \
+struct Tiles {
+    u8 pad[0x600C];
+    u16 t[0x1000];
+};
+
+struct Gfx {
+    u8 pad[0x108];
+    u32 e[1];
+};
+
+static inline u16 GetTile(s32 idx)
+{
+    return ((struct Tiles *)gUnk_0807820C)->t[idx];
+}
+
+#define PAINT(b)                                                                              \
+    dst = gUnk_0807820C + 0x800C;                                                             \
+    for (r = (struct Rec *)((u8 *)(b) + ((b)->off + 0x20)), end = r + (b)->count; r < end; r++) { \
+        s32 y = r->y + xy.y;                                                                  \
+        s32 x = r->x + xy.x;                                                                  \
+        *(u16 *)(dst + (((((y >> 5) << (gUnk_030008E8 + 5)) + (y & 0x1F)) << 5) + (((x >> 5) << 10) + (x & 0x1F))) * 2) = r->tile; \
     }
 
 void sub_08003B78(u8 flag)
@@ -61,14 +76,14 @@ void sub_08003B78(u8 flag)
     w = gUnk_03001720 >> 3;
     h = gUnk_0300170C >> 3;
     for (j = 0; j < h; j++) {
-        pxy = &xy;
         for (i = 0; i < w; i++) {
-            id = *(u16 *)(gUnk_0807820C + 0x600C + (j * 64 + i) * 2);
+            pxy = &xy;
+            id = GetTile(j * 64 + i);
             if (id != 0) {
                 struct Cell *c = (struct Cell *)(gUnk_0807820C + (id - 1) * 4);
                 u32 fl = c->id;
-                u8 *tab = gUnk_08078210 + 0x108;
-                u32 *pp = (u32 *)(tab + (fl - 1) * 4);
+                u32 *tab = ((struct Gfx *)gUnk_08078210)->e;
+                u32 *pp = &tab[fl - 1];
                 struct Act *a = (struct Act *)*pp;
                 struct Blk *b;
                 struct Rec *r, *end;
@@ -79,37 +94,31 @@ void sub_08003B78(u8 flag)
                 if (a->type == 0x0A) {
                     xy.x = c->x0E;
                     pxy->y = c->x0F;
-                    if (flag == 0)
-                        b = *(struct Blk **)(tab + (fl + 3) * 4);
-                    else
+                    if (flag)
                         b = (struct Blk *)*pp;
+                    else
+                        b = (struct Blk *)tab[fl + 3];
                     PAINT(b)
                     sub_08001BA4(&xy, b);
                 } else if (a->type == 0x0B) {
                     xy.x = c->x0E;
                     pxy->y = c->x0F;
-                    if (flag == 0)
-                        b = *(struct Blk **)(tab + (fl - 5) * 4);
-                    else
+                    if (flag)
                         b = (struct Blk *)*pp;
+                    else
+                        b = (struct Blk *)tab[fl - 5];
                     PAINT(b)
                     sub_08001BA4(&xy, b);
                 } else if (a->type == 0x39) {
                     xy.x = c->x0E;
                     pxy->y = c->x0F;
-                    if (flag == 0)
-                        b = *(struct Blk **)(tab + (fl - 7) * 4);
-                    else
-                        b = *(struct Blk **)(tab + (fl - 3) * 4);
+                    b = (struct Blk *)tab[flag ? fl - 3 : fl - 7];
                     PAINT(b)
                     sub_08001BA4(&xy, b);
                 } else if (a->type == 0x3A) {
                     xy.x = c->x0E;
                     pxy->y = c->x0F;
-                    if (flag == 0)
-                        b = *(struct Blk **)(tab + (fl + 1) * 4);
-                    else
-                        b = *(struct Blk **)(tab + (fl - 3) * 4);
+                    b = (struct Blk *)tab[flag ? fl - 3 : fl + 1];
                     PAINT(b)
                     sub_08001BA4(&xy, b);
                 }

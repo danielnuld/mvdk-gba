@@ -1,4 +1,4 @@
-/* NONMATCHING: logic and layout match; the zero kept across the calls is split in two registers (ours: one for the u16 stores, one for the u8 stores; ROM: r4/r5 for both), which also changes which addresses are hoisted before the first loop */
+/* NONMATCHING: only the registers of two gcse-hoisted addresses differ (ROM: gUnk_03001A3C in ip, gUnk_03001A4C in sl; ours swapped, pseudo numbers come from the pool-label hash order). Zeros: literal 0 stores (a u16 store first so the u8 ones reuse its register) and volatile CpuSet fill locals */
 #include "player.h"
 
 struct Cur {
@@ -97,25 +97,22 @@ void sub_08041EF0(void);
 
 void sub_080386DC(void)
 {
-    u16 z0;
-    u16 z1;
-    u16 z;
-    u32 one;
+    volatile u16 z0;
+    volatile u16 z1;
     s32 *p;
     u8 i;
 
-    z = 0;
-    gUnk_03001930 = z;
-    gUnk_0300192C = z;
-    gUnk_03001C7C = z;
-    gUnk_0300197C = z;
-    z0 = z;
+    gUnk_03001930 = 0;
+    gUnk_0300192C = 0;
+    gUnk_03001C7C = 0;
+    gUnk_0300197C = 0;
+    z0 = 0;
     CpuSet(&z0, gPlayer, 0x010006E0);
-    z1 = z;
+    z1 = 0;
     CpuSet(&z1, gUnk_03001A54, 0x01000028);
     gUnk_03001924 = -1;
     gUnk_030019F0 = 0xFF;
-    gUnk_03001970 = gUnk_030019EC = z;
+    gUnk_03001970 = gUnk_030019EC = 0;
     if (gUnk_03000B80 == 4)
         gUnk_03001988 = 0x88;
     else
@@ -177,28 +174,25 @@ void sub_080386DC(void)
     for (i = 0; i < 10; i++)
         gUnk_03001A10[i] = gUnk_030019C0[i] = 0;
     gUnk_03001944 = 0;
-    z = 0;
-    gUnk_03001A3C = z;
-    gUnk_03001A4C = z;
-    gUnk_03001980 = z;
-    gUnk_03001938 = 0;
-    gUnk_030019A0 = 0;
-    gUnk_03001A60 = z;
-    gUnk_03001A40 = z;
-    gUnk_030019A4 = z;
-    one = 1;
-    gUnk_03001A50 = one;
-    gUnk_03001978 = z;
-    gUnk_03001A24 = one;
-    gUnk_030019DC = one;
-    gUnk_0300196C = one;
+    gUnk_03001A3C = 0;
+    gUnk_03001A4C = 0;
+    gUnk_03001980 = 0;
+    gUnk_030019A0 = gUnk_03001938 = 0;
+    gUnk_03001A60 = 0;
+    gUnk_03001A40 = 0;
+    gUnk_030019A4 = 0;
+    gUnk_03001A50 = 1;
+    gUnk_03001978 = 0;
+    gUnk_03001A24 = 1;
+    gUnk_030019DC = 1;
+    gUnk_0300196C = 1;
     gUnk_03001934 = -1;
     sub_08041EF0();
-    gUnk_03000938 = one;
+    gUnk_03000938 = 1;
     if (gUnk_03000B80 == 5)
         gUnk_03001A20 = 7;
     else
-        gUnk_03001A20 = z;
+        gUnk_03001A20 = 0;
     gUnk_030019D8 = 0;
     gUnk_03001A38 = 0;
     gUnk_03001B60 = 0;

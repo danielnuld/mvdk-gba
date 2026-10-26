@@ -1,65 +1,99 @@
-/* NONMATCHING: approximate; the ROM spills the arguments differently (prologue order, sh loaded as u8) and the logic is unverified */
+/* NONMATCHING: rewritten around the Line() inline of sub_0803525C (matches the centring pass); the ROM loops run row from y to lh + y and col from x to w + x with more state spilled (frame 0x30 vs ours 0x24), and computes s + 1 and the loop ends before the bitmap pointer */
 #include "global.h"
 
-struct Glyph {
-    s32 off;
-    s32 w;
+struct Ent {
+    s16 x00;
+    s16 x02;
+    u8 pad04[2];
+    u16 x06;
+    u8 pad08[4];
+    u32 x0C;
+    u32 x10;
+    u32 x14;
+    u32 x18;
+    s16 x1C;
+    s16 x1E;
+    s16 x20;
+    u8 pad22[2];
+    s16 x24;
+    u8 pad26[2];
+    s32 x28;
 };
 
-struct TextCtx {
-    u8 *base;
-    u8 pad[0xC];
-    u16 *map;
-    s8 sh;
-    u8 pad15;
-    u8 mask;
+struct Ctx {
+    u8 *src;
+    u32 x04;
+    u32 x08;
+    u32 x0C;
+    u16 *x10;
+    u8 x14;
+    u8 x15;
+    u8 x16;
+    u8 pad17;
+    u16 x18;
+    u8 pad1A[2];
+    struct Ent *x1C;
+    s32 x20;
+    u32 x24;
+    u16 x28;
+    u16 x2A;
 };
+extern struct Ctx gUnk_03001770;
 
-extern struct TextCtx gUnk_03001770;
+static inline u8 *Line(u8 *str, s32 *out)
+{
+    s32 n = 0;
+    u8 *s = str;
+
+    if (*s != 0 && *s != 10) {
+        do {
+            n += *(s32 *)((gUnk_03001770.x10[*s] << 3) + (u32)gUnk_03001770.src + 0x10);
+            s++;
+        } while (*s != 0 && *s != 10);
+    }
+    *out = n;
+    return s;
+}
 
 u32 sub_08034928(u8 *dst, u8 *s, u8 *end, s32 x0, s32 width, s32 x, s32 y, s32 stride, u32 flags)
 {
-    s32 sh = gUnk_03001770.sh;
-    u32 mask = gUnk_03001770.mask;
-    u32 lh = gUnk_03001770.base[0xB];
+    s32 sh = gUnk_03001770.x14;
+    s32 mask = gUnk_03001770.x16;
+    s32 lh = gUnk_03001770.src[0xB];
+    s32 cx = x;
+    s32 cy = y;
+    s32 w;
 
-    if (s != end && *s != 0) {
-        do {
-            if (*s == 10) {
-                y += lh;
-                x = x0;
-                s++;
-                if (flags & 0x10) {
-                    s32 sum = 0;
-                    u8 *q = s;
-                    if (*s != 0 && *s != 10) {
-                        do {
-                            sum += ((struct Glyph *)(gUnk_03001770.map[*q] * 8 + (u32)gUnk_03001770.base + 0xC))->w;
-                            q++;
-                        } while (*q != 0 && *q != 10);
-                    }
-                    x += (width - sum) >> 1;
-                }
-            } else {
-                struct Glyph *gl = (struct Glyph *)(gUnk_03001770.map[*s] * 8 + 0xC + (u32)gUnk_03001770.base);
-                s32 w = gl->w;
-                u8 *bm = gUnk_03001770.base + gl->off;
-                s32 row;
-                s++;
-                for (row = y; row < y + (s32)lh; row++) {
-                    s32 col;
-                    for (col = x; col < x + w; col++) {
-                        u32 idx = (col & mask) + ((row & 7) << sh) + ((col >> sh) << (u8)(sh + 3))
-                            + stride * (row >> 3);
-                        u32 odd = idx & 1;
-                        u16 *p = (u16 *)(dst + (((s32)idx >> 1) << 1));
-                        *p = (*p & (u16)((0xFF0000 << ((8 - odd * 8) & 0xFF)) >> 16)) | (*bm << (odd * 8));
-                        bm++;
-                    }
-                }
-                x += gl->w;
+    while (s != end && *s != 0) {
+        if (*s == 10) {
+            cy += lh;
+            cx = x0;
+            s++;
+            if (flags & 0x10) {
+                Line(s, &w);
+                cx += (width - w) >> 1;
             }
-        } while (s != end && *s != 0);
+        } else {
+            s32 *gl = (s32 *)((gUnk_03001770.x10[*s] << 3) + 0xC + (u32)gUnk_03001770.src);
+            u8 *bm = gUnk_03001770.src + gl[0];
+            s32 r;
+            s32 c;
+
+            for (r = 0; r < lh; r++) {
+                for (c = 0; c < gl[1]; c++) {
+                    s32 px = cx + c;
+                    s32 py = cy + r;
+                    s32 idx = (px & mask) + ((py & 7) << sh) + ((px >> sh) << (sh + 3)) + (py >> 3) * stride;
+                    s32 odd = (idx & 1) * 8;
+                    u16 *p = (u16 *)(dst + ((idx >> 1) << 1));
+
+                    *p = (*p & ((0xFF0000 << (8 - odd)) >> 16)) | (*bm << odd);
+                    bm++;
+                }
+            }
+            s++;
+            cx += gl[1];
+        }
     }
-    return (x & 0xFFFF) | ((y & 0xFFFF) << 16);
+    return (cx & 0xFFFF) | ((cy & 0xFFFF) << 16);
 }

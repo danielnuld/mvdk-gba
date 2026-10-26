@@ -1,4 +1,4 @@
-/* NONMATCHING: registers/allocation only (o r6 vs r5, p r5 vs r7, s temp); structure and layout match */
+/* NONMATCHING: o/p/&gUnk_03000432 allocation now matches (r5/r7/r6); the two TAIL copies get cross-jumped into one (ROM keeps both: its final *p reload uses r2 then r0 as the ldrsh scratch), and the D!=0 path loads &gUnk_03000444 straight into p (ROM: r2 then a copy) */
 #include "player.h"
 
 #define D (*(s8 *)&o->x34)
@@ -35,14 +35,13 @@ void sub_08059710(struct Player *o)
         } else {
 
             if (gUnk_0300042C != 0) {
-                q = &gUnk_03000444;
+                p = &gUnk_03000444;
                 s = (4 - D) * 0xC0 + 0x180;
             } else {
-                q = &gUnk_03000444;
+                p = &gUnk_03000444;
                 s = (4 - D) * 0x60 + 0xC0;
             }
-            *q = s + *q;
-            p = q;
+            *p = s + *p;
         }
         if (*p > 0x4FFF) {
             if (gUnk_03000434 == 1)
@@ -59,14 +58,13 @@ void sub_08059710(struct Player *o)
         } else {
 
             if (gUnk_0300042C != 0) {
-                q = &gUnk_03000444;
+                p = &gUnk_03000444;
                 s = (4 - D) * 0xC0 + 0x180;
             } else {
-                q = &gUnk_03000444;
+                p = &gUnk_03000444;
                 s = (4 - D) * 0x60 + 0xC0;
             }
-            *q = *q - s;
-            p = q;
+            *p = *p - s;
         }
         if (*p <= -0x5000) {
             if (gUnk_03000434 == 1)

@@ -1,4 +1,4 @@
-/* NONMATCHING: register allocation (x/y/k pseudos land in r5/r6/r4 instead of r4/r5/r6; index math order) */
+/* NONMATCHING: index now computed before the table load (inline GetTile, i used directly); remaining: x/y/k land in r5/r6/r4 instead of r4/r5/r6 and y << 6 is emitted after the x extension */
 #include "global.h"
 
 struct Ent {
@@ -39,6 +39,11 @@ void sub_080064D4(s32 *pos, struct Hdr *h, u16 *dst, u32 n);
 void sub_08001BA4(s32 *pos, struct Hdr *h);
 void sub_0801B50C(u32);
 
+static inline u16 GetTile(s32 idx)
+{
+    return gUnk_0807820C->b[idx];
+}
+
 void sub_0802C31C(void)
 {
     s32 xy[2];
@@ -48,14 +53,13 @@ void sub_0802C31C(void)
     s16 y = (gUnk_030009E0 + 2) >> 3;
 
     for (i = 0; i < n; i++) {
-        s16 x = i;
-        u32 v = gUnk_0807820C->b[y * 64 + x];
+        u32 v = GetTile(y * 64 + i);
 
         if (v != 0) {
             u32 k = gUnk_0807820C->e[v - 1].k;
             struct Gfx *g = gUnk_08078210;
             if (g->e[k - 1]->x04 == 0x28) {
-                xy[0] = x;
+                xy[0] = i;
                 xy[1] = y - g->e[k]->x02 + 1;
                 sub_08002160(xy);
                 sub_080063E4(xy, k, gUnk_0807820C->c);
@@ -65,7 +69,7 @@ void sub_0802C31C(void)
             } else if (gUnk_03000D3C == 2) {
                 y = (gUnk_030009E0 + 2) >> 3;
                 for (; y < gUnk_03000D40; y++) {
-                    u32 v2 = gUnk_0807820C->b[y * 64 + x];
+                    u32 v2 = GetTile(y * 64 + i);
 
                     if (v2 != 0) {
                         u32 k2 = gUnk_0807820C->e[v2 - 1].k;
@@ -74,12 +78,12 @@ void sub_0802C31C(void)
                         if (g2->e[k2 - 1]->x04 == 0x29) {
                             struct Hdr *h = g2->e[k2];
 
-                            xy2[0] = x;
+                            xy2[0] = i;
                             xy2[1] = y - h->x02 + 1;
                             sub_08002160(xy2);
                             sub_080063E4(xy2, k2, gUnk_0807820C->c);
                             sub_08001BA4(xy2, h);
-                            if (gUnk_0807820C->b[(y - h->x02) * 64 + x] == 0) {
+                            if (gUnk_0807820C->b[(y - h->x02) * 64 + i] == 0) {
                                 struct Hdr *h2 = gUnk_08078210->e[k2 + 2];
 
                                 xy2[1] -= h2->x02;

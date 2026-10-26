@@ -1,4 +1,4 @@
-/* NONMATCHING: logic and call args right, but ROM spills &BC[a] to a stack slot in the 0x12/0x18/6 paths and keeps same/base in other registers; the y offsets (0x34 vs 0x30) and block order also differ */
+/* NONMATCHING: rewritten as plain nested ifs (closer than the macro draft). Remaining: j == 6 tails cross-jump differently (ROM shares the y load), same/j/base land in other registers (ROM: same in r7 via a copy, base stays in r1), and the 0x12/0x18/6 paths in ROM spill &BC[j] to a stack slot (sub sp, #4) */
 #include "global.h"
 
 struct Pos {
@@ -16,71 +16,59 @@ extern const u8 gUnk_080792F4[];
 void sub_08018D0C(const u8 *t, u8 id, s16 x, s16 y);
 void sub_08019234(s8 a, u8 flag, u8 mask);
 
-#define BC gUnk_080789BC
-#define AC gUnk_0807897C
-#define SY(p) (*(s16 *)&(p).y)
-#define SX(p) (*(s16 *)&(p).x)
-#define SY6(arr) (((s16 *)arr)[j * 4 + 2])
-
-#define SHARED                                                                  \
-    sub_08018D0C(gUnk_080792DC, base, SX(BC[j]), SY(BC[j]));            \
-    sub_08018D0C(gUnk_080792F4, (u8)a, BC[j].x + 8, SY(BC[j]));          \
-    sub_08019234(a, same, m);
-
 void sub_08019D0C(u8 a, u8 base, u8 b, u8 m, u8 f)
 {
     u8 same = 0;
-    s32 j;
 
-    if ((a << 24) == (b << 24) && gUnk_03000082 == 2)
+    if ((s8)a == (s8)b && gUnk_03000082 == 2)
         same = 1;
-    j = (s8)a;
-    if (j == 6) {
-        if (f != 0) {
+    if ((s8)a == 6) {
+        if (f) {
             if (same) {
                 if ((m & 0xC0) == 0xC0)
-                    sub_08018D0C(gUnk_0807933C, 3, BC[j].x + 1, SY6(BC));
+                    sub_08018D0C(gUnk_0807933C, 3, gUnk_080789BC[6].x + 1, gUnk_080789BC[6].y);
                 else
-                    sub_08018D0C(gUnk_0807933C, 0, BC[j].x + 1, SY6(AC));
+                    sub_08018D0C(gUnk_0807933C, 0, gUnk_080789BC[6].x + 1, gUnk_0807897C[6].y);
             } else {
                 if ((m & 0xC0) == 0xC0)
-                    sub_08018D0C(gUnk_0807933C, 3, BC[j].x + 1, SY6(AC));
+                    sub_08018D0C(gUnk_0807933C, 3, gUnk_080789BC[6].x + 1, gUnk_0807897C[6].y);
                 else
-                    sub_08018D0C(gUnk_0807933C, 0, BC[j].x + 1, SY6(AC));
+                    sub_08018D0C(gUnk_0807933C, 0, gUnk_080789BC[6].x + 1, gUnk_0807897C[6].y);
             }
         } else {
             if (same)
-                sub_08018D0C(gUnk_0807933C, 0, BC[j].x + 1, SY6(AC));
+                sub_08018D0C(gUnk_0807933C, 0, gUnk_080789BC[6].x + 1, gUnk_0807897C[6].y);
             else
-                sub_08018D0C(gUnk_0807933C, 0, BC[j].x + 1, SY6(AC));
+                sub_08018D0C(gUnk_0807933C, 0, gUnk_080789BC[6].x + 1, gUnk_0807897C[6].y);
         }
     } else {
-        if (f != 0) {
+        if (f) {
             if (same) {
                 if ((m & 0xC0) == 0xC0) {
-                    sub_08018D0C(gUnk_080792DC, base + 0x12, SX(BC[j]), SY(BC[j]));
-                    sub_08018D0C(gUnk_080792F4, j + 0x12, BC[j].x + 8, SY(BC[j]));
-                    sub_08019234(a, same, m);
+                    sub_08018D0C(gUnk_080792DC, base + 0x12, gUnk_080789BC[(s8)a].x, gUnk_080789BC[(s8)a].y);
+                    sub_08018D0C(gUnk_080792F4, (s8)a + 0x12, gUnk_080789BC[(s8)a].x + 8, gUnk_080789BC[(s8)a].y);
                 } else {
-                    SHARED
+                    sub_08018D0C(gUnk_080792DC, base, gUnk_080789BC[(s8)a].x, gUnk_080789BC[(s8)a].y);
+                    sub_08018D0C(gUnk_080792F4, a, gUnk_080789BC[(s8)a].x + 8, gUnk_080789BC[(s8)a].y);
                 }
             } else {
                 if ((m & 0xC0) == 0xC0) {
-                    sub_08018D0C(gUnk_080792DC, base + 0x18, SX(BC[j]), SY(BC[j]));
-                    sub_08018D0C(gUnk_080792F4, j + 0x18, BC[j].x + 8, SY(BC[j]));
-                    sub_08019234(a, same, m);
+                    sub_08018D0C(gUnk_080792DC, base + 0x18, gUnk_080789BC[(s8)a].x, gUnk_080789BC[(s8)a].y);
+                    sub_08018D0C(gUnk_080792F4, (s8)a + 0x18, gUnk_080789BC[(s8)a].x + 8, gUnk_080789BC[(s8)a].y);
                 } else {
-                    SHARED
+                    sub_08018D0C(gUnk_080792DC, base, gUnk_080789BC[(s8)a].x, gUnk_080789BC[(s8)a].y);
+                    sub_08018D0C(gUnk_080792F4, a, gUnk_080789BC[(s8)a].x + 8, gUnk_080789BC[(s8)a].y);
                 }
             }
         } else {
             if (same) {
-                SHARED
+                sub_08018D0C(gUnk_080792DC, base, gUnk_080789BC[(s8)a].x, gUnk_080789BC[(s8)a].y);
+                sub_08018D0C(gUnk_080792F4, a, gUnk_080789BC[(s8)a].x + 8, gUnk_080789BC[(s8)a].y);
             } else {
-                sub_08018D0C(gUnk_080792DC, base + 6, SX(BC[j]), SY(BC[j]));
-                sub_08018D0C(gUnk_080792F4, j + 6, BC[j].x + 8, SY(BC[j]));
-                sub_08019234(a, same, m);
+                sub_08018D0C(gUnk_080792DC, base + 6, gUnk_080789BC[(s8)a].x, gUnk_080789BC[(s8)a].y);
+                sub_08018D0C(gUnk_080792F4, (s8)a + 6, gUnk_080789BC[(s8)a].x + 8, gUnk_080789BC[(s8)a].y);
             }
         }
+        sub_08019234(a, same, m);
     }
 }

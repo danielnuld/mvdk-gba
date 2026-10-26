@@ -1,4 +1,4 @@
-/* NONMATCHING: register allocation (x/y kept in stack slots in the ROM); logic matches */
+/* NONMATCHING: the scrolls are static inline helpers taking an s16 delta (keeps the lsls/asrs and the ldrh reuse of the ROM). Left: register allocation (ROM spills x to [sp,#8] and keeps ua in ip; constants 0x140/k rematerialized; yhi built as yy + 0x140 - k then - 0x3C) */
 #include "global.h"
 
 extern u16 gUnk_030012A0;
@@ -6,6 +6,18 @@ extern u16 gUnk_03001710;
 extern u32 gUnk_03001A1C;
 
 void sub_08033440(void);
+
+static inline void scrollX(s16 d)
+{
+    gUnk_030012A0 += d;
+    sub_08033440();
+}
+
+static inline void scrollY(s16 d)
+{
+    gUnk_03001710 += d;
+    sub_08033440();
+}
 
 u32 sub_08033AD8(s32 a, s32 b, s32 c, s32 d)
 {
@@ -31,12 +43,10 @@ u32 sub_08033AD8(s32 a, s32 b, s32 c, s32 d)
     } else {
         v = (s16)ua;
         if (v < x + 0x60) {
-            gUnk_030012A0 = (s16)(v - (gUnk_030012A0 + 0xA0)) + gUnk_030012A0;
-            sub_08033440();
+            scrollX(v - (gUnk_030012A0 + 0xA0));
             r = 0;
         } else if (v > x + 0x140) {
-            gUnk_030012A0 = (s16)(v - (gUnk_030012A0 + 0x140)) + gUnk_030012A0;
-            sub_08033440();
+            scrollX(v - (gUnk_030012A0 + 0x140));
             r = 0;
         }
     }
@@ -56,12 +66,10 @@ u32 sub_08033AD8(s32 a, s32 b, s32 c, s32 d)
         } else {
             v = (s16)ub;
             if (v < ylo) {
-                gUnk_03001710 = (s16)(v - (gUnk_03001710 + k)) + gUnk_03001710;
-                sub_08033440();
+                scrollY(v - (gUnk_03001710 + k));
                 r = 0;
             } else if (v > yhi) {
-                gUnk_03001710 = (s16)(v - yhi) + gUnk_03001710;
-                sub_08033440();
+                scrollY(v - yhi);
                 keep = 0;
                 r = 0;
             }

@@ -1,4 +1,5 @@
-/* NONMATCHING: the ROM recomputes (e>>24&15)*6 for each of the three table reads; ours CSEs it */
+/* NONMATCHING: u8-parameter D() reproduces the per-read recomputation of k*6 and pal*32; pair struct for x00 gives k*4+2;
+   left: register priorities - ROM keeps e in sb, b in sl and spills pos (sp+0, then step/dx/dy/fill/alt/a); ours keeps pos in sb, e in sl */
 #include "global.h"
 
 struct Map {
@@ -10,7 +11,7 @@ struct Map {
 };
 
 struct Pal {
-    u16 x00[8];
+    struct { u16 a, b; } x00[4];
     u16 x10[3];
     u16 x16[3];
     s32 x1C;
@@ -23,38 +24,47 @@ struct Cell {
 };
 
 extern struct Map *gUnk_0807820C;
-extern s16 gUnk_0807DC70[];
+extern s16 gUnk_0807DC70[][3];
 extern u8 gUnk_0807DC88[];
 extern u16 gUnk_03000E60;
 extern struct Pal gUnk_03000210[];
 
 u32 sub_080064B0(s32 x, s32 y);
 
-static inline s32 T(u32 k, s32 f)
+static inline u32 D(u8 k)
 {
-    return gUnk_0807DC70[k * 3 + f];
+    return k;
 }
 
 void sub_080311FC(struct Cell *e, s32 mode)
 {
-    u16 *a = gUnk_0807820C->l0;
-    u16 *b = gUnk_0807820C->l2;
-    u32 x = ((u8 *)e)[0];
-    u32 y = ((u8 *)e)[1];
-    s32 pos = y * 64 + x;
-    s32 step = T(e->k, 0);
-    s32 dx = T(e->k, 1);
-    s32 dy = T(e->k, 2);
+    u32 x;
+    u16 *p;
+    u16 *b;
+    s32 dy;
+    u32 y;
+    u16 *a;
+    u32 col;
+    s32 dx;
     u32 fill;
     u32 alt;
-    u32 col;
+    s32 step;
+    s32 pos;
     s32 i;
-    u16 *p;
+
+    a = gUnk_0807820C->l0;
+    b = gUnk_0807820C->l2;
+    x = ((u8 *)e)[0];
+    y = ((u8 *)e)[1];
+    pos = y * 64 + x;
+    step = gUnk_0807DC70[D(e->k)][0];
+    dx = gUnk_0807DC70[D(e->k)][1];
+    dy = gUnk_0807DC70[D(e->k)][2];
 
     if (mode == 0) {
         col = gUnk_03000E60;
         fill = 0;
-        b[sub_080064B0(x, y)] = gUnk_03000210[e->pal].x00[(e->k << 1) + 1];
+        b[sub_080064B0(x, y)] = gUnk_03000210[D(e->pal)].x00[e->k].b;
         pos += step;
         x += dx;
         y += dy;
@@ -73,13 +83,13 @@ void sub_080311FC(struct Cell *e, s32 mode)
     } else {
         col = gUnk_0807DC88[e->k];
         if (mode == 2) {
-            col = gUnk_03000210[e->pal].x10[col];
-            alt = gUnk_03000210[e->pal].x10[2];
+            col = gUnk_03000210[D(e->pal)].x10[col];
+            alt = gUnk_03000210[D(e->pal)].x10[2];
             fill = 0xF;
-            b[sub_080064B0(x, y)] = gUnk_03000210[e->pal].x00[e->k << 1];
+            b[sub_080064B0(x, y)] = gUnk_03000210[D(e->pal)].x00[e->k].a;
         } else {
-            col = gUnk_03000210[e->pal].x16[col];
-            alt = gUnk_03000210[e->pal].x16[2];
+            col = gUnk_03000210[D(e->pal)].x16[col];
+            alt = gUnk_03000210[D(e->pal)].x16[2];
             fill = 0;
         }
         pos += step;

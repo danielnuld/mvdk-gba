@@ -1,4 +1,6 @@
-/* NONMATCHING: register allocation (x spilled to the stack in the ROM, soft-float tail); logic matches */
+/* NONMATCHING: register allocation: the ROM spills x to sp+4 and keeps ua in ip, ud in sb, k in r8; ours keeps x in
+ * r6. The s32 dd temp keeps the (s16) delta's lsls/asrs (written inline, fold drops it). A `s32 w = 0x140` local
+ * reproduces the unfolded (yy + 0x140 - k) - 0x3C but then CSE puts 0x140 in a register (see sub_08033824). */
 #include "global.h"
 
 extern u16 gUnk_030012A0;
@@ -18,6 +20,7 @@ void sub_0803393C(s32 a, s32 b, s32 c, s32 d)
     s32 ub = ((u32)b << 17) >> 16;
     s32 sc = (c << 17) >> 16;
     s32 v;
+    s32 dd;
 
     if (sc < x + 0x60) {
         gUnk_030012A0--;
@@ -28,10 +31,12 @@ void sub_0803393C(s32 a, s32 b, s32 c, s32 d)
     } else {
         v = (s16)ua;
         if (v < x + 0x60) {
-            gUnk_030012A0 = (s16)(v - (gUnk_030012A0 + 0xA0)) + gUnk_030012A0;
+            dd = (s16)(v - (gUnk_030012A0 + 0xA0));
+            gUnk_030012A0 += dd;
             sub_08033440();
         } else if (v > x + 0x140) {
-            gUnk_030012A0 = (s16)(v - (gUnk_030012A0 + 0x140)) + gUnk_030012A0;
+            dd = (s16)(v - (gUnk_030012A0 + 0x140));
+            gUnk_030012A0 += dd;
             sub_08033440();
         }
     }
@@ -42,18 +47,22 @@ void sub_0803393C(s32 a, s32 b, s32 c, s32 d)
         s32 t = (s16)ud;
         s16 w = ub;
         if (t < ylo) {
-            gUnk_03001710 = (s16)(s32)((w - ylo) * 0.25) + gUnk_03001710;
+            dd = (s16)(s32)((w - ylo) * 0.25);
+            gUnk_03001710 += dd;
             sub_08033440();
         } else if (t > yhi) {
-            gUnk_03001710 = (s16)(s32)((w - yhi) * 0.25) + gUnk_03001710;
+            dd = (s16)(s32)((w - yhi) * 0.25);
+            gUnk_03001710 += dd;
             sub_08033440();
         } else {
             v = w;
             if (v < ylo) {
-                gUnk_03001710 = (s16)(v - (gUnk_03001710 + k)) + gUnk_03001710;
+                dd = (s16)(v - (gUnk_03001710 + k));
+                gUnk_03001710 += dd;
                 sub_08033440();
             } else if (v > yhi) {
-                gUnk_03001710 = (s16)(v - yhi) + gUnk_03001710;
+                dd = (s16)(v - yhi);
+                gUnk_03001710 += dd;
                 sub_08033440();
                 keep = 0;
             }

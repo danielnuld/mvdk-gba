@@ -1,4 +1,5 @@
-/* NONMATCHING: logic complete; register allocation only (ROM keeps x,y,tile,vram in r5,r8,r7,sb and i in r8, reloads the 030009D0 address per use; ours hoists it and puts i in r7) */
+/* NONMATCHING: logic complete, dma pointer now scoped in the macro (hoisted by loop.c as in the ROM); left: register priorities -
+   ROM puts tile in r7 / i in r8, ox in r6 / gUnk_03000EA0 in ip and spills a copy of y to sp+4; ours tile sl, i r7, ox ip */
 #include "player.h"
 
 struct HS {
@@ -19,14 +20,12 @@ extern const u8 gUnk_082EB1C4[];
 
 void *memcpy(void *, const void *, u32);
 
-#define DMA3_SET(src, dst, ctrl)                    {                                                   dma[0] = (u32)(src);                            dma[1] = (u32)(dst);                            dma[2] = (ctrl);                                dma[2];                                     }
+#define DMA3_SET(src, dst, ctrl)                    {     volatile u32 *dma = (volatile u32 *)0x040000D4;   dma[0] = (u32)(src);                            dma[1] = (u32)(dst);                            dma[2] = (ctrl);                                dma[2];                                     }
 
 #define EMIT(SRC1, SRC2)                                                        DMA3_SET(SRC1, 0x06010000 + *vram, 0x84000020);                             DMA3_SET(SRC2, &gUnk_03000EA0[*oi], 0x84000002);                            gUnk_03000EA0[*oi].x = ox;                                                  gUnk_03000EA0[*oi].y = y;                                                   gUnk_03000EA0[*oi].tileNum += *tile;
 
-void sub_0800A4B4(u32 x, u32 y, u16 *oi, u16 *tile, u16 *vram_, s32 flag)
+void sub_0800A4B4(u32 x, u32 y, u16 *oi, u16 *tile, u16 *vram, s32 flag)
 {
-    u16 *vram = vram_;
-    volatile u32 *dma = (volatile u32 *)0x040000D4;
     u8 pal[3];
     s32 n;
     s32 i;

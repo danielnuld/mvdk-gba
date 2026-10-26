@@ -1,4 +1,3 @@
-/* NONMATCHING: registers only (pointer regs in the key-repeat loop: gKeysHeld ptr wants ip, ours r6/r7; ip set in the replay branch) */
 #include "global.h"
 
 extern u16 gKeysHeld;
@@ -40,6 +39,13 @@ static inline u8 CheckReset(void)
     return 0;
 }
 
+static inline u16 GetReplayKeys(void)
+{
+    if (gUnk_03000B80 == 5)
+        return sub_0806C2C4();
+    return 0;
+}
+
 void sub_080331FC(void)
 {
     u32 keys = (u32)(~*(volatile u16 *)0x04000130 << 22) >> 22;
@@ -56,17 +62,14 @@ void sub_080331FC(void)
         if (KEYS_RESET(keys) && gUnk_030009C0 != 7) {
             gUnk_03001938 = flags & ~0x400;
         } else {
-            u16 k = 0;
-            if (gUnk_03000B80 == 5)
-                k = sub_0806C2C4();
+            u16 k = GetReplayKeys();
             gKeysPressed = k & ~gKeysHeld;
             gKeysHeld = k;
         }
     } else {
-        u16 p = keys & ~gKeysHeld;
-        gKeysPressed = p;
+        gKeysPressed = keys & ~gKeysHeld;
         gKeysHeld = keys;
-        if (gUnk_03001740 == 0 && p == 0 && keys == 0)
+        if (gUnk_03001740 == 0 && gKeysPressed == 0 && keys == 0)
             gUnk_03001740 = 1;
     }
 
@@ -88,7 +91,7 @@ void sub_080331FC(void)
 
     gUnk_03001708 = 0;
     for (i = 0; i <= 15; i++) {
-        u32 bit = (0x10000u << i) >> 16;
+        u16 bit = 1 << i;
         if (gKeysPressed & bit)
             gUnk_03001708 |= bit;
         if (gKeysHeld & bit) {

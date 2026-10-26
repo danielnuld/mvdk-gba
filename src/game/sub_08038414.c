@@ -1,4 +1,3 @@
-/* NONMATCHING: logic matches; ROM hoists the pool loads in a different order and keeps a/b in ip/r7 (ours r8/ip) */
 #include "global.h"
 
 extern u32 gUnk_03001A1C;
@@ -21,20 +20,14 @@ void sub_08038414(u16 a, u16 b)
         || (gUnk_030019A0 & 0x20000000) != 0) {
         s16 i;
         for (i = 0; i < 10; i++) {
-            gUnk_030019C0[i] = 0;
-            gUnk_03001A10[i] = 0;
+            gUnk_03001A10[i] = gUnk_030019C0[i] = 0;
         }
-        gUnk_030019F4 = 0;
-        gUnk_03001990 = 0;
-        gUnk_03001944 = 0;
+        gUnk_03001944 = gUnk_03001990 = gUnk_030019F4 = 0;
     } else {
         gUnk_03001A4C = gUnk_03001990;
         gUnk_03001A10[gUnk_03001944] = gUnk_03001990;
         gUnk_030019C0[gUnk_03001944] = gUnk_03001990 | gUnk_030019F4;
-        if (gUnk_03001944 > 8)
-            gUnk_03001944 = 0;
-        else
-            gUnk_03001944++;
+        gUnk_03001944 = gUnk_03001944 > 8 ? 0 : gUnk_03001944 + 1;
         gUnk_030019F4 = gUnk_030019A4;
         gUnk_03001990 = gUnk_030019A4;
         if (a & 1)
