@@ -1,4 +1,3 @@
-/* NONMATCHING: logic complete, 2 instructions differ (register allocation only): in the score-digit loop at the end, the y=1 constant goes to r1 instead of r3 (movs r3,#1; strb r3) */
 #include "player.h"
 
 struct HS {
@@ -143,15 +142,26 @@ void sub_0800A4B4(u32 x, u32 y, u16 *oi, u16 *tile, u16 *vram, s32 flag);
             OAM.tileNum = base + 8;                            \
     }
 
+static inline void draw6(u8 *tiles, u8 x, u8 y, u16 *oamIndex, u8 pal)
+{
+    u8 i;
+
+    x += 0x28;
+    for (i = 0; i < 6; i++) {
+        DMA3_SET(gUnk_082EC748, &gUnk_03000EA0[*oamIndex], 0x84000002);
+        gUnk_03000EA0[*oamIndex].x = x - i * 8;
+        gUnk_03000EA0[*oamIndex].y = y;
+        gUnk_03000EA0[*oamIndex].tileNum = tiles[i] * 2 + gUnk_03001B30[1];
+        gUnk_03000EA0[*oamIndex].paletteNum = pal;
+        (*oamIndex)++;
+    }
+}
+
 void sub_0800A810(u16 *oi, u16 *tile, u16 *vram)
 {
     s32 x;
     s32 y;
     s32 i;
-    u8 *p;
-    u8 j;
-    s32 pal;
-    s32 dx;
 
     if (H.x30 != 1)
         return;
@@ -488,13 +498,5 @@ void sub_0800A810(u16 *oi, u16 *tile, u16 *vram)
     OAM.paletteNum = 6;
     OAM.tileNum = H.x24;
     (*oi)++;
-    p = H.x00;
-    pal = 6;
-    for (j = 0; j < 6; j++) {
-        dx = 0x96;
-        SPR(gUnk_082EC748, dx - j * 8, 1);
-        OAM.tileNum = p[j] * 2 + gUnk_03001B30[1];
-        OAM.paletteNum = pal;
-        (*oi)++;
-    }
+    draw6(H.x00, 0x6E, 1, oi, 6);
 }

@@ -1,4 +1,3 @@
-/* NONMATCHING: registers only (ROM keeps the y byte in r8 and x+0x28 in sb; ours has them swapped). Tried: xx/yy local types and declaration orders, x/y/pal parameter types, x + 0x28 - i * 8 inline: none closer. */
 #include "player.h"
 
 extern struct OamData gUnk_03000EA0[];
@@ -17,11 +16,11 @@ extern u32 gUnk_03001B30[];
 void sub_0800F104(u8 *tiles, u8 x, u8 y, u16 *oamIndex, s32 a4, s32 a5, u8 pal)
 {
     u8 i;
-    u8 xx = x + 0x28;
+    x += 0x28;
 
     for (i = 0; i < 6; i++) {
         DMA3_SET(gUnk_082EC748, &gUnk_03000EA0[*oamIndex], 0x84000002);
-        gUnk_03000EA0[*oamIndex].x = xx - i * 8;
+        gUnk_03000EA0[*oamIndex].x = x - i * 8;
         gUnk_03000EA0[*oamIndex].y = y;
         gUnk_03000EA0[*oamIndex].tileNum = tiles[i] * 2 + gUnk_03001B30[1];
         gUnk_03000EA0[*oamIndex].paletteNum = pal;

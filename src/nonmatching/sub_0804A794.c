@@ -5,7 +5,11 @@
  * Cause: the hoisted loads are GCSE temps with equal global-alloc priority (2 refs, same live length), so the tie goes
  * to the lower pseudo number = gcse hash bucket order (raw hash of "*.LCn" = 44963 + n, table size (insns/2)|1, 51
  * here). With the ROM's store order (LC3 = 1B8C) only a 39-bucket table puts LC3 last; tried store orders, chained
- * stores, switch, a mode local, do/while, i < 6 (one of them gives 49 buckets, 47 is another). */
+ * stores, switch, a mode local, do/while, i < 6 (one of them gives 49 buckets, 47 is another).
+ * agent6: an unused static inline above the function with k pooled constants shifts every .LCn by k (labels are
+ * file-global, the helper is compiled but not emitted). With the ROM store order and k = 19, 1B8C becomes the
+ * loser (loaded at its store, as in the ROM) but the high registers come out 1B84 sl / 038B r8 / 09C0 sb (ROM r8/sb/sl);
+ * with consecutive labels no k gives buckets 1B84 < 038B < 09C0 < 1B8C. */
 #include "player.h"
 
 struct Unk03000368 {

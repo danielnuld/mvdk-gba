@@ -1,4 +1,3 @@
-/* NONMATCHING: one register copy: ROM copies &gUnk_0300028C into r4 between the two loads and the cmp at entry; ours copies it after the second load */
 #include "global.h"
 
 struct Unk08031EE8 {
@@ -34,8 +33,6 @@ void CpuSet(const void *src, void *dst, u32 control);
 void sub_08031EE8(void)
 {
     s32 *a;
-    s32 v;
-    s32 w;
     void *dst;
     u32 size;
     u32 mask;
@@ -47,11 +44,16 @@ void sub_08031EE8(void)
         sub_080070E8(0x19, 0);
         return;
     }
-    v = gUnk_0300028C;
-    w = gUnk_03000288;
-    a = &gUnk_0300028C;
-    if (v != w) {
-        gUnk_03000288 = v;
+    {
+        s32 *b = &gUnk_0300028C;
+        s32 *c = &gUnk_03000288;
+        s32 v = *b;
+        s32 w = *c;
+
+        a = b;
+        if (v != w) {
+            *c = v;
+        }
     }
     switch (gUnk_03000288) {
     case 0:

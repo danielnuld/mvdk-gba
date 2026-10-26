@@ -1,4 +1,7 @@
-/* NONMATCHING: only the save-slot load block (state <= 2) and the x04 |= 1 differ: register choice r3/r4 for &gUnk_03000B80 vs the slot base, and the ROM materialises the 1 before the address in x04 |= 1 (~32 diff lines) */
+/* NONMATCHING: save-slot load and x04 |= 1 rewritten as inlines (loadSlot, setFlag): 12 diff lines left. Inline param order
+ * (i, p58, p80, p74) gives the ROM registers (B74 in ip, B80 in r4) but loads B80 before B74 (ROM: B58, B74, B80);
+ * order (i, p58, p74, p80) gives the load order but swaps r3/r4 (B80 vs the gUnk_08078900 base). The x00 index sum
+ * is (plus off base) in ours, ROM (plus base off) tied to the base (adds r3, r3, r0). */
 #include "player.h"
 
 struct Slot {
@@ -66,6 +69,28 @@ static inline s8 findSlot(void)
     return 0;
 }
 
+static inline void loadSlot(u8 i, u8 *p58, u8 *p80, u8 *p74)
+{
+    struct Slot *s = &gUnk_08078900[i];
+    u8 v = s->x02 & 0xF;
+    *p80 = s->x03;
+    *p74 = v;
+    *p58 = (s->x02 >> 4) & 7;
+    *p80 = s->x03;
+    {
+        s32 t = gUnk_08078900[*gUnk_080788F4].x00;
+        gUnk_03000BBC = t;
+    }
+    if (*p80 == 0)
+        *p74 = v * 2;
+}
+
+static inline void setFlag(u32 f)
+{
+    struct Slot *s = &gUnk_08078900[*gUnk_080788F4];
+    s->x04 |= f;
+}
+
 void sub_08011768(void)
 {
     u8 buf[4];
@@ -103,31 +128,14 @@ void sub_08011768(void)
         } else if (gUnk_03000058 <= 2) {
             sub_08071990(0x23, 8, 0x10, 0x40, 0, 0x80, 0);
             *gUnk_080788F4 = gUnk_03000058;
-            {
-                u8 i = *gUnk_080788F4;
-                u8 *p58 = &gUnk_03000B58;
-                u8 *p80 = &gUnk_03000B80;
-                u8 *p74 = &gUnk_03000B74;
-                s = &gUnk_08078900[i];
-                v = s->x02 & 0xF;
-                *p80 = s->x03;
-                *p74 = v;
-                *p58 = (s->x02 >> 4) & 7;
-                *p80 = s->x03;
-                {
-                    s32 t = gUnk_08078900[*gUnk_080788F4].x00;
-                    gUnk_03000BBC = t;
-                }
-                if (*p80 == 0)
-                    *p74 = v * 2;
-            }
+            loadSlot(*gUnk_080788F4, &gUnk_03000B58, &gUnk_03000B80, &gUnk_03000B74);
             if (sub_0800FE2C(0, 0, 0, buf)) {
                 sub_080070E8(8, 1);
                 return;
             }
             sub_0802D468(3, 0x29, 8, 1);
             sub_080070E8(0x1E, 1);
-            gUnk_08078900[*gUnk_080788F4].x04 |= 1;
+            setFlag(1);
             if (gUnk_03000B50 == 1)
                 sub_0802A164();
             return;

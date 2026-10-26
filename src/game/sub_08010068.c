@@ -1,4 +1,3 @@
-/* NONMATCHING: one instruction: in the a == 2 block the ROM makes the x2 offset 0x322 as `subs r5, #1` from the flags offset 0x323 still in r5 (post-reload move2add?); ours loads 0x322 from the pool. Everything else matches (direct p->a[b * 8 + c] accesses, no slot pointer; separate e/f arrays) */
 #include "global.h"
 
 struct Slot {
@@ -86,16 +85,16 @@ u8 sub_08010068(u8 slot, u8 a, u8 b, u8 c, u8 *out)
             *out = 0xC0;
         return 1;
     } else if (a == 2) {
-        if (!(p->e[b].flags & 0x80))
-            return 0;
-        *out = p->e[b].x0;
-        *out += p->e[b].x1 * 2;
-        *out += p->e[b].x2 * 4;
-        if (*out == 7)
-            *out |= 0x40;
-        if (p->e[b].flags & 0x40)
-            *out |= 0x80;
-        return 1;
+        if (p->e[b].flags & 0x80) {
+            *out = p->e[b].x0;
+            *out += p->e[b].x1 * 2;
+            *out += p->e[b].x2 * 4;
+            if (*out == 7)
+                *out |= 0x40;
+            if (p->e[b].flags & 0x40)
+                *out |= 0x80;
+            return 1;
+        }
     } else if (a == 3) {
         if (!(p->f[b].flags & 0x80))
             return 0;
