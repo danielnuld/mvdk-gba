@@ -1,4 +1,3 @@
-/* NONMATCHING: registers only: the ROM hoists the constant 9 and &gUnk_030000FC into r7/r8 after the loop guard; ours puts the constant in the loop */
 #include "global.h"
 
 struct Spr {
@@ -55,11 +54,11 @@ void sub_08028824(u16 *idx)
     }
     n = gUnk_030000FC->x113A;
     x = n * 2 + 10;
-    y = 9;
     for (; n <= 7; n++, x += 2) {
         s32 s2 = 0;
         if (gUnk_030000FC->x1124 == 1)
             s2 = 1;
+        y = 9;
         id = 0x18;
         pos2[0] = x;
         pos2[1] = y;

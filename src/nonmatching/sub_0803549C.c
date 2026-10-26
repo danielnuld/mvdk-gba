@@ -1,4 +1,4 @@
-/* NONMATCHING: registers only (gKeysPressed copy lives in r1 instead of r3) */
+/* NONMATCHING: registers only (gKeysPressed copy lives in r1 instead of r3). Tried: a u16/u32 keys local in several declaration orders, n2 declared apart, shifting the LC label numbers (no effect). */
 #include "global.h"
 
 extern u16 gKeysPressed;

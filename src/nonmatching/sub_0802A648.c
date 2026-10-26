@@ -1,4 +1,6 @@
-/* NONMATCHING: registers only: d2 lands in ip/r3 and the masked tile in r7, ROM has d2 in r7 and the tile in ip (via r3 mask) */
+/* NONMATCHING: registers only: d2 lands in ip/r3 and the masked tile in r7, ROM has d2 in r7 and the tile in ip (via r3 mask).
+ * -dg: tile (save & 0x3FF, 9 refs / live 63) outranks d2 (14 refs / live 132) so d2 gets ip. Tried: d2 at function or
+ * outer-loop scope, reusing dma, a DMA3 macro (worse), a tile local, tileNum = save. */
 #include "player.h"
 
 extern u8 gUnk_03000131;

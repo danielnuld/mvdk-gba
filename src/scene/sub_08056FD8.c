@@ -1,4 +1,3 @@
-/* NONMATCHING: registers only. Indexing gUnk_03001C18[i] (loop reversal makes off/i) puts the init after the hoisted addresses as in the ROM; left: the three hoisted global addresses get C34=ip, BE8=r6, C00=r7 (ROM C34=r6, BE8=r7, C00=ip): their pseudos are made in the order BE8, C00, C34 and tie on refs/live length. Tried: extern types, store orders, chained store, loop forms, i types. */
 #include "player.h"
 
 struct Unk08056FD8e {
@@ -24,6 +23,13 @@ extern u16 gUnk_03001C00;
 extern struct Unk08056FD8e *gUnk_03001C18;
 void sub_08056774(void *p);
 
+static inline void sub_08056FD8_reset(void)
+{
+    gUnk_03001C34 = 0;
+    gUnk_03001BE8 = 0;
+    gUnk_03001C00 = 0;
+}
+
 void sub_08056FD8(struct Unk08056FD8 *o)
 {
     s32 i;
@@ -38,8 +44,6 @@ void sub_08056FD8(struct Unk08056FD8 *o)
         gUnk_03001C18[i].x11 = 0;
         gUnk_03001C18[i].x10 = 0;
     }
-    gUnk_03001C34 = 0;
-    gUnk_03001BE8 = 0;
-    gUnk_03001C00 = 0;
+    sub_08056FD8_reset();
     sub_08056774(o->x30);
 }

@@ -1,5 +1,7 @@
 /* NONMATCHING: the ROM stores x43 = (early ldrb) | 0xFF and x0B = ldrb | 0xFF; agbcc folds both to constant stores
- * (0xFF / -1); everything else matches */
+ * (0xFF / -1); everything else matches. In the RTL `p->x43 = id | 0xFF` is narrowed to a QImode reload of p->x43
+ * ior QI 255 (combine folds it); x0B gets QI -1. In the ROM both ORs share one 0xFF register. Tried: Link u16:8 bitfield
+ * (as in sub_0804434C, pointer local or cast), (u8) casts, u32 temp for x0B. */
 #include "player.h"
 
 u8 sub_0804F8A8(struct Player *p)

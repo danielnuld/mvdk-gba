@@ -1,7 +1,7 @@
 /* NONMATCHING: params x/y get sb/sl in ours, ROM spills them to the stack (pseudos left unallocated by global
  * though sb/sl are free: reload's r3 loads them from sp+4/sp+8 after the zero at sp). Not volatile (that gives
  * the slots before zero and loads into r1). Tried param types, local copies in every order (the sibling
- * sub_08070344 matched that way), shift at top/end, zero as u32, an inline taking &x/&y. */
+ * sub_08070344 matched that way), shift at top/end, zero as u32, an inline taking &x/&y, s32 flag with u8/s32 copies in every order (the sub_0805B828 fix), x/y in an s32[2] (worse). */
 #include "../sound/snd.h"
 
 struct SndEnt *sub_08034854(u32);

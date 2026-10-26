@@ -1,4 +1,3 @@
-/* NONMATCHING: register allocation/address-computation order in the 0x43/0x4C arms */
 #include "global.h"
 
 struct Pal {
@@ -42,8 +41,9 @@ void sub_080310D4(struct Cmd *c, s32 d)
         *dst = *q;
         c = (struct Cmd *)((u8 *)c + d);
         q = sub_080064A0(c);
-        b = (u16 *)((u8 *)t + 2);
-        *(u16 *)(n * 4 + (u8 *)b) = *q;
+        b = t->x00 + 1;
+        b += n * 2;
+        *b = *q;
         break;
     }
     case 0x43:
@@ -51,7 +51,12 @@ void sub_080310D4(struct Cmd *c, s32 d)
             return;
         {
             q = sub_080064A0(c);
-            dst = &t->x10[c->x0C];
+            {
+                s32 i = c->x0C * 2;
+                u8 *p = (u8 *)t->x10;
+
+                dst = (u16 *)(p + i);
+            }
             *dst = *q;
         }
         break;
@@ -60,7 +65,12 @@ void sub_080310D4(struct Cmd *c, s32 d)
             return;
         {
             q = sub_080064A0(c);
-            dst = &t->x16[c->x0C];
+            {
+                s32 i = c->x0C * 2;
+                u8 *p = (u8 *)t->x16;
+
+                dst = (u16 *)(p + i);
+            }
             *dst = *q;
         }
         break;

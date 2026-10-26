@@ -1,7 +1,8 @@
 /* NONMATCHING: one instruction placed differently: the ROM sets the shared 0 of the sub_08071990 args
  * (movs r3, #0) between the asrs and the strh of the first global store of each arm; z = 0 before the stores puts it
  * first, z = 0 after the first store puts it after the strh. Tried: no z (literal 0s: worse), z at the top, inside the
- * x04 test, u8/u16/s32 z, a temp for the stored value. */
+ * x04 test, u8/u16/s32 z, a temp for the stored value, z = 0 inside the rhs ((e) op (z = 0), comma forms): the
+ * z = 0 insn is emitted before the rhs either way, or the address load moves. */
 #include "player.h"
 
 struct Res {

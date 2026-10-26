@@ -1,4 +1,3 @@
-/* NONMATCHING: registers only (operand order of the adds in the sum, ent pointer load order) */
 #include "global.h"
 
 struct Sel {
@@ -32,7 +31,7 @@ void sub_0802C540(void)
 {
     u8 a, b, c, d, e, f;
     u32 idx;
-    u32 sum;
+    u16 sum;
     struct Frame *ent;
     u32 t;
     u32 x4;
@@ -59,7 +58,11 @@ void sub_0802C540(void)
                 return;
             }
             sum = (a = gUnk_03001A30[0]) + (b = gUnk_03001A30[1]) + (c = gUnk_03001A30[2]) + (d = gUnk_03001A30[3]) + (e = gUnk_03001A30[4]) + (f = gUnk_03001A30[5]);
-            ent = &gUnk_03000168[idx];
+            {
+                u32 base = (u32)gUnk_03000168;
+
+                ent = (struct Frame *)(idx * sizeof(struct Frame) + base);
+            }
             t = ent->x00;
             if (t != 0 || (s32)(gUnk_0300015C - gUnk_03000D34) < ent->x04) {
                 if (t != 1)
