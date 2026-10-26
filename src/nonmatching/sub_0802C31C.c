@@ -1,0 +1,100 @@
+/* NONMATCHING: register allocation (x/y/k pseudos land in r5/r6/r4 instead of r4/r5/r6; index math order) */
+#include "global.h"
+
+struct Ent {
+    u16 k;
+    u16 z;
+};
+
+struct Tbl {
+    u8 pad[0xC];
+    struct Ent e[0x1000];
+    u16 a[0x1000];
+    u16 b[0x1000];
+    u16 c[1];
+};
+
+struct Hdr {
+    u8 pad[2];
+    u16 x02;
+    u8 x04;
+};
+
+struct Gfx {
+    u8 pad[0x108];
+    struct Hdr *e[1];
+};
+
+extern u16 gUnk_03001720;
+extern u16 gUnk_030009E0;
+extern struct Tbl *gUnk_0807820C;
+extern struct Gfx *gUnk_08078210;
+extern u8 gUnk_030009EC;
+extern u8 gUnk_03000D3C;
+extern s16 gUnk_03000D40;
+
+void sub_08002160(s32 *pos);
+void sub_080063E4(s32 *pos, s32 idx, u16 *dst);
+void sub_080064D4(s32 *pos, struct Hdr *h, u16 *dst, u32 n);
+void sub_08001BA4(s32 *pos, struct Hdr *h);
+void sub_0801B50C(u32);
+
+void sub_0802C31C(void)
+{
+    s32 xy[2];
+    s32 xy2[2];
+    s16 i;
+    s16 n = (s16)gUnk_03001720 >> 3;
+    s16 y = (gUnk_030009E0 + 2) >> 3;
+
+    for (i = 0; i < n; i++) {
+        s16 x = i;
+        u32 v = gUnk_0807820C->b[y * 64 + x];
+
+        if (v != 0) {
+            u32 k = gUnk_0807820C->e[v - 1].k;
+            struct Gfx *g = gUnk_08078210;
+            if (g->e[k - 1]->x04 == 0x28) {
+                xy[0] = x;
+                xy[1] = y - g->e[k]->x02 + 1;
+                sub_08002160(xy);
+                sub_080063E4(xy, k, gUnk_0807820C->c);
+                gUnk_030009EC = 1;
+                sub_0801B50C(0x28);
+                gUnk_03000D3C = 1;
+            } else if (gUnk_03000D3C == 2) {
+                y = (gUnk_030009E0 + 2) >> 3;
+                for (; y < gUnk_03000D40; y++) {
+                    u32 v2 = gUnk_0807820C->b[y * 64 + x];
+
+                    if (v2 != 0) {
+                        u32 k2 = gUnk_0807820C->e[v2 - 1].k;
+                        struct Gfx *g2 = gUnk_08078210;
+
+                        if (g2->e[k2 - 1]->x04 == 0x29) {
+                            struct Hdr *h = g2->e[k2];
+
+                            xy2[0] = x;
+                            xy2[1] = y - h->x02 + 1;
+                            sub_08002160(xy2);
+                            sub_080063E4(xy2, k2, gUnk_0807820C->c);
+                            sub_08001BA4(xy2, h);
+                            if (gUnk_0807820C->b[(y - h->x02) * 64 + x] == 0) {
+                                struct Hdr *h2 = gUnk_08078210->e[k2 + 2];
+
+                                xy2[1] -= h2->x02;
+                                sub_080064D4(xy2, h2, gUnk_0807820C->c, 6);
+                            }
+                            gUnk_030009EC = 1;
+                        }
+                    }
+                }
+                y = (gUnk_030009E0 + 2) >> 3;
+            }
+        }
+    }
+    if (gUnk_03000D3C == 2) {
+        gUnk_03000D3C = 0;
+        gUnk_03000D40 = (gUnk_030009E0 + 2) >> 3;
+    }
+}
