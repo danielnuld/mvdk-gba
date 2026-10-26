@@ -1,4 +1,3 @@
-/* NONMATCHING: logic right; ROM clobbers r2 with the base value (param c saved in r8) and swaps the row/idx registers (r5/r4), ours keeps c in r2 (register allocation) */
 #include "../sound/snd.h"
 
 struct Obj {
@@ -24,12 +23,17 @@ extern void (*gUnk_03001EFC)(struct Obj *, u32, u32, u32);
 
 void sub_08072BA8(struct Obj *o, u32 a, u32 c)
 {
-    s32 n = o->x1A;
-    s32 base = o->x28;
-    s32 *row = gUnk_08B39C1C[o->x44];
-    s32 idx = o->x48;
+    s32 n;
+    s32 base;
+    s32 *row;
+    s32 idx;
     s32 save;
     s32 lo, hi;
+
+    n = o->x1A;
+    base = o->x28;
+    row = gUnk_08B39C1C[o->x44];
+    idx = o->x48;
 
     if (n == 0)
         n = o->x37;
@@ -40,7 +44,8 @@ void sub_08072BA8(struct Obj *o, u32 a, u32 c)
         o->x26 = 0x28;
     else if (o->x26 > 0x1E00)
         o->x26 = 0x1E00;
-    idx = (idx + hi) & 0x3F;
+    idx += hi;
+    idx &= 0x3F;
     o->x48 = idx;
     save = o->x2D;
     if (!(gUnk_03001F10->flags & 0x10))

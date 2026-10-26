@@ -1,4 +1,3 @@
-/* NONMATCHING: registers only (u8 param kept in r0 in the ROM, copy in r2 for the second arm; &gUnk_03000150 in r4 vs r5) */
 #include "global.h"
 
 extern u8 gUnk_03000150;
@@ -9,10 +8,11 @@ extern u8 gUnk_03000156;
 
 void sub_0802ADAC(u8 d)
 {
-    if (gUnk_03000150 == 1) {
+    u8 *st = &gUnk_03000150;
+    if (*st == 1) {
         u32 old = gUnk_03000156;
         s32 n = (s8)d;
-        gUnk_03000156 = old + n;
+        gUnk_03000156 = n + old;
         if (n > 0) {
             if ((s8)gUnk_03000156 < (s8)gUnk_03000154)
                 return;
@@ -22,9 +22,9 @@ void sub_0802ADAC(u8 d)
                 return;
             gUnk_03000156 = gUnk_03000152;
         }
-        gUnk_03000150 = 2;
+        *st = 2;
         gUnk_03000151 = 0;
-    } else if (gUnk_03000150 == 3) {
+    } else if (*st == 3) {
         u32 old = gUnk_03000156;
         s32 n = (s8)d;
         gUnk_03000156 = old - n;
@@ -37,6 +37,6 @@ void sub_0802ADAC(u8 d)
                 return;
             gUnk_03000156 = gUnk_03000154;
         }
-        gUnk_03000150 = 0;
+        *st = 0;
     }
 }

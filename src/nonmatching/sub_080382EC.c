@@ -1,4 +1,8 @@
-/* NONMATCHING: register allocation only: d lands in r5 and the -1 constant in r6 (ROM has them swapped) */
+/* NONMATCHING: register allocation only (28 lines, all the d/-1 swap): d lands in r5 and the -1 constant in r6
+ * (ROM has them swapped). In .greg d is reg 25 (8 refs / 90 live, priority 3*8/90) and the -1 reg 29 (3 refs / 14
+ * live, 1*3/14), so d is allocated first. The t = cond ? 0x14 : 8; d = t; form fixes the rest of the arm (was 38).
+ * Tried: d = cond ? ..., if/else, d = 8 then 0x14, -1 in a local (vol or pan reused), a new variable instead of d
+ * for the second half (22 lines but then vol/m swap). */
 #include "player.h"
 
 extern s16 gUnk_03001724;
@@ -24,9 +28,7 @@ void sub_080382EC(struct Player *a, s32 b, u32 flags, s32 d)
         s32 pan;
         u8 f;
         {
-            s32 t = 8;
-            if (flags & 0x100)
-                t = 0x14;
+            s32 t = (flags & 0x100) ? 0x14 : 8;
             d = t;
         }
         pan = (a->x >> 8) - gUnk_03001724;

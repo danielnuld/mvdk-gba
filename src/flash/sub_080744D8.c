@@ -1,12 +1,11 @@
-/* NONMATCHING: registers only - '(REG_WAITCNT & ~3)' puts the mask in r0 and the value in r1 (ROM: value r0, mask r1) */
-#include "flash.h"
+#include "../../include/flash.h"
 
 extern u16 (*gUnk_03001F34)(u8, u32, u8);
 
-u32 sub_080744D8(u16 sector)
+u16 sub_080744D8(u16 sector)
 {
     u16 buf[0x20];
-    u32 r;
+    u16 r;
     u32 addr;
 
     if (sector > 0xF)

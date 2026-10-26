@@ -1,4 +1,3 @@
-/* NONMATCHING: registers only (tile value t kept in r1 with t-1 in r0; base+index operand order) */
 #include "global.h"
 
 u16 *sub_08002390(s32 *point, s32 *tile, s32 *index);
@@ -7,18 +6,15 @@ struct V {
     s32 x, y;
 };
 
-struct S4 {
-    u32 x;
-};
-
-struct Rec {
-    u8 pad[0xC];
+struct MapEntry {
     u16 id;
+    u16 x02;
 };
 
 struct Map {
     s32 head;
-    u8 pad[0x6008];
+    u8 pad[8];
+    struct MapEntry entries[0x1800];
     u16 tiles[0x1000];
 };
 
@@ -36,7 +32,6 @@ u32 sub_08001F14(s32 *pos)
     struct V point;
     s32 tile[2];
     u16 *found;
-    u16 t;
     s32 f;
 
     point = *(struct V *)pos;
@@ -55,12 +50,10 @@ u32 sub_08001F14(s32 *pos)
 
             if (j < n) {
                 do {
-                    t = gUnk_0807820C->tiles[base + j + tile[0]];
+                    f = gUnk_0807820C->tiles[base + j + tile[0]];
 
-                    if (t != 0) {
-                        s32 ti = t - 1;
-
-                        f = ((struct Rec *)((struct S4 *)gUnk_0807820C + ti))->id;
+                    if (f != 0) {
+                        f = gUnk_0807820C->entries[f - 1].id;
 
                         if (f & 0x8000) {
                             f &= 0xFFFF7FFF;

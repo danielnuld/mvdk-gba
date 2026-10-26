@@ -1,4 +1,8 @@
-/* NONMATCHING: ROM copies the global base (adds r2,r4,#0) for two accesses after the loop; ours reloads from pool and CSEs all to it */
+/* NONMATCHING: 2 lines. With g = &gUnk_030017A0 set after sum = 0 and used for everything, and a block-scoped
+ * h = &gUnk_030017A0 for the x28/x00 block, only h differs: the ROM copies g (adds r2, r4, #0), ours reloads the
+ * pool (ldr r2, =gUnk_030017A0). gcse does not PRE the (mem/u .LC0) load: the CpuSet call after g's set kills it.
+ * Tried: h = g (CSE folds h into r4), h at function scope set at the top / before / after the loop, after-loop
+ * accesses through g, gUnk_030017A0 or h. */
 #include "global.h"
 
 struct Save {
@@ -30,19 +34,20 @@ void sub_08037D7C(void *src)
     u16 *p;
     struct G *g;
     sum = 0;
-    gUnk_030017A0.x28->x00 = gUnk_030017A0.x0B;
-    gUnk_030017A0.x28->x01 = gUnk_030017A0.x02 ^ gUnk_030017A0.x03;
-    gUnk_030017A0.x28->x02 = 0;
-    CpuSet(src, (u8 *)gUnk_030017A0.x28 + 4, 0x04000004);
-    for (i = 0, p = (u16 *)gUnk_030017A0.x28; i < 10; i++)
-        sum += *p++;
     g = &gUnk_030017A0;
+    g->x28->x00 = g->x0B;
+    g->x28->x01 = g->x02 ^ g->x03;
+    g->x28->x02 = 0;
+    CpuSet(src, (u8 *)g->x28 + 4, 0x04000004);
+    for (i = 0, p = (u16 *)g->x28; i < 10; i++)
+        sum += *p++;
     {
-        g->x28->x02 = ~sum - 0xC;
-        if (g->x00 != 0)
+        struct G *h = &gUnk_030017A0;
+        h->x28->x02 = ~sum - 0xC;
+        if (h->x00 != 0)
             *(volatile u16 *)0x0400010E = 0;
     }
-    gUnk_030017A0.x14 = -1;
-    if (gUnk_030017A0.x00 != 0 && gUnk_030017A0.x08 != 0)
+    g->x14 = -1;
+    if (g->x00 != 0 && g->x08 != 0)
         *(volatile u16 *)0x0400010E = 0xC0;
 }

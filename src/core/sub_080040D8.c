@@ -1,4 +1,3 @@
-/* NONMATCHING: registers only; ROM has e in r1 and k in r0 in the first loop, we get e r2, k r1 */
 #include "global.h"
 
 struct Ent {
@@ -37,8 +36,7 @@ void sub_080040D8(void)
     for (i = 0; i < gUnk_08078210->count; i++) {
         e = gUnk_08078210->ent[i];
         if (e->x08 != 0) {
-            k = e->x09;
-            k -= 1;
+            k = e->x09 - 1;
             if (k > 0x1d)
                 k = 0;
             *(u32 *)(gUnk_03000924 + e->x08 * 0x78 + k * 4 - 0x78) = i + 1;

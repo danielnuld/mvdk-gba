@@ -1,4 +1,4 @@
-/* NONMATCHING: one register: the tileNum ldrh goes to r4 instead of r0 (2 insns differ) */
+/* NONMATCHING: one register: the tileNum ldrh goes to r4 instead of r0 (2 insns differ). It is a reload of the unallocated *tileNum pseudo (REG_EQUIV mem); reload's round-robin picks spill reg r4 (spill order r1, r0, r4). Tried: setter types, inline helpers for x/y/tileNum, DMA operand orders, += vs = a + b: no change */
 #include "player.h"
 
 extern u8 gUnk_03000A10[];

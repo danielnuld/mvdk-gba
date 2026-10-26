@@ -1,5 +1,4 @@
-/* NONMATCHING: registers only - '(REG_WAITCNT & ~3)' puts the mask in r0 and the value in r1 (ROM: value r0, mask r1) */
-#include "flash.h"
+#include "../../include/flash.h"
 
 u32 sub_080746D0(u8 *);
 u32 sub_080746F4(u8 *, u32 (*)(u8 *));
@@ -18,10 +17,9 @@ u32 sub_080745AC(u16 sector, u8 *data)
     if (sector > 0xF)
         return 0x80FF;
     flash = (u8 *)(FLASH_BASE + (sector << gUnk_03001F3C->sectorShift));
-    s = (u16 *)sub_080746D0;
-    s = (u16 *)((s32)s & ~1);
+    s = (u16 *)((s32)sub_080746D0 & ~1);
     d = buf;
-    n = (u32)sub_080746F4 - (u32)sub_080746D0;
+    n = (s32)sub_080746F4 - (s32)sub_080746D0;
     while (n != 0) {
         *d++ = *s++;
         n -= 2;
