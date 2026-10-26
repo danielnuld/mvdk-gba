@@ -1,0 +1,81 @@
+/* NONMATCHING: registers/CSE only - ROM keeps b0+0x200 etc. in r6/r7/sb/sl, ours allocates differently */
+#include "global.h"
+
+#define DMA3_SET(src, dst, ctrl)                        \
+    {                                                   \
+        volatile u32 *dma = (volatile u32 *)0x040000D4; \
+        dma[0] = (u32)(src);                            \
+        dma[1] = (u32)(dst);                            \
+        dma[2] = (ctrl);                                \
+        dma[2];                                         \
+    }
+
+struct S {
+    u8 pad00[0x14];
+    u32 x14;
+    u8 pad18[4];
+    u32 x1C;
+    u8 pad20[8];
+    u32 x28;
+    u32 x2C;
+    u8 pad30[1];
+    u8 x31;
+    u8 x32;
+    u8 x33;
+    u8 pad34[4];
+    u8 x38;
+    u8 x39;
+    u8 pad3A[0xA];
+    u32 x44_;
+};
+
+extern u8 gUnk_03000A10[];
+extern u8 gUnk_082EBC34[];
+extern u8 gUnk_082E84DC[];
+extern u8 gUnk_082E8A58[];
+extern u8 gUnk_082F0CFC[];
+extern u8 gUnk_082F8F0C[];
+extern u8 gUnk_082EB118[];
+
+void sub_0806CFB0(void);
+
+#define P8(o) (gUnk_03000A10[o])
+#define P32(o) (*(u32 *)&gUnk_03000A10[o])
+
+void sub_0800ED18(u16 *a, u16 *b)
+{
+    u16 vb;
+    u16 va;
+    P8(0x30) = 1;
+    P8(0xB6) = 0;
+    P8(0x39) = 0;
+    P8(0x44) = 0;
+    P8(0x32) = 0;
+    P8(0x33) = 1;
+    P8(0xCC) = 0;
+    P8(0xD6) = 0;
+    P32(0x14) = *a;
+    DMA3_SET(gUnk_082EBC34, 0x06010000 + *b, 0x84000080);
+    vb = *b;
+    *b = vb + 0x200;
+    va = *a;
+    P32(0x28) = (u16)(va + 0x10);
+    DMA3_SET(gUnk_082E84DC, 0x06010000 + *b, 0x84000080);
+    *b = vb + 0x400;
+    P32(0x2C) = (u16)(va + 0x20);
+    DMA3_SET(gUnk_082E8A58, 0x06010000 + *b, 0x84000080);
+    *b = vb + 0x600;
+    P32(0x1C) = (u16)(va + 0x30);
+    DMA3_SET(gUnk_082F0CFC, 0x06010000 + *b, 0x84000020);
+    *b = vb + 0x680;
+    *a = va + 0x34;
+    P32(0x48) = *a;
+    DMA3_SET(gUnk_082F8F0C, 0x06010000 + *b, 0x84000080);
+    *b = vb + 0x880;
+    *a = va + 0x44;
+    P8(0xD7) = 3;
+    P8(0xD8) = 0;
+    P32(0xDC) = 0;
+    P32(0xE0) = (u32)gUnk_082EB118;
+    sub_0806CFB0();
+}
