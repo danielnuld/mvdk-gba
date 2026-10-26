@@ -152,3 +152,25 @@ target differs (it prints the differing addresses), often a `return` where the R
 | `* 0x40` vs `<< 6` | changes the add operand order |
 | the AGB SDK flash library | built at -O1 (src/flash/); at -O2 the `bics`/two-load idioms never come out |
 | hand-written assembly (ARM startup, interrupts, mixer, SWI wrappers, `bx` stubs) | group `asm` in groups.txt: the disassembly is their source |
+| `add rX, sp, #k` before `movs r0,#0; strh` for a slot passed to a callee | `volatile u32 v;` declared before `u16 w; u16 *p = &w; *p = 0;` (or a plain `u16 z` passed as `&z` next to the volatile) |
+| hoisted loop invariants or stack/address order wrong in a repeated loop or DMA block | move the block into a `static inline` with its own locals, structs passed by pointer (`put(b, &xy)`) |
+| a matched function inlined inside another | copy it as a `static inline`, constants passed as arguments |
+| a global's address loaded before an `if` but used only inside it | a block-scoped `u8 *f = &global;` just before the `if`, stores through `*f` |
+| a global's address kept in one register across tests and stores | an `st = &global` pointer local; or the opposite (an extra `adds rX, rBase, #0`): drop the local and use the global directly |
+| base loaded before the index shift (`ldr base; lsls idx; adds`) | a block-scoped integer base: `{ u32 b = (u32)gArr; e = (T *)(i * sizeof(T) + b); }` |
+| `ldr sym; adds #K` instead of one pool word | `({ u8 *b = (u8 *)&sym; b += K; *(u32 *)(b + o); })`; the index type fixes the registers |
+| a `cmp` re-zero-extending a byte | read the field twice (`... \| s->f;` then `!= s->f`), no u8 local |
+| a constant set between a value's computation and its store | a statement expression: `G = ({ s32 t = expr; z = 0; t; });` |
+| a loop-invariant copy (`mov ip, rX`) at a loop head | recompute the expression in the body (`+ (x >> 3)`) |
+| one inner loop counting up while its twin is reversed | `if (i < n) do {...} while (++i < n);` (no loop top, so no reversal) |
+| `subs rX,#1` reusing a constant already in rX | `if (c) {...; return 1;}` falling to the shared `return 0`; `if (!c) return 0;` puts a label between them |
+| value loaded into the index register and decremented in place | reuse the index (`i = tbl[i]`) and test with `(u16)v--` |
+| a constant OR'd in a tail after an `if` chain | write the test-and-OR tail in every arm; cross-jumping merges them |
+| a `goto` into another block loses a value kept in a register | duplicate the code at the goto site |
+| `ble ok; b cont` in an abs test | `if (d-X >= 0) { if (d-X <= dist) goto ok; } else if (X-d <= dist) goto ok; continue; ok:` |
+| a dead copy of a u8 parameter in r7, tests on the zero-extended register | `switch (a)` (but it emits a decision tree, not a compare chain) |
+| an argument register still live into the next `bl` | check the callee's real prototype: it may take that value |
+| `*(u8 *)p = x \| 0xFF` stored as a constant | the front end folds it (all ones in u8); an s8 store gives -1, which cannot share a 0xFF register |
+| a value or constant in the wrong register, nothing else works | last resort: `register T x asm("rN")` on a variable (not on temps or hoisted values: pinning stops the hoisting) |
+| gcse temp order (`.LCn` hash) | an unused `static inline` storing to k extern globals shifts every `.LCn` by k (repeats every 10); compiled, not emitted |
+| `check.py` OK but `make compare` fails by the pool size | the function's size in symbols.txt must include its final literal pool |
