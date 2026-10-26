@@ -1,5 +1,3 @@
-/* NONMATCHING: only the 'gUnk_03001B68 = 1' store differs (twice): ROM 'ldr r0, =gUnk_03001B68; movs r1, #1;
- * strb r1, [r0]', ours puts the address in r1 and the 1 in r0 (local-alloc order of the QImode const pseudo). */
 #include "player.h"
 
 extern u8 gUnk_03001990;
@@ -25,9 +23,12 @@ u8 sub_08045574(struct Player *p)
                     hit = sub_080454C4(p, o);
                     p->boxLeft -= d << 8;
                     if (hit) {
-                        if (!gUnk_03001B64)
+                        if (gUnk_03001B64) {
+                            gUnk_03001B64 = o->x3D;
+                        } else {
                             gUnk_03001B68 = 1;
-                        gUnk_03001B64 = o->x3D;
+                            gUnk_03001B64 = o->x3D;
+                        }
                         p->x = gPlayer[p->x4C].x - 0x400;
                         return 1;
                     }
@@ -45,9 +46,12 @@ u8 sub_08045574(struct Player *p)
                     hit = sub_080454C4(p, o);
                     p->boxRight -= d << 8;
                     if (hit) {
-                        if (!gUnk_03001B64)
+                        if (gUnk_03001B64) {
+                            gUnk_03001B64 = o->x3D;
+                        } else {
                             gUnk_03001B68 = 1;
-                        gUnk_03001B64 = o->x3D;
+                            gUnk_03001B64 = o->x3D;
+                        }
                         p->x = gPlayer[p->x4C].x - 0x1400;
                         return 1;
                     }

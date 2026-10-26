@@ -1,4 +1,3 @@
-/* NONMATCHING: one register. ROM keeps the first layer's x0C=0 in a fresh movs r1,#0 hoisted to entry (separate from the shared zero r4); this C (l.x0C = id++) reuses r4 for it. Rest of the function matches. */
 #include "obj19.h"
 
 struct SceneLayer {
@@ -31,11 +30,6 @@ struct SceneLayer {
     u32 x4C;
 };
 
-struct Unk080572B8 {
-    u32 x00;
-    u8 pad04[0x30];
-};
-
 extern const u8 gUnk_081E3378[];
 extern const u8 gUnk_081E3380[];
 extern const u8 gUnk_081E327C[];
@@ -50,19 +44,16 @@ extern const u8 gUnk_082031EC[];
 extern const u8 gUnk_0866945C[];
 extern const u8 gUnk_086694D4[];
 
-void sub_08055FB8(struct SceneLayer *);
-void sub_080572B8(struct Unk080572B8 *);
+void sub_08055B2C(u32, u32, u32, u32, struct SceneLayer *);
 
-void sub_0806B6B0(void)
+void sub_0806B960(u32 a, u32 b, u32 c, u32 d)
 {
     struct SceneLayer l;
-    u8 pad[0x2C];
-    struct Unk080572B8 c;
     u16 id = 0;
     l.x00 = gUnk_081E3378;
     l.x04 = gUnk_081E3380;
     l.x08 = gUnk_081E327C;
-    l.x0C = id++;
+    l.x0C = id; id++;
     l.x10 = gUnk_030006E4->x00->x - 0x2000;
     l.x18 = gUnk_030006E4->x00->x - 0x2000;
     l.x14 = gUnk_030006E4->x00->y;
@@ -82,11 +73,11 @@ void sub_0806B6B0(void)
     l.x44 = 0x200;
     l.x48 = 0;
     l.x4C = 0xE;
-    sub_08055FB8(&l);
+    sub_08055B2C(a, b, c, d, &l);
     l.x00 = gUnk_081E3378;
     l.x04 = gUnk_081E3380;
     l.x08 = gUnk_081E327C;
-    l.x0C = id++;
+    l.x0C = id; id++;
     l.x10 = gUnk_030006E4->x00->x + 0x2000;
     l.x18 = gUnk_030006E4->x00->x + 0x2000;
     l.x14 = gUnk_030006E4->x00->y;
@@ -106,11 +97,11 @@ void sub_0806B6B0(void)
     l.x44 = 0x200;
     l.x48 = 0;
     l.x4C = 0xE;
-    sub_08055FB8(&l);
+    sub_08055B2C(a, b, c, d, &l);
     l.x00 = gUnk_081E0274;
     l.x04 = gUnk_081E027C;
     l.x08 = gUnk_081E019C;
-    l.x0C = id++;
+    l.x0C = id; id++;
     l.x10 = gUnk_030006E4->x00->x - 0x2000;
     l.x18 = gUnk_030006E4->x00->x - 0x2000;
     l.x14 = gUnk_030006E4->x00->y;
@@ -130,11 +121,11 @@ void sub_0806B6B0(void)
     l.x44 = 0x200;
     l.x48 = 0xE;
     l.x4C = 0x14A;
-    sub_08055FB8(&l);
+    sub_08055B2C(a, b, c, d, &l);
     l.x00 = gUnk_081E0274;
     l.x04 = gUnk_081E027C;
     l.x08 = gUnk_081E019C;
-    l.x0C = id++;
+    l.x0C = id; id++;
     l.x10 = gUnk_030006E4->x00->x + 0x2000;
     l.x18 = gUnk_030006E4->x00->x + 0x2000;
     l.x14 = gUnk_030006E4->x00->y;
@@ -154,11 +145,11 @@ void sub_0806B6B0(void)
     l.x44 = 0x200;
     l.x48 = 0xE;
     l.x4C = 0x14A;
-    sub_08055FB8(&l);
+    sub_08055B2C(a, b, c, d, &l);
     l.x00 = gUnk_082034E0;
     l.x04 = gUnk_082034E8;
     l.x08 = gUnk_082031EC;
-    l.x0C = id++;
+    l.x0C = id; id++;
     l.x10 = gUnk_030006E4->x00->x;
     l.x18 = gUnk_030006E4->x00->x;
     l.x14 = gUnk_030006E4->x00->y;
@@ -178,8 +169,6 @@ void sub_0806B6B0(void)
     l.x44 = 0x400;
     l.x48 = 0;
     l.x4C = 0x3C;
-    sub_08055FB8(&l);
-    c.x00 = 0x14A;
-    sub_080572B8(&c);
+    sub_08055B2C(a, b, c, d, &l);
 }
 
