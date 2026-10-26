@@ -46,7 +46,8 @@ def run(cmd, **kw):
 def build(src, name, syms, tmp):
     """-> the function's bytes as compiled and placed at its ROM address"""
     pre = run(['cpp', '-nostdinc', '-undef', '-Iinclude', src])
-    asm = run([AGBCC] + FLAGS + ['-o', '-'], input=pre)
+    flags = [f.replace('-O2', '-O1') for f in FLAGS] if '/flash/' in src else FLAGS  # the SDK flash library: -O1
+    asm = run([AGBCC] + flags + ['-o', '-'], input=pre)
     s, o, elf, bin_, ld = (os.path.join(tmp, x) for x in ('f.s', 'f.o', 'f.elf', 'f.bin', 'f.ld'))
     # each function in its own section, so every function of the file lands at its own ROM address (calls between
     # them then resolve as in the ROM)

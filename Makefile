@@ -27,6 +27,10 @@ build/rom.s: baserom.ok symbols.txt tools/split.py tools/disasm.py $(wildcard ra
 # the game's compiler and flags (tools/check.py: the same)
 AGBCC ?= /root/agbcc/agbcc
 CFLAGS := -mthumb-interwork -O2 -fhex-asm
+# the AGB SDK flash library was built at -O1
+build/src/flash/%.s: src/flash/%.c $(wildcard include/*.h)
+	@mkdir -p $(dir $@)
+	cpp -nostdinc -undef -Iinclude $< | $(AGBCC) $(subst -O2,-O1,$(CFLAGS)) -o $@
 build/src/%.s: src/%.c $(wildcard include/*.h)
 	@mkdir -p $(dir $@)
 	cpp -nostdinc -undef -Iinclude $< | $(AGBCC) $(CFLAGS) -o $@
