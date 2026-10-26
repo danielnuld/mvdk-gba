@@ -1,4 +1,3 @@
-/* NONMATCHING: [5] term (prod + x0C + (C84 - 8) + C40) gets muls r0 / ldr r1; the x0C-first form fixes that but swaps r5/r6 */
 #include "global.h"
 
 struct Obj {
@@ -22,9 +21,9 @@ extern u16 gUnk_03001730[];
 extern s16 gUnk_030012A4;
 extern struct Pair gUnk_03000E70;
 extern s16 gUnk_030012EC;
-extern volatile s8 gUnk_03001C80;
+extern s8 gUnk_03001C80;
 extern u16 gUnk_03001C48;
-extern volatile s8 gUnk_03001C84;
+extern s8 gUnk_03001C84;
 extern u16 gUnk_03001C40;
 
 void sub_080086A4(void)

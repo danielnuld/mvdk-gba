@@ -2,6 +2,8 @@
  * 'bhi; b ret0; b ret1' into the copy after the 0x7D..0x7F/0xBA test (RTL: if (in range) goto ret0; goto ret1, the
  * far ret0 branch expanded by the backend); ours threads it to 'bhi ret1; b ret0', one 'b' short, so the B2 pool
  * after it is misaligned by 2. Tried all 256 goto ret1 / return 1 combinations of the 8 gotos: none better.
+ * 'return 1' (not goto) in the 0x72 tail gives the ROM's long-jump form 'bhi; b ret0' + 'movs #1', but then jump2
+ * cross-jumps the 0x75/0x7D copies into the 0x72 one instead of the reverse (10 lines; 256 combos tried again).
  * a->x06: 'p->x5C & (a->x06 % 16)' gives the ROM's 'ldrb; movs #0xf; ands r0, r1; ldr; ands r1, r0'. What matches:
  * o->x00 compared directly (an HImode value, gcse keeps it apart from the table index's zero_extend load, spilled as
  * a u16 at sp+0x14); the box call in the caller (an inlined call folds -0x700 into the arg move) and push() as an

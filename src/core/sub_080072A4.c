@@ -1,4 +1,3 @@
-/* NONMATCHING: layout only; ROM tests 'bne L(0x11)' with the arg 7 fall-through and the 0x11 block shared after the pool, we emit beq with 7 after */
 #include "global.h"
 
 extern u8 gUnk_030009D4;
@@ -69,22 +68,19 @@ void sub_080072A4(void)
             c = gUnk_03000B80;
             if ((u8)(c - 2) < 2 || gUnk_03000BB4 != 0) {
                 gUnk_03001BDC = 1;
-                goto L11;
-            } else {
-                if ((gUnk_03000B90.x20 & 3) == 0 && (s8)c != 4 && (s8)c != 5) {
-                    u32 a;
-                    if (gUnk_03000B90.x10 > 0)
-                        gUnk_03001BDC = 1;
-                    if (gUnk_03001BDC != 0) {
-                    L11:
-                        a = 0x11;
-                    } else {
-                        a = 7;
-                    }
-                    sub_0807204C(a, 0x80, 0);
-                } else if (gUnk_03000B90.x20 & 1) {
-                    sub_0807204C(0x20, 0x80, 1);
-                }
+                if (gUnk_03001BDC == 0)
+                    sub_0807204C(7, 0x80, 0);
+                else
+                    sub_0807204C(0x11, 0x80, 0);
+            } else if ((gUnk_03000B90.x20 & 3) == 0 && (s8)c != 4 && (s8)c != 5) {
+                if (gUnk_03000B90.x10 > 0)
+                    gUnk_03001BDC = 1;
+                if (gUnk_03001BDC == 0)
+                    sub_0807204C(7, 0x80, 0);
+                else
+                    sub_0807204C(0x11, 0x80, 0);
+            } else if (gUnk_03000B90.x20 & 1) {
+                sub_0807204C(0x20, 0x80, 1);
             }
             if ((gUnk_03000B90.x20 & 2) != 0 || (s8)gUnk_03000B80 == 4)
                 sub_0807204C(0x10, 0x80, 0);

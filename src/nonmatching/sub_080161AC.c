@@ -1,5 +1,5 @@
 /* NONMATCHING: registers only; ROM puts movs r0,#0xf before movs r4,#0xf (we swap them) around the BLDCNT/BLDALPHA stores */
-/* NONMATCHING: registers only; ROM keeps two 0xF constants (r0, r4) and 0x3D42 in r6 around the BLDCNT/BLDALPHA stores */
+/* NONMATCHING: registers only; ROM keeps two 0xF constants (r0, r4) and 0x3D42 in r6 around the BLDCNT/BLDALPHA stores Tried ~1900 type/scope/order variants of the two 0xF locals and literal/inline-param forms: the store always takes the first-set 0xF pseudo. */
 #include "global.h"
 #include "gba.h"
 

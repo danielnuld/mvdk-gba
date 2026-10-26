@@ -1,4 +1,4 @@
-/* NONMATCHING: registers only (ROM keeps the y byte in r8 and x+0x28 in sb; ours has them swapped) */
+/* NONMATCHING: registers only (ROM keeps the y byte in r8 and x+0x28 in sb; ours has them swapped). Tried: xx/yy local types and declaration orders, x/y/pal parameter types, x + 0x28 - i * 8 inline: none closer. */
 #include "player.h"
 
 extern struct OamData gUnk_03000EA0[];

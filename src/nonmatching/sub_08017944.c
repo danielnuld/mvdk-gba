@@ -1,4 +1,4 @@
-/* NONMATCHING: registers only (ROM loads the table sym, adds #0x10, then indexes; ours folds sym+0x10) */
+/* NONMATCHING: registers only (ROM loads the table sym, adds #0x10, then indexes; ours folds sym+0x10) Tried Frame[]/Item[] arrays, (u8 *)sym + 0x10 casts, a local table pointer, (T *)(i * 24 + base): all fold sym+0x10 into one pool word. */
 #include "player.h"
 
 struct OamCtx {

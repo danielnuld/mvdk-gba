@@ -1,4 +1,3 @@
-/* NONMATCHING: the two animation-timer blocks: ROM reloads the s8 index with movs/ldrsb [r1,r0] and compares with blt #0x12; we forward the stored value (lsls/asrs, cmp #0x11, ble). Everything else matches */
 #include "global.h"
 
 struct Frame {
@@ -32,6 +31,17 @@ void sub_08012230(void);
 void sub_08038130(u32);
 s32 sub_08038228(u32);
 void sub_08071990(u32, u32, u32, u32, u32, u32, u32);
+
+static inline void anim(s8 *idx, s8 *cnt, struct Frame *t, s32 n)
+{
+    (*cnt)--;
+    if (*cnt <= 0) {
+        (*idx)++;
+        if (*idx >= n)
+            *idx = 0;
+        *cnt = t[*idx].dur;
+    }
+}
 
 void sub_080123B8(void)
 {
@@ -84,30 +94,6 @@ void sub_080123B8(void)
     }
     if (gUnk_03000064 <= 0x14)
         gUnk_03000064++;
-    {
-        s8 *idx = (s8 *)&gUnk_0300005E;
-        s8 *cnt = (s8 *)&gUnk_0300005F;
-        struct Frame *t = gUnk_085FEFE4;
-
-        (*cnt)--;
-        if (*cnt <= 0) {
-            gUnk_0300005E++;
-            if (*idx >= 0x12)
-                *idx = 0;
-            *cnt = t[*idx].dur;
-        }
-    }
-    {
-        s8 *idx = (s8 *)&gUnk_03000060;
-        s8 *cnt = (s8 *)&gUnk_03000061;
-        struct Frame *t = gUnk_08617030;
-
-        (*cnt)--;
-        if (*cnt <= 0) {
-            gUnk_03000060++;
-            if (*idx >= 2)
-                *idx = 0;
-            *cnt = t[*idx].dur;
-        }
-    }
+    anim((s8 *)&gUnk_0300005E, (s8 *)&gUnk_0300005F, gUnk_085FEFE4, 0x12);
+    anim((s8 *)&gUnk_03000060, (s8 *)&gUnk_03000061, gUnk_08617030, 2);
 }

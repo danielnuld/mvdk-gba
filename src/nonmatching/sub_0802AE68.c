@@ -1,4 +1,4 @@
-/* NONMATCHING: registers only (u8 param kept in r0 in the ROM, copy in r2 for the second arm; &gUnk_03000150 in r4 vs r5) */
+/* NONMATCHING: registers only (u8 param kept in r0 in the ROM, copy in r2 for the second arm; &gUnk_03000150 in r4 vs r5) Tried +=, n + old, no locals, s8 param, switch: none closer (26+). Note the ROM loads gUnk_03000155/153 twice (ldrb r2 for the store, ldrb r0 for the compare). */
 #include "global.h"
 
 extern u8 gUnk_03000150;

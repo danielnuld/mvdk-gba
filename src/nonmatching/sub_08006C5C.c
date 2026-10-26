@@ -1,4 +1,6 @@
-/* NONMATCHING: ROM's second inner loop counts i up (adds/cmp/blt) while ours becomes a count-down; x2/val registers swapped; address sum order (G+C)+idx */
+/* NONMATCHING: ROM's second inner loop counts i up (adds/cmp/blt) while ours becomes a count-down. A struct base
+ * (struct BG { u8 pad[0x400C]; u16 map[32][64]; } *, map[y][i]) fixes the (G+C)+idx order and the x2/val registers;
+ * with that, "i != x2" in the second inner loop stops the reversal and leaves only beq/bne for bge/blt (4 lines). */
 #include "global.h"
 
 extern u32 gUnk_0807820C;

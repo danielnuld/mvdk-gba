@@ -1,5 +1,4 @@
-/* NONMATCHING: registers only - '(REG_WAITCNT & ~3)' puts the mask in r0 and the value in r1 (ROM: value r0, mask r1) */
-#include "flash.h"
+#include "../../include/flash.h"
 
 extern u8 (*gUnk_03001F30)(u32);
 extern u8 gUnk_03001F2C;
