@@ -129,3 +129,26 @@ tools/permute.py zeroes the permuter's statement-removal, block-insertion and co
 
 check.py can report a difference that fulldiff.py does not show: fulldiff normalises branch targets, so then only a
 target differs (it prints the differing addresses), often a `return` where the ROM falls through.
+
+## Phase 5 (engine, menus, libraries)
+
+| ROM shape | C that gives it |
+|---|---|
+| stack slots of address-taken locals in an unexpected order | u8[n] arrays are placed when declared; address-taken scalars and word arrays (s32[2]) after everything else, the later-declared one lower; `volatile` scalars when declared; a `u16 x[1]` array instead of a scalar moves it (and keeps `&x` in a callee-saved register across calls) |
+| agbcc rounds struct locals to 4 bytes | two u16 fill locals next to struct locals only get separate slots when each is declared inside its own case block |
+| DMA3 register base reloaded in every block | a block-scoped `volatile u32 *dma = (volatile u32 *)0x040000D4;` inside the macro; a function-scope pointer is hoisted, a constant cast gives `adds r1,#4` chains |
+| a pooled base plus `adds #K` before an `ldrb` | the base is a symbol (`gUnk_X[...]`) and K a field beyond the 0-31 range; an integer constant folds into one pool word |
+| pool constants 8 bytes apart kept separate | each is a real `extern` symbol; bare numbers or locals get CSE'd into `subs r2,#8` |
+| `0x06010000 + off` reloaded from the pool at each use | `extern u8 gUnk_06010000[]` + offset; a literal is CSE'd into one long-lived register |
+| `x = a + b` with the ROM's operands the other way round | write the sum into a new variable (`bottom = y + h`), or `x = a; x += b;` to give x more refs |
+| an s8 global sign-extended (`lsls/asrs`) before `cmp #1` | hard: combine folds it when the upper bits are known; an `s32`-parameter inline compare sometimes keeps it |
+| a constant kept in a register for a compare (`movs r3,#0x68; cmp`) | agbcc folds a literal; a compare against an inline's s32 parameter keeps the register form |
+| a value set in branches and passed as a call argument | a function-scope `s32`, not a block-scoped u8 |
+| a callee's argument zero-extended where the ROM passes the bare value | declare the callee's parameter `s32`/`u32` instead of u8/u16 in the prototype |
+| `% 6` calling `__umodsi3` instead of `__modsi3` | the callee returning the value is declared `s32` |
+| equal-priority hoisted symbol addresses in the wrong registers | gcse numbers temps by the hash of the pool label (`.LCn`): a `static inline` helper defined above, or a different insn count, reorders them |
+| `case 0: default:` | gives the `beq; cmp; ble default` tree |
+| `!(x & 0x80)` | gives `bics` |
+| `* 0x40` vs `<< 6` | changes the add operand order |
+| the AGB SDK flash library | built at -O1 (src/flash/); at -O2 the `bics`/two-load idioms never come out |
+| hand-written assembly (ARM startup, interrupts, mixer, SWI wrappers, `bx` stubs) | group `asm` in groups.txt: the disassembly is their source |

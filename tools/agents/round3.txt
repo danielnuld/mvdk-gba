@@ -1,0 +1,6 @@
+sub_080171C8:game sub_0802C31C:game sub_08015F78:game sub_080331FC:core sub_08017600:game sub_08037848:game sub_0802DF50:game sub_08002C3C:core sub_08019D0C:game sub_08003B78:core sub_080035C0:core
+sub_080386DC:game sub_08003040:core sub_08034FB0:core sub_08033AD8:core sub_080041B8:core sub_08034928:core sub_08038414:game sub_0802E888:game sub_08010068:game sub_08067254:obj_20 sub_08038DF4:game
+sub_08032814:game sub_080163F4:game sub_08011098:game sub_08053CD0:scene sub_08010BE0:game sub_08007B58:core sub_0804138C:actions sub_0800C5A4:core sub_0803095C:game sub_0806E594:obj_19 sub_0801A7D8:game
+sub_08031408:game sub_0802EF70:game sub_08008DA0:core sub_08028C08:game sub_0800ED18:game sub_0800A4B4:core sub_0800FE2C:game sub_080311FC:game sub_08072368:lib2 sub_080196CC:game sub_0800991C:core
+sub_0805B674:obj_0c sub_08033824:core sub_0800FB28:game sub_0803393C:core sub_08028E44:game sub_08008EBC:core sub_08003EBC:core sub_08005C1C:core sub_08030408:game sub_080091A8:core sub_08004634:core
+sub_0800FCE4:game sub_080107E8:game sub_0800CAD4:core sub_08002160:core sub_08014118:game sub_08059710:obj_0c sub_080219A4:game sub_08005958:core sub_08010534:game sub_0806D7EC:obj_19 sub_0800CF44:core
