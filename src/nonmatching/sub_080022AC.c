@@ -1,4 +1,4 @@
-/* NONMATCHING: registers/spills only (ROM spills the height limit and keeps the box in r8/ip, frame 0x28 vs 0x24) */
+/* NONMATCHING: registers/spills. ROM: pt in r8, size in ip, br in sb, wl in sl, hl spilled to sp+0x24 (frame 0x28); each of the br/bt/bb clamps compares and stores a copy (adds r1, rX, #0) while the original stays live for the centre maths (bt r3, bb r4, cx/cy in r6/r7). Inline min/max helpers do not give the copy */
 #include "global.h"
 
 s32 sub_080022AC(s32 *box, s32 *pt, u16 *size, s32 *out)
@@ -8,7 +8,6 @@ s32 sub_080022AC(s32 *box, s32 *pt, u16 *size, s32 *out)
     s32 x, y, r, b;
     s32 bl, bt, br, bb;
     s32 wl, hl;
-    s32 d;
     s32 dx, dy, cx, cy;
 
     x = pt[0];
@@ -33,7 +32,6 @@ s32 sub_080022AC(s32 *box, s32 *pt, u16 *size, s32 *out)
     bb = box[3];
     if (bb > u[3])
         u[3] = bb;
-    d = 0x7FFFFFFF;
     if (u[2] - u[0] < wl && u[3] - u[1] < hl) {
         cx = pt[0] + size[0] * 4;
         cy = pt[1] + size[1] * 4;
@@ -41,7 +39,7 @@ s32 sub_080022AC(s32 *box, s32 *pt, u16 *size, s32 *out)
         out[0] = dx;
         dy = cy - (bt + (bb - bt) / 2);
         out[1] = dy;
-        d = dx * dx + dy * dy;
+        return dx * dx + dy * dy;
     }
-    return d;
+    return 0x7FFFFFFF;
 }

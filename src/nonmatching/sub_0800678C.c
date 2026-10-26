@@ -1,23 +1,29 @@
-/* NONMATCHING: registers only (y lands in r4, t in r5; ROM has them swapped; CSE also folds the second id compare) */
+/* NONMATCHING: only i (x1 + y, x2 + y) lands in r0 instead of r1 (so the ldrh lands in r1); robust to s32/u32 types, index form (t[i], m->l0[i], integer base), an i local or not, a tile-value local. Flat early-return form fixes the return layout. */
 #include "global.h"
 
-extern u32 gUnk_0807820C;
+struct Map {
+    s32 head;
+    u8 pad[0x4008];
+    u16 l0[0x1000];
+};
+
+extern struct Map *gUnk_0807820C;
 
 u32 sub_0800678C(s32 *p, u32 id)
 {
     s32 x1 = p[0] >> 11;
     s32 y = (p[1] >> 11) << 6;
     s32 x2 = p[2] >> 11;
-    u16 *t = (u16 *)(gUnk_0807820C + 0x400C);
+    u16 *t = gUnk_0807820C->l0;
     u32 i;
 
-    if (x1 != x2) {
-        i = x1 + y;
-        if (i <= 0xFFF && (t[i] & 0x7f) == id) {
-            i = x2 + y;
-            if (i <= 0xFFF && (t[i] & 0x7f) == id)
-                return 1;
-        }
-    }
-    return 0;
+    if (x1 == x2)
+        return 0;
+    i = x1 + y;
+    if ((u32)i > 0xFFF || (t[i] & 0x7f) != id)
+        return 0;
+    i = x2 + y;
+    if ((u32)i > 0xFFF || (t[i] & 0x7f) != id)
+        return 0;
+    return 1;
 }

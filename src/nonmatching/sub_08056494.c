@@ -1,4 +1,4 @@
-/* NONMATCHING: registers/spill only: ROM keeps &gUnk_03001C34 in r8 and spills r to sp; ours puts r in a callee-saved reg */
+/* NONMATCHING: registers only: r and t swap (ROM: r in r3 caller-saved around sub_08034238, t in r7), *pp's address in r2 instead of r0. 'r = l = o->x00' (not l = r) and declaration order searches got it from 74 to 34 diff lines. */
 #include "player.h"
 
 struct Unk08056494 {
@@ -49,8 +49,8 @@ void sub_08056494(struct Unk08056494 *o)
     }
     goto done;
 simple:
-    l = r = o->x00;
-    t = b = o->x02;
+    r = l = o->x00;
+    b = t = o->x02;
 done:
     if (o->x04 & 4) {
         if (r - gUnk_030012A0 <= 0x1E0 && l - gUnk_030012A0 > 0

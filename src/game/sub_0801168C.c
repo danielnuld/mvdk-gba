@@ -1,4 +1,3 @@
-/* NONMATCHING: &gUnk_03000058 reloaded (not CSE-d) and register/prologue (push {lr}) differ; memcpy tail not cross-jumped */
 #include "global.h"
 #include "gba.h"
 
@@ -29,24 +28,26 @@ extern u8 gUnk_080A8668;
 
 void *memcpy(void *, const void *, u32);
 
-static inline u8 check(struct Ctx *c)
+static inline u8 check(u8 i)
 {
-    if (gUnk_03000058 != 3 && (c->x313 & 0x80) != 0 && c->x08 >= gUnk_080A8668)
+    struct Ctx *c = &gUnk_08078900[i];
+    if (i != 3 && (c->x313 & 0x80) != 0 && c->x08 >= gUnk_080A8668)
         return 1;
     return 0;
 }
-
 void sub_0801168C(u8 a)
 {
     u8 buf[32];
 
     if (a != 0) {
-        if (gUnk_0300005D != 0)
+        if (gUnk_0300005D != 0) {
             memcpy(buf, gUnk_0807638C, 32);
-        else
+            gUnk_03001730.x08 = -(s8)buf[gUnk_03000058];
+        } else {
             memcpy(buf, gUnk_080763AC, 32);
-        gUnk_03001730.x08 = -(s8)buf[gUnk_03000058];
-        if (check(gUnk_08078900 + gUnk_03000058))
+            gUnk_03001730.x08 = -(s8)buf[gUnk_03000058];
+        }
+        if (check(gUnk_03000058))
             gUnk_03001730.x0A = 0xFF00;
         *(volatile u16 *)0x04000000 = 0x1F40;
         REG_BLDCNT = 0x3B44;

@@ -1,4 +1,4 @@
-/* NONMATCHING: registers only (y/end swapped r3/r4, one extra high reg in the prologue; ROM loads *gUnk_0807820C before the i*2) */
+/* NONMATCHING: y/end swapped r3/r4 (global-alloc priority: y 3*12/40 beats end 2*7/16; ROM has end first); ROM adds (i*2+0x400C)+*g, we get (*g+0x400C)+i*2. gUnk as u32 + (i*2+0x400C) fixes the prologue (u16*/u8* types add sb). */
 #include "global.h"
 
 extern u32 gUnk_0807820C;
@@ -18,7 +18,7 @@ u32 sub_08006710(s32 *p)
         u32 i = y + x1;
         u32 end = y + x2;
         if (i <= end) {
-            u16 *q = (u16 *)(i * 2 + 0x400C + gUnk_0807820C);
+            u16 *q = (u16 *)(gUnk_0807820C + (i * 2 + 0x400C));
             do {
                 if (*q == 4)
                     return 1;

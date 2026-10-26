@@ -1,4 +1,3 @@
-/* NONMATCHING: the loop prelude keeps &gUnk_0807820C in ip (ldr r7; mov ip,r7; mov r1,ip) and mixes r4/r3 for the loop locals; stack frame and prologue match */
 #include "global.h"
 
 struct Unk03000B90 {
@@ -57,24 +56,20 @@ void sub_080088F0(void)
     dma[2];
     sub_0802BA38(gUnk_03000E80, 6, (u32)gUnk_0807820C + 0x800C, 6);
     if (gUnk_030009EC != 0 || gUnk_030009C0 == 10 || gUnk_030009C0 == 11 || (gUnk_03001A1C & 0x1000)) {
-        i = 0;
-        if (i < *(u32 *)(gUnk_0807820C + 0xC00C)) {
+        for (i = 0; i < *(u32 *)(gUnk_0807820C + 0xC00C); i += 0x400) {
             volatile u32 *d2 = (volatile u32 *)0x040000D4;
-            do {
-                d2[0] = (u32)(gUnk_0807820C + 0x800C + i * 2);
-                d2[1] = gUnk_03000E80 + i * 2;
-                d2[2] = 0x80000400;
-                d2[2];
-                if ((gUnk_030009D0 & 0x18) == 0) {
-                    if (gUnk_03000B58 != 2 || !(gUnk_03000B90.x20 & 2)) {
-                        d2[0] = (u32)(gUnk_0807820C + 0xA00C + i * 2);
-                        d2[1] = gUnk_03000E90 + i * 2;
-                        d2[2] = 0x80000400;
-                        d2[2];
-                    }
+            d2[0] = (u32)(gUnk_0807820C + 0x800C + i * 2);
+            d2[1] = gUnk_03000E80 + i * 2;
+            d2[2] = 0x80000400;
+            d2[2];
+            if ((gUnk_030009D0 & 0x18) == 0) {
+                if (gUnk_03000B58 != 2 || !(gUnk_03000B90.x20 & 2)) {
+                    d2[0] = (u32)(gUnk_0807820C + 0xA00C + i * 2);
+                    d2[1] = gUnk_03000E90 + i * 2;
+                    d2[2] = 0x80000400;
+                    d2[2];
                 }
-                i += 0x400;
-            } while (i < *(u32 *)(gUnk_0807820C + 0xC00C));
+            }
         }
         gUnk_030009EC = 0;
     }

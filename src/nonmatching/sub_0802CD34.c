@@ -1,4 +1,4 @@
-/* NONMATCHING: registers/hoisting (ROM keeps only &B90 and &D78 in high regs, ours also hoists &D80; ent pointer add order) */
+/* NONMATCHING: only the high regs of two loop-hoisted addresses are swapped (ROM &B90 in sb, &D78 in r8; ours r8/sb): both have 3 refs, &B90 lives 70 insns and &D78 74 in the -dg dump so &B90 is allocated first. The else arms as one block ending in return 0 and the (i * sizeof + base) entity pointer fixed the layout and the add order */
 #include "player.h"
 
 struct Ent {
@@ -50,7 +50,7 @@ u8 sub_0802CD34(struct Player *p)
     for (i = 0; i < gUnk_03000D88[gUnk_03000B90.x10]; i++) {
         s32 ex = gUnk_03000D78[i].x00 >> 8;
         if ((px - ex >= 0 ? px - ex : ex - px) == 0) {
-            struct Ent *e = &gUnk_03000D78[i];
+            struct Ent *e = (struct Ent *)(i * sizeof(struct Ent) + (u32)gUnk_03000D78);
             u8 *cnt = &gUnk_03000D90[i];
 
             if (e->x10[*cnt] != 0) {
@@ -69,15 +69,16 @@ u8 sub_0802CD34(struct Player *p)
                 if (*cnt > 7)
                     *cnt = 0;
                 return 1;
-            } else if (gUnk_03000D58[i] == 0) {
-                gUnk_03000D58[i] = 1;
-                return 0;
             } else {
-                gUnk_03000D58[i]--;
                 if (gUnk_03000D58[i] == 0) {
-                    (*cnt)++;
-                    if (*cnt > 7)
-                        *cnt = 0;
+                    gUnk_03000D58[i] = 1;
+                } else {
+                    gUnk_03000D58[i]--;
+                    if (gUnk_03000D58[i] == 0) {
+                        (*cnt)++;
+                        if (*cnt > 7)
+                            *cnt = 0;
+                    }
                 }
                 return 0;
             }

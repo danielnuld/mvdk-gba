@@ -1,4 +1,4 @@
-/* NONMATCHING: register allocation (-1 and zero constants get r9/r7 instead of r7/spill) */
+/* NONMATCHING: ROM keeps -1 inside the loop (movs/rsbs each iteration, r7 reused for x20 after) and z=0 in r1 saved around the call (caller-save, sp slot); loop.c hoists -1 here. A goto-built loop (no loop opt) with a literal 0 gets within 10 lines: only the z spill differs. */
 #include "global.h"
 
 struct Q {

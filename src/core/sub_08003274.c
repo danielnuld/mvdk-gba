@@ -1,4 +1,3 @@
-/* NONMATCHING: registers only; ROM spills left/top to the stack and keeps right/bottom in r6/r7, the hoisted 0 and 0x80 in sb/r8, found in sl */
 #include "global.h"
 
 struct Tile {
@@ -11,8 +10,7 @@ extern u8 gUnk_03001A30[];
 extern s8 gUnk_03000BBC;
 extern u8 gUnk_030008E4;
 extern s32 gUnk_03000B4C;
-extern s16 gUnk_08078214[];
-extern s16 gUnk_08078216[];
+extern s16 gUnk_08078214[][2];
 
 struct Tile *sub_08002390(s32 *a, s32 *b, s32 *c);
 void sub_080020A4(s32 *p, struct Tile *t);
@@ -28,15 +26,18 @@ void sub_08003274(s32 left, s32 top, s32 right, s32 bottom)
     s32 xs[2];
     s32 p[2];
     s32 b;
+    s32 st[2];
+    s32 en[2];
     struct Tile *t;
     u32 found = 0;
-    s32 l = left >> 8;
-    s32 tp = top >> 8;
-    s32 r = right >> 8;
-    s32 bt = bottom >> 8;
 
-    for (xs[1] = tp; xs[1] < bt; xs[1] += 8) {
-        for (xs[0] = l; xs[0] < r; xs[0] += 8) {
+    st[0] = left >> 8;
+    st[1] = top >> 8;
+    en[0] = right >> 8;
+    en[1] = bottom >> 8;
+
+    for (xs[1] = st[1]; xs[1] < en[1]; xs[1] += 8) {
+        for (xs[0] = st[0]; xs[0] < en[0]; xs[0] += 8) {
             t = sub_08002390(xs, p, &b);
             if (t == 0 || t->type < 0x1C || t->type > 0x21) {
                 if (t->type == 7) {
@@ -60,8 +61,8 @@ void sub_08003274(s32 left, s32 top, s32 right, s32 bottom)
                 if (t->type - 0x1C > 2)
                     gUnk_030008E4 |= 1 << (t->type - 0x1F);
                 if ((u8)(t->type - 0x1C) <= 5) {
-                    gUnk_03000B4C += gUnk_08078214[(t->type - 0x1C) * 2];
-                    sub_08031A64(gUnk_08078216[(t->type - 0x1C) * 2], p[0], p[1]);
+                    gUnk_03000B4C += gUnk_08078214[t->type - 0x1C][0];
+                    sub_08031A64(gUnk_08078214[t->type - 0x1C][1], p[0], p[1]);
                 }
                 p[0] >>= 3;
                 p[1] >>= 3;

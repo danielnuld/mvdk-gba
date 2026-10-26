@@ -1,4 +1,4 @@
-/* NONMATCHING: i++ of the s16 loop counter keeps i extended in one register, the ROM keeps two (i<<16 and the sign-extended copy) */
+/* NONMATCHING: ROM keeps i<<16 in r4 across the body and steps it by 0x10000 (lsrs for the u16 i, asrs for the signed compare), hoists the 0 stack argument into r7 and &gUnk_03000DA0 into r6 while reloading gPlayer; ours (s16 i or u16 i with (s16) casts) recomputes i+1 and hoists gPlayer instead. Callee prototype variants do not help. */
 #include "player.h"
 
 struct Pos {

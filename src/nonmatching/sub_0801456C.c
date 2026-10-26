@@ -1,4 +1,4 @@
-/* NONMATCHING: registers only: hoisted constants (1, tbl 0x08078820, tile table) get different high registers than the ROM */
+/* NONMATCHING: registers only. Hoisted loop invariants get different priorities: ROM arm 2 gives r8=054, sb=0820, sl=1 (and hoists 0820 before 054), arm 1 sl=0820, sb=054 with 1 rematerialized; ours ranks 1 above 0820. Prototype types and a table pointer local do not fix it. */
 #include "global.h"
 
 struct Slot {

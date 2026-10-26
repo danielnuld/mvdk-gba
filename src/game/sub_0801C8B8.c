@@ -1,4 +1,3 @@
-/* NONMATCHING: registers only: the table pointer t (r0 in ROM, r1 and hoisted pool load in ours) and C7++ reusing r3 */
 #include "global.h"
 
 struct Pair {
@@ -24,23 +23,20 @@ void sub_0801C5E0(u8, s16, s16);
 
 void sub_0801C8B8(void)
 {
-    struct Pair *t;
     u16 a, b;
     s16 i;
 
     if (gUnk_03000B80 == 0) {
-        t = gUnk_080797C8;
-        a = t[gUnk_03000B90.x12].a;
-        b = t[gUnk_03000B90.x12].b;
+        a = gUnk_080797C8[gUnk_03000B90.x12].a;
+        b = gUnk_080797C8[gUnk_03000B90.x12].b;
     } else {
-        t = gUnk_080797E0;
-        a = t[gUnk_03000B90.x12].a;
-        b = t[gUnk_03000B90.x12].b;
+        a = gUnk_080797E0[gUnk_03000B90.x12].a;
+        b = gUnk_080797E0[gUnk_03000B90.x12].b;
     }
     if (gUnk_030000C7 == 0) {
         gUnk_030000C8--;
         if (gUnk_030000C8 == 0)
-            gUnk_030000C7 = 1;
+            gUnk_030000C7++;
     } else if (gUnk_030000C8 <= 0x27) {
         gUnk_030000C8++;
         if (gUnk_030000C8 == 0x28)

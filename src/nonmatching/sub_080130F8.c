@@ -1,4 +1,4 @@
-/* NONMATCHING: registers only: ROM spills the loop count to [sp,#8] with px in r8, v in sb, OAM base in r6; ours has v in r8, px in sb, count in r6 */
+/* NONMATCHING: ROM keeps the digit count in a separate counter spilled to [sp,#8] (str after the hoisted loads, ldr/subs/str at the loop end), px in r8 set after the hoisted loads too, v in sb, OAM base r6. A separate `s32 i = n` counter gives the spill but swaps px/v (r8/sb) and the OAM base reg; this `s16 i` is the closest by line count (24) but sign-extends the decrement */
 #include "player.h"
 
 extern u16 gUnk_03000040;
@@ -13,9 +13,12 @@ u32 __udivsi3(u32, u32);
 
 void sub_080130F8(u8 x, u8 y, u8 n, u16 v, u8 pal)
 {
-    s32 px = x + (n - 1) * 8;
+    s32 px;
+    s16 i;
 
-    for (; n != 0; n--) {
+
+    px = x + (n - 1) * 8;
+    for (i = n; i != 0; i--) {
         u16 d = v % 10;
 
         {

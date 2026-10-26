@@ -1,4 +1,3 @@
-/* NONMATCHING: body block is laid out before the return-0 block (ROM: bne to body after ret0); registers otherwise right */
 #include "global.h"
 
 struct Ent {
@@ -31,17 +30,15 @@ u32 *sub_0802BB80(u8 a, u8 b, u16 c)
         CpuSet(&z, m, 0x0100002A);
         gUnk_03000C40.x1C = 0;
     }
-    if (gUnk_03000C40.x1C <= 6 && (r = sub_0802BA00()) != 0) {
-        e = gUnk_03000C40.x20 + gUnk_03000C40.x1C;
-        gUnk_03000C40.x1C++;
-        e->x04 = 0;
-        e->x00 = 0;
-        e->x08 = r;
-        e->x06 = c;
-        r[0] = a;
-        r[1] = b;
-        r[2] = gUnk_03000C40.first;
-        return r;
-    }
-    return 0;
+    if (gUnk_03000C40.x1C > 6 || (r = sub_0802BA00()) == 0)
+        return 0;
+    e = gUnk_03000C40.x20 + gUnk_03000C40.x1C;
+    gUnk_03000C40.x1C++;
+    e->x04 = 0;
+    e->x00 = 0;
+    e->x08 = r;
+    e->x06 = c;
+    r[0] = a;
+    r[1] = b;
+    r[2] = gUnk_03000C40.first;
 }

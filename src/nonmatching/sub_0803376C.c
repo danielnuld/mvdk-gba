@@ -1,4 +1,4 @@
-/* NONMATCHING: registers only (d/a/b allocation and flag reg in the tail) */
+/* NONMATCHING: registers only. Statement order b, a, d (b = B0[1]; a = B8[1]; d = ...) gives the ROM registers (d r2, a r3, b r4) but loads &B0 first; d first (this form) gives the ROM load order but a/d swapped. Declaration order and s32/u32 types do not matter; embedded assignments, an inline step(i) helper do not help. */
 #include "global.h"
 
 extern s32 gUnk_030002B8[2];

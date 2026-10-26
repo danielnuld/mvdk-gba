@@ -1,4 +1,4 @@
-/* NONMATCHING: register allocation (id/g/cnt/i land in r5/r4/r6/r2 instead of r6/r5/r7/r4; i=0 shares the zero reg of the stores) */
+/* NONMATCHING: register allocation: i takes the zero reg r2 of the two stores (ROM: separate movs r4,#0, &gUnk in ip, cnt r7, id r6). Reusing i as the second loop's counter (for (i++; i < cnt; i++)) gives i r4 and the ROM's first half, but then the second loop uses r4 not a separate r3 and &gUnk gets r5 not ip */
 #include "global.h"
 
 struct Gd {

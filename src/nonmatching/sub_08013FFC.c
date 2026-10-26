@@ -1,4 +1,4 @@
-/* NONMATCHING: registers only: ROM keeps the b table pointer in sl and start in r7; ours hoists/places them differently (same twin as sub_08013EE0) */
+/* NONMATCHING: two arrays (s8 a[6]; s8 b[6];) give the ROM prologue and memcpy set-up; left: ROM keeps &b in sl (copied from the memcpy-arg reg after the call) and reloads gUnk_08078900 from the pool every iteration; ours rematerialises sp+0x10 in the loop and hoists the pool load. Variant tried: p = b after the memcpy. */
 #include "global.h"
 
 struct Ent {

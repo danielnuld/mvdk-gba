@@ -1,4 +1,3 @@
-/* NONMATCHING: stack slot order (ROM puts the DMA fill word below the four u16s; we allocate it first), registers follow */
 #include "global.h"
 
 #define DMA3_SET(src, dst, ctrl)                        \
@@ -22,10 +21,11 @@ void sub_0802D588(void)
     u16 b = gUnk_03001930;
     u16 c = gUnk_0300192C;
     u16 d = 0;
-    u32 v;
-    volatile u32 *dma = (volatile u32 *)0x040000D4;
+    volatile u32 v;
+    volatile u32 *dma;
 
     v = 0xA0;
+    dma = (volatile u32 *)0x040000D4;
     DMA3_SET(&v, gUnk_03000EA0, 0x85000100);
     sub_080573FC(&a, &b, &c, &d, gUnk_030001A0);
     DMA3_SET(gUnk_03000EA0, 0x07000000, 0x84000100);

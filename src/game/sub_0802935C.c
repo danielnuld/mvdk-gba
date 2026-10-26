@@ -1,4 +1,4 @@
-/* NONMATCHING: a dead (gUnk_03000B90.x20 & 3) read before REG_DISPCNT = 0x1E40 is kept in the ROM (and breaks CSE: DISPCNT base rebuilt with movs/lsls, x20 reloaded after); all else identical */
+/* the dead (x20 & 3) test: an if/else storing the same DISPCNT value in both arms; cross-jumping and jump deletion keep only the and */
 #include "player.h"
 
 struct Unk03000B90 {
@@ -94,7 +94,10 @@ void sub_0802935C(void)
     dma[1] = 0x07000000;
     dma[2] = 0x81000100;
     dma[2];
-    *(volatile u16 *)0x04000000 = 0x1E40;
+    if (gUnk_03000B90.x20 & 3)
+        *(volatile u16 *)0x04000000 = 0x1E40;
+    else
+        *(volatile u16 *)0x04000000 = 0x1E40;
     gUnk_03001A1C = 0;
     if (gUnk_03000B90.x20 & 2) {
         mode = 3;

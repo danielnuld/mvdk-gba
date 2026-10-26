@@ -1,4 +1,3 @@
-/* NONMATCHING: constant-zero registers (ROM keeps three separate zero pseudos, we share one across calls) and a P reload */
 #include "global.h"
 
 struct F {
@@ -67,34 +66,33 @@ void sub_08032788(u32 a, u32 b);
 
 void sub_0802DE08(void)
 {
-    u16 z0;
-    u16 z1;
+    u16 z0[1];
+    u16 z1[1];
+    u16 *zp;
     u16 save;
     s32 i;
     struct P **pp = &gUnk_030001C4;
     struct P **q;
     u32 v;
     struct X *x;
+    struct P *p;
 
     save = (*pp)->xC8;
     x = &gUnk_087DED6C;
-    z0 = gUnk_030012A0 = gUnk_03001710 = 0;
-    CpuSet(&z0, (*pp), 0x0100047E);
+    z0[0] = gUnk_030012A0 = gUnk_03001710 = 0;
+    CpuSet(z0, (*pp), 0x0100047E);
     (*pp)->x8F8 = sub_08006968(x);
-    v = x->x48;
-    (*pp)->x8F4 = v;
-    DMA3_SET(v, (*pp)->xF4, 0x80000400);
-    (*pp)->xC8 = save;
-    (*pp)->xC0 = -1;
-    (*pp)->xC4 = 1;
-    (*pp)->xBC = 1;
-    (*pp)->xB8 = 3;
+    p = *pp;
+    p->x8F4 = x->x48;
+    DMA3_SET(p->x8F4, p->xF4, 0x80000400);
+    p->xC8 = save;
+    p->xC0 = -1;
+    p->xBC = p->xC4 = 1;
+    p->xB8 = 3;
     if ((gUnk_0807CA98->x32 & 1) == 0)
-        (*pp)->xB8 = 2;
-    gUnk_0300192C = 0;
-    gUnk_03001930 = 0;
-    q = pp;
-    for (i = 0; i <= 8; i++) {
+        p->xB8 = 2;
+    gUnk_03001930 = gUnk_0300192C = 0;
+    for (i = 0, zp = z1, q = pp; i <= 8; i++) {
         struct E *e = &(*q)->e[i];
         if (i == 2)
             e->x0D = 1;
@@ -106,6 +104,6 @@ void sub_0802DE08(void)
     }
     sub_08032788(8, 3);
     *(volatile u16 *)0x04000000 |= 0xE00;
-    z1 = 0;
-    CpuSet(&z1, gUnk_03001730, 0x01000008);
+    *zp = 0;
+    CpuSet(zp, gUnk_03001730, 0x01000008);
 }

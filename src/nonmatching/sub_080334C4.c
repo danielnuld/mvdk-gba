@@ -1,4 +1,4 @@
-/* NONMATCHING: register allocation only (agbcc keeps &gUnk_030002B0 in a callee-saved reg across the divsi3; the ROM reloads it) */
+/* NONMATCHING: registers: &gUnk_030002B0 is kept in a callee-saved reg across the first __divsi3 (ROM reloads it in the second half). Taking &gUnk_030002C8[1] through a block pointer stopped C8 being shared across halves (68 -> 60 diff lines); the same trick for B0 did not help. */
 #include "global.h"
 
 extern s32 gUnk_030002B0[];
@@ -30,6 +30,9 @@ void sub_080334C4(s32 d)
             gUnk_030002B8[1] = 0;
         if ((gUnk_030002B8[1] >> 8) + 0xA0 >= gUnk_0300170C)
             gUnk_030002B8[1] = (gUnk_0300170C - 0xA0) << 8;
-        gUnk_030002C8[1] = (gUnk_030002B8[1] - gUnk_030002B0[1]) / d;
+        {
+        s32 *p = &gUnk_030002C8[1];
+        *p = (gUnk_030002B8[1] - gUnk_030002B0[1]) / d;
+        }
     }
 }

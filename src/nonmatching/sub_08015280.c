@@ -1,4 +1,4 @@
-/* NONMATCHING: zero-constant register sharing at entry/z2 (r6 vs r8/r5) and B80 load is ldrsb instead of ldrb+lsl+asr; rest identical */
+/* NONMATCHING: 60 lines. gUnk_03000BD8 s8 gives the ROM -2 mask; volatile z1 puts its zero in r6 shared with the QI stores. Left: ROM uses a second zero (r8) for the u16 global stores after the sub_08071FE4 join while the strb stores keep r6 (mode-specific CSE/GCSE?); ours shares r6 for all; also the gUnk_03000B80 load is ldrsb (ROM ldrb+lsl+asr) and z2/BD0 zero sharing at the end. Chained assignments do not help. */
 #include "global.h"
 
 struct Arg {
@@ -35,7 +35,7 @@ extern u8 gUnk_085C7A78[];
 extern u8 gUnk_085E3590[];
 extern s8 gUnk_03000BD4;
 extern u8 gUnk_03000B58;
-extern u8 gUnk_03000BD8;
+extern s8 gUnk_03000BD8;
 extern u8 gUnk_03000B74;
 extern u8 gUnk_03000B80;
 extern u8 gUnk_03000080;
@@ -75,7 +75,7 @@ void sub_08029C9C(u8 *a);
 void sub_08015280(void)
 {
     struct Arg s;
-    u16 z1;
+    volatile u16 z1;
     u16 z2;
     u16 z3;
     u8 *p;
@@ -94,7 +94,7 @@ void sub_08015280(void)
     q = (u16 *)sub_08034854(0x38);
     *d = q;
     z1 = 0;
-    CpuSet(&z1, q, 0x0100001C);
+    CpuSet((void *)&z1, q, 0x0100001C);
     if (sub_08071FE4() != 0xB) {
         sub_0807204C(0xB, 0x80, 1);
     }

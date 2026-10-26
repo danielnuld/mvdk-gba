@@ -1,4 +1,4 @@
-/* NONMATCHING: loop bound folds to subs r4,#9 (from the 0x1000 reg) and stored lands in r2 instead of r4; code otherwise identical */
+/* NONMATCHING: the loop bound 0xFF7 is a loop-hoisted REG_EQUIV pseudo; greg gives it r4 (dead 0x1000 arg reg) and reload turns it into subs r4,#9, while ROM gives stored r4 and loads 0xFF7 from the pool into r2. Declaration order, stored type, loop forms do not change it. */
 #include "global.h"
 
 extern u32 gUnk_03000124;
