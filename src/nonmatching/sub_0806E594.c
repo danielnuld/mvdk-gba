@@ -1,0 +1,148 @@
+/* NONMATCHING: structure follows the ROM (DMA pairs, 0x10/4/8/2/1 branches, item loop) but register allocation differs (ROM spills tileNum and the HUD struct address to the stack and keeps the DMA constants in r8/r6/r5; frame 0x1c vs 0x14); W (gUnk_03001DF4) needs volatile to be reloaded like the ROM */
+#include "player.h"
+
+struct HudState {
+    u8 pad_00[0x6C];
+    u32 x6C;
+    u32 x70;
+    u32 x74;
+    u32 x78;
+    u32 x7C;
+    u32 x80;
+    u16 x84;
+    u16 x86;
+    u16 x88;
+    u16 x8A;
+    u16 x8C;
+    u16 x8E;
+    u32 x90;
+    u16 x94;
+    u16 x96;
+    u16 x98;
+};
+
+struct Row {
+    u8 count;
+    u8 pad_01[3];
+    u32 *types;
+    u8 pad_08[0xC];
+};
+
+struct Group {
+    struct Row *rows;
+    u32 pad_04;
+};
+
+extern struct HudState gUnk_03001D70;
+extern struct OamData gUnk_03000EA0[];
+extern volatile u16 gUnk_03001DF4;
+extern u16 gUnk_03001DF6;
+extern u8 gUnk_03001DF8;
+extern u8 gUnk_03001E08;
+extern u16 gUnk_03001E0A;
+extern u16 gUnk_03001E0C;
+extern s16 gUnk_03001724;
+extern u8 gUnk_030012F4;
+extern s8 gUnk_03000B58;
+extern s8 gUnk_03000B74;
+extern struct Group gUnk_08B2D578[];
+extern u8 gUnk_0812D030[];
+extern u8 gUnk_0812D028[];
+extern u8 gUnk_0812CCA0[];
+extern u8 gUnk_0812CC98[];
+extern u8 gUnk_0812CD58[];
+extern u8 gUnk_0812CD50[];
+extern u8 gUnk_0812CE04[];
+extern u8 gUnk_0812CDFC[];
+extern u8 gUnk_0812CD0C[];
+extern u8 gUnk_0812CD04[];
+
+void sub_0806E024(u32 type, u16 x, u16 y, u16 *oamIndex, u16 *tileNum, u16 *vramOffset);
+
+#define DMA3_SET(src, dst, ctrl)                            {                                                           volatile u32 *dma = (volatile u32 *)0x040000D4;         dma[0] = (u32)(src);                                    dma[1] = (u32)(dst);                                    dma[2] = (ctrl);                                        dma[2];                                             }
+
+#define DMA_PAIR(vsrc, vctrl, osrc)                                          DMA3_SET(vsrc, 0x06010000 + *vramOffset, vctrl);                          DMA3_SET(osrc, &gUnk_03000EA0[*oamIndex], 0x84000002);
+
+#define SPR(xe, ye)                                              gUnk_03000EA0[*oamIndex].tileNum += *tileNum;                gUnk_03000EA0[*oamIndex].x = (xe);                           gUnk_03000EA0[*oamIndex].y = (ye);
+
+#define NEXT(v, t)               (*oamIndex)++;               *vramOffset += (v);          *tileNum += (t);
+
+void sub_0806E594(u16 *oamIndex, u16 *tileNum, u16 *vramOffset)
+{
+
+    if (gUnk_03001DF4 != 0 && gUnk_03001D70.x90 != 0) {
+        if (gUnk_03001D70.x94 & 0x10) {
+            u16 i;
+            DMA_PAIR(gUnk_0812D030, 0x84000040, gUnk_0812D028)
+            SPR(gUnk_03001DF6 - (gUnk_03001DF4 >> 1) - 0x10, gUnk_03001E08 + gUnk_03001DF8)
+            NEXT(0x100, 8)
+            DMA_PAIR(gUnk_0812D030, 0x84000040, gUnk_0812D028)
+            SPR((gUnk_03001DF4 >> 1) + gUnk_03001DF6, gUnk_03001E08 + gUnk_03001DF8)
+            gUnk_03000EA0[*oamIndex].hFlip = 1;
+            NEXT(0x100, 8)
+            for (i = 0; i < gUnk_03001DF4; i += 0x10) {
+                DMA_PAIR(gUnk_0812CCA0, 0x84000010, gUnk_0812CC98)
+                SPR(gUnk_03001DF6 - (gUnk_03001DF4 >> 1) + i, gUnk_03001E08 + gUnk_03001DF8)
+                NEXT(0x40, 2)
+                DMA_PAIR(gUnk_0812CCA0, 0x84000010, gUnk_0812CC98)
+                SPR(gUnk_03001DF6 - (gUnk_03001DF4 >> 1) + i, gUnk_03001E08 + 0x18 + gUnk_03001DF8)
+                gUnk_03000EA0[*oamIndex].vFlip = 1;
+                NEXT(0x40, 2)
+            }
+            {
+                u16 x = gUnk_03001D70.x86 - (gUnk_03001D70.x84 >> 1);
+                u16 y = gUnk_03001D70.x98 + 8 + gUnk_03001D70.x88;
+                u16 j;
+                for (j = 0; j < gUnk_08B2D578[gUnk_03000B58 * 7 + ((gUnk_03000B74 + 1) >> 1)].rows[gUnk_03001D70.x8E].count; j++) {
+                    sub_0806E024(gUnk_08B2D578[gUnk_03000B58 * 7 + ((gUnk_03000B74 + 1) >> 1)].rows[gUnk_03001D70.x8E].types[j], x, y, oamIndex, tileNum, vramOffset);
+                    x += 0x10;
+                }
+            }
+        } else if (gUnk_03001D70.x94 & 4) {
+            DMA_PAIR(gUnk_0812CD58, 0x84000020, gUnk_0812CD50)
+            SPR(gUnk_03001D70.x86 - 8, gUnk_03001D70.x98 + 0x10 + gUnk_03001D70.x88)
+            NEXT(0x80, 4)
+        } else if (gUnk_03001D70.x94 & 8) {
+            DMA_PAIR(gUnk_0812CE04, 0x84000080, gUnk_0812CDFC)
+            SPR(gUnk_03001D70.x86 - 0x10, gUnk_03001D70.x98 + gUnk_03001D70.x88)
+            NEXT(0x200, 0x10)
+        }
+        if (gUnk_03001D70.x94 & 2) {
+            DMA_PAIR(gUnk_0812CD0C, 0x84000008, gUnk_0812CD04)
+            SPR(gUnk_03001D70.x8C - 4, gUnk_03001D70.x96 + 0x22 + gUnk_03001D70.x88)
+            NEXT(0x20, 1)
+        }
+        if (gUnk_03001D70.x94 & 1) {
+            DMA_PAIR(gUnk_0812CD0C, 0x84000008, gUnk_0812CD04)
+            SPR(gUnk_03001D70.x8A - 4, gUnk_03001D70.x88 + 0x2C)
+            NEXT(0x20, 1)
+        }
+    }
+    if (gUnk_03001E0C != 0xFFFF) {
+        volatile u32 *dma = (volatile u32 *)0x040000D4;
+        dma[0] = gUnk_03001D70.x70;
+        dma[1] = (u32)&gUnk_03000EA0[*oamIndex];
+        dma[2] = 0x84000002;
+        dma[2];
+        gUnk_03000EA0[*oamIndex].tileNum = gUnk_03001D70.x6C;
+        gUnk_03000EA0[*oamIndex].x = gUnk_03001E0A - gUnk_03001724;
+        gUnk_03000EA0[*oamIndex].y = gUnk_03001E0C - gUnk_030012F4;
+        (*oamIndex)++;
+        dma[0] = gUnk_03001D70.x78;
+        dma[1] = (u32)&gUnk_03000EA0[*oamIndex];
+        dma[2] = 0x84000002;
+        dma[2];
+        gUnk_03000EA0[*oamIndex].tileNum = gUnk_03001D70.x74;
+        gUnk_03000EA0[*oamIndex].x = gUnk_03001E0A - (gUnk_03001724 - 0x38);
+        gUnk_03000EA0[*oamIndex].y = gUnk_03001E0C - gUnk_030012F4;
+        (*oamIndex)++;
+        dma[0] = gUnk_03001D70.x80;
+        dma[1] = (u32)&gUnk_03000EA0[*oamIndex];
+        dma[2] = 0x84000002;
+        dma[2];
+        gUnk_03000EA0[*oamIndex].tileNum = gUnk_03001D70.x7C;
+        gUnk_03000EA0[*oamIndex].x = gUnk_03001E0A - (gUnk_03001724 - 0x28);
+        gUnk_03000EA0[*oamIndex].y = gUnk_03001E0C - (gUnk_030012F4 - 0x10);
+        (*oamIndex)++;
+    }
+}
