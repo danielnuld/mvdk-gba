@@ -1,4 +1,3 @@
-/* NONMATCHING: body matches; only r4/r6 swapped between the pool base and the &cnt pointer (ROM: base r4, cnt ptr r6) */
 #include "global.h"
 
 struct Msg {
@@ -91,5 +90,4 @@ struct Msg *sub_080705B4(u8 a, u8 b, u16 c, u8 d, u8 e)
     m->a = a;
     m->b = b;
     m->x08 = gUnk_03001E50.tab[ent->n];
-    return m;
 }

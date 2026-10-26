@@ -1,4 +1,3 @@
-/* NONMATCHING: one insn order: ROM loads the s16 (ldrsh) of x54 before the u16 (ldrh), ours the reverse */
 #include "player.h"
 
 extern u8 gUnk_030005E9;
@@ -14,9 +13,6 @@ void sub_08071E14(u32);
 
 void sub_0805ED30(struct Player *o)
 {
-    s16 *t;
-    u16 b;
-    s16 a;
 
     if (o->x04 == 0x14) {
         if (o->x0C & 1) {
@@ -24,18 +20,15 @@ void sub_0805ED30(struct Player *o)
             o->y += -0x2000;
         }
     } else {
-        t = &o->x54;
-        if (*t == 0x19)
+        if (o->x54 == 0x19)
             sub_08071990(0x5E, 8, 0x10, 0x40, 0, 0x80, 0);
-        b = *t;
-        a = *t;
-        if (a == 0x1E) {
+        if (o->x54 == 0x1E) {
             gUnk_03001C40 += 0xFE;
             gUnk_03001C48 -= 0x10;
         }
-        if ((u16)(b - 0x22) <= 0x14)
+        if ((u16)(o->x54 - 0x22) <= 0x14)
             gUnk_03001C40 += 6;
-        if (a > 0x36 && !(gUnk_03001A1C & 0x4300)) {
+        if (o->x54 > 0x36 && !(gUnk_03001A1C & 0x4300)) {
             gUnk_03001938 |= 0x20000;
             sub_08071E14(0x12);
         }

@@ -1,6 +1,3 @@
-/* NONMATCHING: the ROM cross-jumps the 0x33 call into the last 0x34 call at the bl and keeps the middle 0x34
- * call separate (bl; b tail); agbcc here leaves the 0x33 call unmerged (or, with the tail duplicated per branch,
- * merges the middle 0x34 call into the last one). Everything else matches. */
 #include "player.h"
 
 struct Unk03000368 {
@@ -41,16 +38,18 @@ void sub_0804C848(struct Player *p)
     if (sub_0804E6D0(p))
         return;
     if (dy > 0x2000) {
-        if (gUnk_03000368.x04 < p->y)
+        if (gUnk_03000368.x04 < p->y) {
             sub_0804A644(p, 0x33, p->x40, gUnk_03000386, gUnk_080B5F80);
-        else
+        } else {
             sub_0804A644(p, 0x34, p->x40, gUnk_03000386, gUnk_080B5F80);
-    } else {
-        if (gUnk_03000368.x04 - 0xA00 <= p->y)
-            return;
-        sub_0804A644(p, 0x34, p->x40, gUnk_03000386, gUnk_080B5F80);
-    }
-    p->x02 = *(s8 *)&p->x0A * 2;
+        }
+        p->x02 = *(s8 *)&p->x0A * 2;
     if (p->x02 >= p->x03)
         p->x02 -= p->x03;
+    } else if (gUnk_03000368.x04 - 0xA00 > p->y) {
+        sub_0804A644(p, 0x34, p->x40, gUnk_03000386, gUnk_080B5F80);
+        p->x02 = *(s8 *)&p->x0A * 2;
+    if (p->x02 >= p->x03)
+        p->x02 -= p->x03;
+    }
 }

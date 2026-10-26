@@ -1,4 +1,3 @@
-/* NONMATCHING: same code as sub_08065730 (which matches) but the ROM allocates the B-flag in r1 and merges the A-branch tail; registers only */
 #include "player.h"
 
 /* an animation entry (0x38 bytes, as sub_0804A644's table) */
@@ -117,7 +116,7 @@ void sub_080654AC(struct Player *o, struct Player *p, u8 type, u8 slot, struct D
         p->x5C = 0x100000;
     } else {
         gUnk_030006E0->xF4 = 1;
-        gUnk_030006E0->xEC = 0;
+        gUnk_030006E0->xEC = 1;
     }
     m = gUnk_030006E0;
     m->xF0 = 0x8000;

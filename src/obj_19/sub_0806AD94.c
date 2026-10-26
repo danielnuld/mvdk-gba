@@ -1,4 +1,3 @@
-/* NONMATCHING: ROM reloads gUnk_030006E4->x08/x0C in the second statement of each x34&1 arm (we CSE it), so regs differ there only */
 #include "obj19ctx.h"
 
 struct Cmd {
@@ -10,7 +9,7 @@ struct Cmd {
 extern struct Player *gPlayer;
 extern u32 gUnk_03001A1C;
 extern u32 gUnk_030019A0;
-extern s16 gUnk_03001D58, gUnk_03001D5C, gUnk_03001D64, gUnk_03001D68;
+extern s16 gUnk_03001D58[], gUnk_03001D5C[], gUnk_03001D64[], gUnk_03001D68[];
 
 void *memset(void *, int, u32);
 void sub_080720AC(void);
@@ -79,17 +78,13 @@ u8 sub_0806AD94(struct Player *o)
                     break;
                 }
                 if (o->x34 & 1) {
-                    struct Obj19Ctx *g = gUnk_030006E4;
-
-                    gUnk_03001D64 = (g->x108 * 0x100 - g->x08->x) >> 5;
-                    gUnk_03001D68 = -((g->x10A * 0x100 - g->x08->y) >> 5);
-                    sub_0804A748(&g->x18, g->x08, 0xE, g->x08->x40, g->x11, gUnk_086660E0[g->x1AC]);
+                    gUnk_03001D64[0] = (gUnk_030006E4->x108 * 0x100 - gUnk_030006E4->x08->x) >> 5;
+                    gUnk_03001D68[0] = -((gUnk_030006E4->x10A * 0x100 - gUnk_030006E4->x08->y) >> 5);
+                    sub_0804A748(&gUnk_030006E4->x18, gUnk_030006E4->x08, 0xE, gUnk_030006E4->x08->x40, gUnk_030006E4->x11, gUnk_086660E0[gUnk_030006E4->x1AC]);
                 } else {
-                    struct Obj19Ctx *g = gUnk_030006E4;
-
-                    gUnk_03001D58 = (g->x0C->x - g->x10C * 0x100) >> 5;
-                    gUnk_03001D5C = -((g->x10E * 0x100 - g->x0C->y) >> 5);
-                    sub_0804A748(&g->x18, g->x0C, 0xF, g->x0C->x40, g->x11, gUnk_086660E0[g->x1AD]);
+                    gUnk_03001D58[0] = (gUnk_030006E4->x0C->x - gUnk_030006E4->x10C * 0x100) >> 5;
+                    gUnk_03001D5C[0] = -((gUnk_030006E4->x10E * 0x100 - gUnk_030006E4->x0C->y) >> 5);
+                    sub_0804A748(&gUnk_030006E4->x18, gUnk_030006E4->x0C, 0xF, gUnk_030006E4->x0C->x40, gUnk_030006E4->x11, gUnk_086660E0[gUnk_030006E4->x1AD]);
                 }
                 gUnk_03001A1C |= 0x20000000;
                 sub_0804138C(0x12, 0, o->x << 8 >> 16, o->y << 8 >> 16);
@@ -104,10 +99,10 @@ u8 sub_0806AD94(struct Player *o)
                              gUnk_030006E4->x11, gUnk_086660E0[gUnk_030006E4->x1AC]);
                 sub_0804A748(&gUnk_030006E4->x18, gUnk_030006E4->x0C, 0x2F, gUnk_030006E4->x0C->x40,
                              gUnk_030006E4->x11, gUnk_086660E0[gUnk_030006E4->x1AD]);
-                gUnk_03001D64 = 0;
-                gUnk_03001D68 = 0;
-                gUnk_03001D58 = 0;
-                gUnk_03001D5C = 0;
+                gUnk_03001D64[0] = 0;
+                gUnk_03001D68[0] = 0;
+                gUnk_03001D58[0] = 0;
+                gUnk_03001D5C[0] = 0;
                 gUnk_030019A0 |= 0x40000;
                 sub_0804138C(0x12, 0, o->x << 8 >> 16, o->y << 8 >> 16);
             }

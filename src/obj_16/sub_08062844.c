@@ -1,4 +1,3 @@
-/* NONMATCHING: register allocation: ROM keeps o in r6, &gUnk_030006B8 in r8 and does not reuse the 0 from the sub_08062D8C result; logic is right */
 #include "player.h"
 
 struct Frame {
@@ -32,49 +31,45 @@ void sub_08063A30(struct Player *);
 void sub_08062844(struct Player *o)
 {
     if (o->x04 == 1) {
-        s16 *f = &o->x54;
-        s16 *g;
-        (*f)++;
+        o->x54++;
         gPlayer->x99 = 0;
         if (sub_08062D8C(o))
             return;
-        g = f;
-        if (gUnk_030006B8 != 0 || *g < 0xFA) {
-            if (gUnk_030006C8 < gUnk_030019AC->x) {
-                gUnk_030006C8 += 0x110;
-                sub_08040FC0(gUnk_030006D8, gUnk_030006C8);
-            } else if (gUnk_030006B8 == 1) {
-                gUnk_030006B8 = 2;
-                gUnk_030006C0 = 0;
-                gUnk_030006C2 = gUnk_0851F440[0].x01;
-                sub_08071E14(0x12);
-            }
-            gUnk_030006C2--;
-            if ((s16)gUnk_030006C2 <= 0) {
-                gUnk_030006C0++;
-                if (gUnk_030006B8 == 1) {
-                    if ((s16)gUnk_030006C0 > 0x17)
-                        gUnk_030006C0 = 0;
-                    gUnk_030006C2 = gUnk_0854301C[(s16)gUnk_030006C0].x01;
-                } else if (gUnk_030006B8 == 2) {
-                    if ((s16)gUnk_030006C0 > 7)
-                        gUnk_030006C0 = 0;
-                    gUnk_030006C2 = gUnk_0851F440[(s16)gUnk_030006C0].x01;
-                }
-            }
-            if (o->x0C & 1) {
-                u16 t = *f;
-                sub_0804A644(o, 2, o->x40, gUnk_030006B9, gUnk_08663C88);
-                *f = t;
-            }
+        if (gUnk_030006B8 == 0 && o->x54 > 0xF9) {
+            gUnk_030006B8 = 1;
+            gUnk_030006C8 = -0x1400;
+            gUnk_030006C0 = 0;
+            gUnk_030006D8 = sub_08071990(0x12, 0xC, 0x10, 0x40, 0, 0x80, 0);
+            sub_08040FC0(gUnk_030006D8, gUnk_030006C8);
             return;
         }
-        gUnk_030006B8 = 1;
-L29D6:
-        gUnk_030006C8 = -0x1400;
-        gUnk_030006C0 = 0;
-        gUnk_030006D8 = sub_08071990(0x12, 0xC, 0x10, 0x40, 0, 0x80, 0);
-        sub_08040FC0(gUnk_030006D8, gUnk_030006C8);
+        if (gUnk_030006C8 < gUnk_030019AC->x) {
+            gUnk_030006C8 += 0x110;
+            sub_08040FC0(gUnk_030006D8, gUnk_030006C8);
+        } else if (gUnk_030006B8 == 1) {
+            gUnk_030006B8 = 2;
+            gUnk_030006C0 = 0;
+            gUnk_030006C2 = gUnk_0851F440[0].x01;
+            sub_08071E14(0x12);
+        }
+        gUnk_030006C2--;
+        if ((s16)gUnk_030006C2 <= 0) {
+            gUnk_030006C0++;
+            if (gUnk_030006B8 == 1) {
+                if ((s16)gUnk_030006C0 > 0x17)
+                    gUnk_030006C0 = 0;
+                gUnk_030006C2 = gUnk_0854301C[(s16)gUnk_030006C0].x01;
+            } else if (gUnk_030006B8 == 2) {
+                if ((s16)gUnk_030006C0 > 7)
+                    gUnk_030006C0 = 0;
+                gUnk_030006C2 = gUnk_0851F440[(s16)gUnk_030006C0].x01;
+            }
+        }
+        if (o->x0C & 1) {
+            u16 t = o->x54;
+            sub_0804A644(o, 2, o->x40, gUnk_030006B9, gUnk_08663C88);
+            o->x54 = t;
+        }
         return;
     }
     if (o->x04 == 2) {
@@ -85,7 +80,11 @@ L29D6:
         }
         if (gUnk_030006B8 == 0 && o->x54 > 0xF9) {
             gUnk_030006B8 = 1;
-            goto L29D6;
+            gUnk_030006C8 = -0x1400;
+            gUnk_030006C0 = 0;
+            gUnk_030006D8 = sub_08071990(0x12, 0xC, 0x10, 0x40, 0, 0x80, 0);
+            sub_08040FC0(gUnk_030006D8, gUnk_030006C8);
+            return;
         }
         if (gUnk_030006C8 < gUnk_030019AC->x) {
             gUnk_030006C8 += 0x110;
