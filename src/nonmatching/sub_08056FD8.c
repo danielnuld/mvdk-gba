@@ -1,4 +1,4 @@
-/* NONMATCHING: loop constants (movs r2/r3) hoisted before the pool loads, and an extra movs r0,#0 after the strb */
+/* NONMATCHING: registers only. Indexing gUnk_03001C18[i] (loop reversal makes off/i) puts the init after the hoisted addresses as in the ROM; left: the three hoisted global addresses get C34=ip, BE8=r6, C00=r7 (ROM C34=r6, BE8=r7, C00=ip): their pseudos are made in the order BE8, C00, C34 and tie on refs/live length. Tried: extern types, store orders, chained store, loop forms, i types. */
 #include "player.h"
 
 struct Unk08056FD8e {
@@ -27,17 +27,16 @@ void sub_08056774(void *p);
 void sub_08056FD8(struct Unk08056FD8 *o)
 {
     s32 i;
-    u32 off = 0;
-    for (i = 0x1F; i >= 0; off += 0x14, i--) {
-        struct Unk08056FD8e *e = (struct Unk08056FD8e *)(off + (u32)gUnk_03001C18);
-        e->x00 = 0;
-        e->x04 = 0;
-        e->x08 = 0;
-        e->x0A = 0;
-        e->x0C = 0;
-        e->x0E = 0;
-        e->x11 = 0;
-        ((struct Unk08056FD8e *)(off + (u32)gUnk_03001C18))->x10 = 0;
+
+    for (i = 0; i < 0x20; i++) {
+        gUnk_03001C18[i].x00 = 0;
+        gUnk_03001C18[i].x04 = 0;
+        gUnk_03001C18[i].x08 = 0;
+        gUnk_03001C18[i].x0A = 0;
+        gUnk_03001C18[i].x0C = 0;
+        gUnk_03001C18[i].x0E = 0;
+        gUnk_03001C18[i].x11 = 0;
+        gUnk_03001C18[i].x10 = 0;
     }
     gUnk_03001C34 = 0;
     gUnk_03001BE8 = 0;

@@ -1,4 +1,3 @@
-/* NONMATCHING: correct values and order; register allocation differs (ROM keeps the OAM pointer, the descriptor and a shared zero in r8/sl/sb) */
 #include "gameworld.h"
 
 extern struct AnimEntry gUnk_08664E90[];
@@ -24,8 +23,7 @@ void sub_08066444(struct Player *o, struct Player *p, u8 type, u8 slot, struct D
     oam = &p->oam;
     *oam = *e->x08;
     w = gUnk_030006E0;
-    p->oam.paletteNum = desc->x06;
-    w->x51 = desc->x06;
+    w->x51 = p->oam.paletteNum = desc->x06;
     p->oam.x = p->x >> 8;
     oam->y = p->y >> 8;
     p->x0F = 0;
@@ -44,8 +42,7 @@ void sub_08066444(struct Player *o, struct Player *p, u8 type, u8 slot, struct D
     gUnk_030006E0->subs[7].x10 = 1;
     gUnk_030006E0->subs[7].x08 = 0;
     gUnk_030006E0->subs[7].x0C = 0x8000;
-    ((struct WorldSub *)p->x84)->x13 = 0x13;
-    gUnk_030006E0->subs[7].x13 = 0x13;
+    gUnk_030006E0->subs[7].x13 = ((struct WorldSub *)p->x84)->x13 = 0x13;
     gUnk_030006E0->subs[7].x11 = 2;
     gUnk_030006E0->subs[7].x12 = 2;
     gUnk_030006E0->subs[7].x20 = 0;

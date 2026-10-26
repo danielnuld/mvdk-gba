@@ -1,5 +1,7 @@
 /* NONMATCHING: register allocation only in the X half: tx in r1 / v in r2 / d in r3 (ROM: r2 / r3 / r1), and the
- * Y half's constants land in other scratch registers; the code shape and every instruction kind match */
+ * Y half's constants land in other scratch registers; the code shape and every instruction kind match.
+ * .greg: tx (11 refs / 28), v (9 / 26) are allocated before d (6 / 15); the ROM order needs d first. All 120
+ * declaration orders compile identically; ternary/if forms of tx, the clamp and d do not help. */
 #include "player.h"
 
 extern u32 gUnk_030019A0;

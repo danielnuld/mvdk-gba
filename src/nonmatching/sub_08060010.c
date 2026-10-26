@@ -1,4 +1,4 @@
-/* NONMATCHING: only the scratch regs of the three `mov rX, sb` in the id-compare chain differ (r2..r4 vs r1..r3) */
+/* NONMATCHING: only the scratch regs of the three `mov rX, sb` in the id-compare chain differ (r2..r4 vs r1..r3). Cause found: reload round-robin (reload1.c last_spill_reg). Our last reload before the chain is the gUnk_030005DE address in the else block (ldr r1, insn 1555: that pseudo is shared with the first if and spilled), so the chain starts at r2; in the ROM that ldr r1 cannot have been a reload (a block-local pseudo), the last reload being the `ldr r6` of the first if. Decl orders, chained/separate tx/ty stores, switch for id: no change */
 #include "player.h"
 
 struct Anim {

@@ -1,4 +1,3 @@
-/* NONMATCHING: one insn order: ROM emits movs r1,#0 (gPlayer->x99 = 0) between the x54 increment add and its strh; everything else matches */
 #include "player.h"
 
 struct Tbl {
@@ -37,7 +36,7 @@ void sub_080576B8(struct Player *o)
 
     if (st == 1) {
         t = &o->x54;
-        (*t)++;
+        o->x54++;
         gPlayer->x99 = 0;
         r = sub_08057E54(o);
         u = t;

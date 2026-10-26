@@ -1,4 +1,3 @@
-/* NONMATCHING: same bytes except the ldrsh/ldrh pair of x54 comes out swapped in order */
 #include "player.h"
 
 extern u8 gUnk_030004E9;
@@ -15,7 +14,7 @@ void sub_08071E14(u32 a);
 void sub_0805C648(struct Player *o)
 {
     s16 *t;
-    s16 s;
+    s32 s;
     u16 u;
 
     if (o->x04 == 0x14) {
@@ -27,8 +26,8 @@ void sub_0805C648(struct Player *o)
         t = &o->x54;
         if (*t == 0x19)
             sub_08071990(0x5E, 8, 0x10, 0x40, 0, 0x80, 0);
-        u = *t;
         s = *t;
+        u = *t;
         if (s == 0x1E) {
             gUnk_03001C40 += 0xFE;
             gUnk_03001C48 -= 0x10;

@@ -1,4 +1,7 @@
-/* NONMATCHING: only registers/load order differ (gPlayer and 0xB0 constant swap r8/sb; gPlayer loaded after the mul in the 2nd index) */
+/* NONMATCHING: only registers/load order differ (gPlayer and 0xB0 constant swap r8/sb; gPlayer loaded after the mul in
+ * the 2nd index). .greg: both GCSE pseudos (&gPlayer, 0xB0) have 3 refs; 0xB0 lives 80 vs 84, so it wins r8. The ROM
+ * loads gPlayer before the mul at the 2nd index, which would end &gPlayer's life first; &gPlayer[i], gPlayer + i,
+ * (u32)gPlayer + i * sizeof, an integer base local, and a static inline Slot(i) all keep the mul first. */
 #include "player.h"
 
 struct ActList {

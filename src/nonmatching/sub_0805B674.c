@@ -1,4 +1,7 @@
-/* NONMATCHING: registers: ROM hoists gUnk_03001CF0 into r8 and gUnk_03000490 into sb (ours the reverse), different zero registers, dead s16 read at gUnk_03000B90+0x12 is ldrsh in the ROM. */
+/* NONMATCHING: registers: ROM hoists gUnk_03001CF0 into r8 and gUnk_03000490 into sb out of the loop; ours hoists
+ * gUnk_03000490 (sb) and gUnk_03000498 (r8) and reloads gUnk_03001CF0, so all four sub_08038DF4 call sites differ;
+ * also different zero registers, and the dead s16 read at gUnk_03000B90+0x12 is ldrsh in the ROM (ours ldrh). Tried:
+ * an inline or macro for the four calls, (s32) cast / s32 local / if-test for the dead read (still ldrh). */
 #include "player.h"
 
 extern u8 gUnk_030019E8;

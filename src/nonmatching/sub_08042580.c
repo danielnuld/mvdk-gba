@@ -1,7 +1,10 @@
 /* NONMATCHING: register allocation only. The ROM copies both parameters to r7/r6 at entry, does the zero stores with
  * r0/r1, keeps &gUnk_03001AA0 in ip and loads both DMA sources (r2, r8) before the x70 store; ours keeps the parameters
  * in r0/r1 and loads each source at its DMA. Moving the DMA part into a static inline taking (tileNum, vramOffset,
- * src1, src2) gets the early source loads (98 differing lines instead of 116) but not the parameter copies. */
+ * src1, src2) gets the early source loads (98 differing lines instead of 116) but not the parameter copies.
+ * The params in r7/r6 suggest global pseudos (live in 2+ basic blocks) in the original, so its C
+ * likely had a block boundary this one lacks; local a/b source copies (any order, top or mid) and an inline holding
+ * the whole body all stay at 98-120 lines. */
 #include "player.h"
 
 struct Unk03001AA0 {

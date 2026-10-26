@@ -1,4 +1,5 @@
-/* NONMATCHING: values and order right; ROM keeps a zero in sb and one pointer spilled to [sp,#8]; ours differs in allocation */
+/* NONMATCHING: values and order right; ROM keeps a zero in sb and one pointer spilled to [sp,#8]; ours differs in allocation
+ * The ROM keeps 0xA0 (both sub_08038DF4 calls) in sl and 0x10A in r8; moving i = 0 to the top: worse (668). */
 #include "gameworld.h"
 
 struct World3 {

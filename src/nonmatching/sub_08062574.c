@@ -1,4 +1,7 @@
-/* NONMATCHING: ROM hoists the address of gUnk_03000690 into r5 before the gUnk_0300068F store; ours loads it after */
+/* NONMATCHING: ROM order is ldr &688; ldr &690 (r5); ldr [&688]; ...: the &gUnk_03000690 address is set before
+ * gUnk_03000688 is loaded. A dead `s16 i = gUnk_03000690;` (or `s16 *pi = &gUnk_03000690;`) after `e`'s declaration
+ * gets it down to that one swapped pair (ours: ldr [&688] before ldr &690); `e = gUnk_03000688 + gUnk_03000690`
+ * expands addr688, addr690, ld690, ld688 (the 690 load must follow the 68F store). */
 #include "player.h"
 
 struct Ent {

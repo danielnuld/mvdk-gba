@@ -1,6 +1,8 @@
 /* NONMATCHING: register allocation only. The ROM keeps type in r7, anim in r6, slot in r8 and the table address in r3;
  * ours swaps type/anim (r6/r7) and puts slot in r5, the table in r8 (and the OAM template words load in the other
- * order). Control flow, the slot search and both table searches match. */
+ * order). Control flow, the slot search and both table searches match.
+ * Tried (no better): all 120 declaration orders, one search loop with `if (anim == -1)` inside, a break-style slot
+ * search, e walked in the slot search, e without initializer. */
 #include "player.h"
 
 /* an effect (gUnk_03000330: 5 of them, 0x5C bytes each) */

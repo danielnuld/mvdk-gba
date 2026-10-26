@@ -1,8 +1,4 @@
-/* NONMATCHING: one register pair. The 0x80 test after the second DMA: the ROM loads the flags into r1 and the
- * constant into r0 (ldr r1, [r0, #8]; movs r0, #0x80; ands r0, r1); ours swaps them (regmove ties the and to the
- * loaded value). x declared in a block after sy fixed the old frames/x (r6/r7) swap: its pseudo now numbers after
- * the frame-table temp, which wins the equal-priority tie in global alloc. Tried for the test: 0x80 & f, a flags
- * local (fl = ...; fl &= 0x80), a frame pointer local, a bitfield, s32 field, (u32)0x80. */
+/* NONMATCHING: one register pair. The 0x80 test after the second DMA: the ROM loads the flags into r1 and the constant into r0 (ldr r1, [r0, #8]; movs r0, #0x80; ands r0, r1); ours swaps them. Cause: regmove forward pass (regmove.c ~2569) ties the and output to operand 1 (the loaded value, it dies there) before trying the commutative operand 2; the ROM tied it to the constant, so in the ROM op 1 must have failed (e.g. REG_LIVE_LENGTH < 0: the flags value live across blocks) or been the constant. x declared in a block after sy fixed the old frames/x (r6/r7) swap. Tried: 0x80 & f, a flags local, a u32/s32/u8 mask local, (f != 0), (s8) test, frame pointer, bitfield, decl orders */
 #include "player.h"
 
 struct EffectFrame {

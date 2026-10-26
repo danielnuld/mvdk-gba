@@ -1,4 +1,8 @@
-/* NONMATCHING: same code, but buf/len swap registers (ROM: len=r7, buf=r8; ours: buf=r7, len=r8) */
+/* NONMATCHING: same code, but buf/len swap registers (ROM: len=r7, buf=r8; ours: buf=r7, len=r8).
+ * In .greg buf has 7 refs / 88 live and len 8 refs / 162, so buf wins (priority log2(refs)*refs/live). Passing the
+ * expression instead of buf to gUnk_03001EE0 drops a buf ref and fixes buf/len, but then the address is recomputed
+ * from a reloaded gUnk_03001F10. Declaration order, u16/s32 len, u32 *buf, len set before/after out2 or t0, a second
+ * counter, a while loop, a SndV pointer walk, block-scoped i: no change or worse. */
 #include "../sound/snd.h"
 
 extern void (*gUnk_03001EE0)(void *);

@@ -1,4 +1,3 @@
-/* NONMATCHING: only registers differ (a's box in r5/sl/ip/r8 vs ROM ip/sl/r5/r8); declaration orders tried */
 #include "player.h"
 
 struct Cmd {
@@ -37,15 +36,19 @@ void sub_08061F24(void)
 
         if (a->x5C & 0x2000000) {
             struct Player *b = &gPlayer[a->x48];
-            s32 l = a->boxLeft;
-            s32 r = a->boxRight;
-            s32 t = a->boxTop;
-            s32 bo = a->boxBottom;
-            s16 *hb = (s16 *)b->hitbox;
-            s32 bl = b->x + hb[2];
-            s32 br = b->x + hb[3];
-            s32 bt = b->y + hb[0];
-            s32 bb = b->y + hb[1];
+            s32 t, l, r, bo;
+            s16 *hb;
+            s32 bl, br, bt, bb;
+
+            l = a->boxLeft;
+            r = a->boxRight;
+            t = a->boxTop;
+            bo = a->boxBottom;
+            hb = (s16 *)b->hitbox;
+            bl = b->x + hb[2];
+            br = b->x + hb[3];
+            bt = b->y + hb[0];
+            bb = b->y + hb[1];
 
             if (r > bl && l < br && t < bb && bo > bt) {
                 if (a->x40 == 0) {

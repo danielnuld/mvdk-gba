@@ -1,7 +1,11 @@
 /* NONMATCHING: only which symbol addresses go to callee-saved registers before the loop. The ROM hoists
  * gUnk_03001B84, gUnk_0300038B, gUnk_030009C0, gUnk_03001B90 and gUnk_03000368 (r8, sb, sl, ip, r3) and loads
  * gUnk_03001B8C at its store (stored 2nd: 1B84, 1B8C, 038B); ours hoists 1B8C instead of 9C0. A cast constant
- * address `*(u8 *)0x03001B8C = 0` stored second gives the ROM's hoisting with only r0/r2 swapped on two stores. */
+ * address `*(u8 *)0x03001B8C = 0` stored second gives the ROM's hoisting with only r0/r2 swapped on two stores.
+ * Cause: the hoisted loads are GCSE temps with equal global-alloc priority (2 refs, same live length), so the tie goes
+ * to the lower pseudo number = gcse hash bucket order (raw hash of "*.LCn" = 44963 + n, table size (insns/2)|1, 51
+ * here). With the ROM's store order (LC3 = 1B8C) only a 39-bucket table puts LC3 last; tried store orders, chained
+ * stores, switch, a mode local, do/while, i < 6 (one of them gives 49 buckets, 47 is another). */
 #include "player.h"
 
 struct Unk03000368 {

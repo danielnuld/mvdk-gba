@@ -1,6 +1,8 @@
-/* NONMATCHING: logic equivalent (incl. the floor probe's uninitialized ok); register allocation differs:
- * ROM keeps o in r6 (first branch) / r5 (second) and the four ok flags in r5, r7, r6, r8; ours puts o in r5 in
- * both and needs sb, so the push and many registers differ. */
+/* NONMATCHING: logic equivalent (incl. the floor probe's uninitialized ok); register allocation differs. With x
+ * block-scoped next to o (was function scope) the diff drops from 160 to 119 lines. Left: ROM gives o r6 (first
+ * branch) / r5 (second) and the four ok flags r5, r7, r6, r8, i.e. the ok flags are allocated before o and o reuses
+ * the other branch's flag register; ours allocates o first (r5 in both), so the flags need r6..r9 (push of sb).
+ * Declaration orders inside the blocks and the inline do not change it. */
 #include "player.h"
 
 struct AnimEntry;
@@ -63,10 +65,9 @@ static inline u8 sub_0804E364_floor(struct Player *p, u8 right)
 
 u8 sub_0804E364(struct Player *p)
 {
-    s32 x;
-
     if (gUnk_03000368.x - p->x > 0) {
         struct Player *o = gUnk_03001BB0[(s8)p->x0A + 1];
+        s32 x;
         if ((s8)p->x0A < gUnk_03001BC8 - 1 && o->x04 != 0x28 && o->y == p->y) {
             if (ABSDIFF(o->x, p->x) > 0x2000)
                 return 0;
@@ -97,6 +98,7 @@ u8 sub_0804E364(struct Player *p)
         }
     } else {
         struct Player *o = gUnk_03001BB0[(s8)p->x0A + 1];
+        s32 x;
         if ((s8)p->x0A < gUnk_03001BC8 - 1 && o->x04 != 0x28 && o->y == p->y) {
             if (ABSDIFF(o->x, p->x) > 0x2000)
                 return 0;

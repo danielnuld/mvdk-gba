@@ -1,4 +1,3 @@
-/* NONMATCHING: registers only: ROM keeps i=sb, tileNum=r8, vramOffset=ip; ours i=ip, vramOffset=r8, tileNum=sb (bytes otherwise identical). */
 #include "player.h"
 
 struct Anim {
@@ -44,24 +43,30 @@ void sub_0805E0D0(u16 *oamIndex, u16 *tileNum, u16 *vramOffset)
             OAM_POS()
             gUnk_03000EA0[*oamIndex].priority = 3;
             gUnk_03000EA0[*oamIndex].objMode = 1;
-            goto done;
+            (*oamIndex)++;
+            *vramOffset += 0x200;
+            *tileNum += 0x10;
+            break;
         case 2:
             DMA3_SET((u32)gUnk_08621308 + (gUnk_03001D20[i].frame << 9), 0x06010000 + *vramOffset, 0x84000080);
             DMA3_SET(gUnk_08621300, &gUnk_03000EA0[*oamIndex], 0x84000002);
+            OAM_POS()
+            gUnk_03000EA0[*oamIndex].objMode = 1;
+            gUnk_03000EA0[*oamIndex].priority = 3;
+            (*oamIndex)++;
+            *vramOffset += 0x200;
+            *tileNum += 0x10;
             break;
         case 3:
             DMA3_SET((u32)gUnk_086201E0 + (gUnk_03001D20[i].frame << 9), 0x06010000 + *vramOffset, 0x84000080);
             DMA3_SET(gUnk_086201D8, &gUnk_03000EA0[*oamIndex], 0x84000002);
+            OAM_POS()
+            gUnk_03000EA0[*oamIndex].objMode = 1;
+            gUnk_03000EA0[*oamIndex].priority = 3;
+            (*oamIndex)++;
+            *vramOffset += 0x200;
+            *tileNum += 0x10;
             break;
-        default:
-            continue;
         }
-        OAM_POS()
-        gUnk_03000EA0[*oamIndex].objMode = 1;
-        gUnk_03000EA0[*oamIndex].priority = 3;
-    done:
-        (*oamIndex)++;
-        *vramOffset += 0x200;
-        *tileNum += 0x10;
     }
 }

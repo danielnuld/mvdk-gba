@@ -1,5 +1,7 @@
-/* NONMATCHING: register allocation only: hb gets r4 and the right edge r6 (ROM: r6 / r4). The `off = d;
- * if (off > 0)` form is needed to stop jump.c turning the if/else into "off = -0x800; if (d > 0) off = 0x800" */
+/* NONMATCHING: register allocation only: hb gets r4 and the right edge r6 (ROM: r6 / r4), i.e. the ROM
+ * allocates r before hb (in .greg hb has 6 refs / 29 live, r 3 refs / 15). The `off = d; if (off > 0)` form is needed
+ * to stop jump.c turning the if/else into "off = -0x800; if (d > 0) off = 0x800". Tried: all 720 orders of the six
+ * declarations (identical code), no hb / l / r variable, r += off, box fields only. */
 #include "player.h"
 
 struct Box {
@@ -15,7 +17,11 @@ u8 sub_0804F2B4(struct Player *p, u8 right)
 {
     struct Box box;
     s16 *hb;
-    s32 d, off, l, r, t;
+    s32 d;
+    s32 off;
+    s32 l;
+    s32 r;
+    s32 t;
 
     d = 0x500;
     if (!right)

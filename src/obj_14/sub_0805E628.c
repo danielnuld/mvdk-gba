@@ -1,4 +1,3 @@
-/* NONMATCHING: registers only - first block: ROM keeps r0 free, pointer in r2 and temp r1, ours r1 and r0 */
 #include "player.h"
 
 struct ActList {
@@ -10,13 +9,13 @@ extern struct Player *gUnk_030019AC;
 extern struct Player *gUnk_03001C78;
 extern u32 gUnk_03001A1C;
 extern u16 gUnk_030005DE;
-extern u8 gUnk_030005DC;
+extern s8 gUnk_030005DC;
 extern s32 gUnk_030005D8;
 
 void sub_0804A4E0(struct Player *);
 void sub_0804A580(struct Player *, u32);
 
-void sub_0805E628(struct Player *o)
+s32 sub_0805E628(struct Player *o)
 {
     struct Player *q = o;
     s16 *h;

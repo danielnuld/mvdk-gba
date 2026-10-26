@@ -1,4 +1,7 @@
-/* NONMATCHING: body matches; hi-reg assignment swapped (count ptr r8 / -1 in sb vs ROM sb / r8) and the two post-call tails get cross-jumped here but not in the ROM */
+/* NONMATCHING: body matches; hi-reg assignment swapped (count ptr r8 / -1 in sb vs ROM sb / r8) and the two post-call
+ * tails get cross-jumped here but not in the ROM. Why the ROM keeps them apart: each tail ends with the reload
+ * `ldr rX, =gUnk_03001994; mov sb, rX`, and reload's round-robin gave it r1 in one tail and r0 in the other, so the
+ * tails differ; ours uses the same scratch register in both. continue/separate-if/s32 slot variants do not change it. */
 #include "player.h"
 
 extern u8 gUnk_03001994;

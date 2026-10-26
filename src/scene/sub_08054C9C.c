@@ -1,4 +1,3 @@
-/* NONMATCHING: ~3380-byte level-intro object setup (local struct Ent, 30 calls to sub_08055B2C); statements are the ROM stores in order, but register allocation differs (the gUnk_03001BD8 address is hoisted into r6 here, the ROM reloads it each time, shifting idx/flags to r7/r8/r9) and the frame is 0x9c vs 0x6c. */
 #include "global.h"
 
 struct Pos {
@@ -88,19 +87,23 @@ void sub_08054C9C(u32 a, u32 b, u32 c, u32 d)
 {
     struct Ent e;
     u8 idx = 0;
-    u8 fl, fl2, v;
-    u32 r7;
-    s32 s;
+    u8 fl2, v;
+    u32 hi;
     u8 *p;
+    s32 k;
+    u8 w, l;
 
-    p = (u8 *)(gUnk_08AF43E4[gUnk_03001BD8[1] * 2 + gUnk_03001BD8[0] * 48 + gUnk_03001BD8[2]] + (u32)gUnk_08AF43E4);
-    fl = p[1];
-    r7 = fl >> 6;
-    fl2 = fl & 2;
+    w = gUnk_03001BD8[0];
+    l = gUnk_03001BD8[1];
+    k = l * 2 + w * 48 + gUnk_03001BD8[2];
+    p = (u8 *)(*(s16 *)(k * 2 + (u32)gUnk_08AF43E4) + (u32)gUnk_08AF43E4);
+    hi = p[1] >> 6;
+    fl2 = p[1] & 2;
     e.x00 = (u32)gUnk_082EB2B0;
     e.x04 = (u32)gUnk_082EB2B8;
     e.x08 = (u32)gUnk_082EB244;
-    e.x0C = idx++;
+    e.x0C = idx;
+    idx++;
     e.x10 = 0x4800;
     e.x14 = 0x3000;
     e.x18 = 0x0;
@@ -126,7 +129,8 @@ void sub_08054C9C(u32 a, u32 b, u32 c, u32 d)
     e.x00 = (u32)gUnk_080C83A8;
     e.x04 = (u32)gUnk_080C83B0;
     e.x08 = (u32)gUnk_080C833C;
-    e.x0C = idx++;
+    e.x0C = idx;
+    idx++;
     e.x10 = 0x4800;
     e.x14 = 0x3000;
     e.x18 = 0x0;
@@ -153,9 +157,10 @@ void sub_08054C9C(u32 a, u32 b, u32 c, u32 d)
     e.x00 = (u32)gUnk_0854337C;
     e.x04 = (u32)gUnk_08543384;
     e.x08 = (u32)gUnk_0854301C;
-    e.x0C = idx++;
+    e.x0C = idx;
+    idx++;
     e.x3C = 0xc;
-    if (r7 & 1) {
+    if (hi & 1) {
         e.x10 = -0xF000;
         e.x20 = 0x1e0;
         e.x3C = 0xd;
@@ -185,12 +190,13 @@ void sub_08054C9C(u32 a, u32 b, u32 c, u32 d)
     }
     v = gUnk_03001BD8[2];
     if (v == 0) {
-    s = (s8)gUnk_03000B80;
+    s32 s = (s8)gUnk_03000B80;
     if (s == 1) {
     e.x00 = (u32)gUnk_0812953C;
     e.x04 = (u32)gUnk_08129544;
     e.x08 = (u32)gUnk_08129518;
-    e.x0C = idx++;
+    e.x0C = idx;
+    idx++;
     e.x10 = 0x7000;
     e.x18 = 0x7000;
     e.x14 = 0x4800;
@@ -214,7 +220,8 @@ void sub_08054C9C(u32 a, u32 b, u32 c, u32 d)
     e.x00 = (u32)gUnk_0812953C;
     e.x04 = (u32)gUnk_08129544;
     e.x08 = (u32)gUnk_08129518;
-    e.x0C = idx++;
+    e.x0C = idx;
+    idx++;
     e.x10 = 0x7000;
     e.x18 = 0x7000;
     e.x14 = 0x4800;
@@ -238,7 +245,8 @@ void sub_08054C9C(u32 a, u32 b, u32 c, u32 d)
     e.x00 = (u32)gUnk_0859FD3C;
     e.x04 = (u32)gUnk_0859FD44;
     e.x08 = (u32)gUnk_0859FC1C;
-    e.x0C = idx++;
+    e.x0C = idx;
+    idx++;
     e.x10 = 0x7000;
     e.x18 = 0x7000;
     e.x14 = 0x4800;
@@ -262,7 +270,8 @@ void sub_08054C9C(u32 a, u32 b, u32 c, u32 d)
     e.x00 = (u32)gUnk_082F52A4;
     e.x04 = (u32)gUnk_082F52AC;
     e.x08 = (u32)gUnk_082F513C;
-    e.x0C = idx++;
+    e.x0C = idx;
+    idx++;
     e.x10 = 0x7000;
     e.x18 = 0x7000;
     e.x14 = 0x4800;
@@ -286,7 +295,8 @@ void sub_08054C9C(u32 a, u32 b, u32 c, u32 d)
     e.x00 = (u32)gUnk_0812953C;
     e.x04 = (u32)gUnk_08129544;
     e.x08 = (u32)gUnk_08129518;
-    e.x0C = idx++;
+    e.x0C = idx;
+    idx++;
     e.x10 = 0x7000;
     e.x18 = 0x7000;
     e.x14 = 0x4800;
@@ -311,7 +321,8 @@ void sub_08054C9C(u32 a, u32 b, u32 c, u32 d)
     e.x00 = (u32)gUnk_0812953C;
     e.x04 = (u32)gUnk_08129544;
     e.x08 = (u32)gUnk_08129518;
-    e.x0C = idx++;
+    e.x0C = idx;
+    idx++;
     e.x10 = 0x7000;
     e.x18 = 0x7000;
     e.x14 = 0x4800;
@@ -335,7 +346,8 @@ void sub_08054C9C(u32 a, u32 b, u32 c, u32 d)
     e.x00 = (u32)gUnk_082F39F0;
     e.x04 = (u32)gUnk_082F39F8;
     e.x08 = (u32)gUnk_082F38F4;
-    e.x0C = idx++;
+    e.x0C = idx;
+    idx++;
     e.x10 = 0x7000;
     e.x18 = 0x7000;
     e.x14 = 0x4800;
@@ -359,7 +371,8 @@ void sub_08054C9C(u32 a, u32 b, u32 c, u32 d)
     e.x00 = (u32)gUnk_0812953C;
     e.x04 = (u32)gUnk_08129544;
     e.x08 = (u32)gUnk_08129518;
-    e.x0C = idx++;
+    e.x0C = idx;
+    idx++;
     e.x10 = 0x7000;
     e.x18 = 0x7000;
     e.x14 = 0x4800;
@@ -383,7 +396,8 @@ void sub_08054C9C(u32 a, u32 b, u32 c, u32 d)
     e.x00 = (u32)gUnk_08439A4C;
     e.x04 = (u32)gUnk_08439A54;
     e.x08 = (u32)gUnk_0843980C;
-    e.x0C = idx++;
+    e.x0C = idx;
+    idx++;
     e.x10 = 0x6800;
     e.x18 = 0x6800;
     e.x14 = 0x4000;
@@ -407,7 +421,8 @@ void sub_08054C9C(u32 a, u32 b, u32 c, u32 d)
     e.x00 = (u32)gUnk_0812953C;
     e.x04 = (u32)gUnk_08129544;
     e.x08 = (u32)gUnk_08129518;
-    e.x0C = idx++;
+    e.x0C = idx;
+    idx++;
     e.x10 = 0x7000;
     e.x18 = 0x7000;
     e.x14 = 0x4800;
@@ -432,7 +447,8 @@ void sub_08054C9C(u32 a, u32 b, u32 c, u32 d)
     e.x00 = (u32)gUnk_080BADF4;
     e.x04 = (u32)gUnk_080BADFC;
     e.x08 = (u32)gUnk_080BACD4;
-    e.x0C = idx++;
+    e.x0C = idx;
+    idx++;
     e.x10 = (s32)0xFFFF6800;
     e.x18 = 0x5800;
     e.x14 = 0x2000;
@@ -453,7 +469,8 @@ void sub_08054C9C(u32 a, u32 b, u32 c, u32 d)
     e.x00 = (u32)gUnk_08251FE0;
     e.x04 = (u32)gUnk_08251FE8;
     e.x08 = (u32)gUnk_08251EC0;
-    e.x0C = idx++;
+    e.x0C = idx;
+    idx++;
     e.x10 = (s32)0xFFFF6800;
     e.x18 = 0x5800;
     e.x14 = 0x2000;
@@ -474,7 +491,8 @@ void sub_08054C9C(u32 a, u32 b, u32 c, u32 d)
     e.x00 = (u32)gUnk_081461D0;
     e.x04 = (u32)gUnk_081461D8;
     e.x08 = (u32)gUnk_081460B0;
-    e.x0C = idx++;
+    e.x0C = idx;
+    idx++;
     e.x10 = 0x5800;
     e.x18 = 0x5800;
     e.x14 = 0x2000;
@@ -495,7 +513,8 @@ void sub_08054C9C(u32 a, u32 b, u32 c, u32 d)
     e.x00 = (u32)gUnk_0814E340;
     e.x04 = (u32)gUnk_0814E348;
     e.x08 = (u32)gUnk_0814E1D8;
-    e.x0C = idx++;
+    e.x0C = idx;
+    idx++;
     e.x10 = 0x6800;
     e.x18 = 0x6800;
     e.x14 = 0x4000;
@@ -516,7 +535,8 @@ void sub_08054C9C(u32 a, u32 b, u32 c, u32 d)
     e.x00 = (u32)gUnk_0825A00C;
     e.x04 = (u32)gUnk_0825A014;
     e.x08 = (u32)gUnk_08259FE8;
-    e.x0C = idx++;
+    e.x0C = idx;
+    idx++;
     e.x10 = 0x5800;
     e.x18 = 0x5800;
     e.x14 = 0x4000;
@@ -537,7 +557,8 @@ void sub_08054C9C(u32 a, u32 b, u32 c, u32 d)
     e.x00 = (u32)gUnk_0825A00C;
     e.x04 = (u32)gUnk_0825A014;
     e.x08 = (u32)gUnk_08259FE8;
-    e.x0C = idx++;
+    e.x0C = idx;
+    idx++;
     e.x10 = 0x5800;
     e.x18 = 0x5800;
     e.x14 = 0x4000;
@@ -558,7 +579,8 @@ void sub_08054C9C(u32 a, u32 b, u32 c, u32 d)
     e.x00 = (u32)gUnk_0825A00C;
     e.x04 = (u32)gUnk_0825A014;
     e.x08 = (u32)gUnk_08259FE8;
-    e.x0C = idx++;
+    e.x0C = idx;
+    idx++;
     e.x10 = 0x5800;
     e.x18 = gUnk_03001998->x10 - (*(s16 *)&gUnk_030012A0 << 7);
     e.x14 = 0x4000;
@@ -580,7 +602,8 @@ void sub_08054C9C(u32 a, u32 b, u32 c, u32 d)
     e.x00 = (u32)gUnk_08145F28;
     e.x04 = (u32)gUnk_08145F30;
     e.x08 = (u32)gUnk_08145E74;
-    e.x0C = idx++;
+    e.x0C = idx;
+    idx++;
     e.x10 = 0x1000;
     e.x18 = 0x1000;
     e.x14 = 0x0;
@@ -606,7 +629,8 @@ void sub_08054C9C(u32 a, u32 b, u32 c, u32 d)
     e.x00 = (u32)gUnk_081B6378;
     e.x04 = (u32)gUnk_081B6380;
     e.x08 = (u32)gUnk_081B6180;
-    e.x0C = idx++;
+    e.x0C = idx;
+    idx++;
     e.x10 = 0x1000;
     e.x18 = 0x1000;
     e.x14 = 0x0;
@@ -633,7 +657,8 @@ void sub_08054C9C(u32 a, u32 b, u32 c, u32 d)
     e.x00 = (u32)gUnk_0825A00C;
     e.x04 = (u32)gUnk_0825A014;
     e.x08 = (u32)gUnk_08259FE8;
-    e.x0C = idx++;
+    e.x0C = idx;
+    idx++;
     e.x10 = 0;
     e.x18 = 0;
     e.x14 = 0;
@@ -648,8 +673,8 @@ void sub_08054C9C(u32 a, u32 b, u32 c, u32 d)
     e.x40 = 0x40;
     e.x42 = 0x800;
     e.x44 = 0x200;
-    e.x48 = 0x78;
-    e.x4C = 0xfd;
+    e.x48 = 0x178;
+    e.x4C = 0x1fd;
     sub_08055B2C(a, b, c, d, &e);
     }
 }

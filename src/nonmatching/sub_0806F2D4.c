@@ -1,4 +1,4 @@
-/* NONMATCHING: o/out registers swapped (r5/r4 vs r4/r5) and the ROM hoists a zero into r8 for gUnk_030006F0.x08 = 0; cause not found */
+/* NONMATCHING: o/out registers swapped (r5/r4 vs r4/r5) and the ROM hoists a zero into r8 (movs r2,#0; mov r8,r2 right after the first call) used for gUnk_030006F0.x08 = 0. The chained `r = o->x41 = sub_08006C30(...)` puts strb before the zero-extension as in the ROM (86 -> 78 diff lines) but then CSE keeps the 0xFF mask in r8 instead of the 0 (the second zero-extension becomes ands). Source of the hoisted 0 not found; decl orders and r types do not change it */
 #include "player.h"
 
 extern struct Player *gUnk_030019AC;
@@ -24,11 +24,11 @@ void sub_0806F2D4(struct Player *o)
     *(u32 *)(o->x84 + 8) |= 0x8000;
     pos[0] = ((o->x + o->x30) >> 8) + (((u8 *)o->x84)[1] >> 1);
     pos[1] = (o->y >> 8) + 4;
-    r = sub_08006C30(o, pos, out); o->x41 = r;
+    r = o->x41 = sub_08006C30(o, pos, out);
     if (r != 0x31 && r != 0x2C && r != 0x32 && r != 0x2D && r != 0x33) {
         pos[0] = (o->x >> 8) + (((u8 *)o->x84)[1] >> 1);
         pos[1] = ((o->y + o->x32) >> 8) + 4;
-        r = sub_08006C30(o, pos, out); o->x41 = r;
+        r = o->x41 = sub_08006C30(o, pos, out);
     }
     if (r == 0x31) {
         o->x40 ^= 1;

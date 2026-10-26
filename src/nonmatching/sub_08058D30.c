@@ -1,4 +1,4 @@
-/* NONMATCHING: register allocation (params/dma/oam base in different regs, extra stack slot); logic of the 3 sprite pieces + DMA tail is right */
+/* NONMATCHING: writing the last sprite (tail) in both arms like sub_0805DB44 fixed the param/dy registers (525 -> 98 diff lines). Left: ROM keeps the shared 0x84000020 ctrl pseudo in r8 (first made by adds r2,#0x1e from 0x84000002, reload_cse_move2add) and gUnk_0865732C rematerialized; ours local-allocs the ctrl constant (one block), it gets spilled to its REG_EQUIV and reloaded from the pool, and keeps gUnk_0865732C in sb */
 #include "player.h"
 
 extern s32 gUnk_030009C4;
@@ -77,18 +77,24 @@ void sub_08058D30(u16 *oamIndex, u16 *tileNum, u16 *vramOffset)
     if (gUnk_030003C8 == 1) {
         DMA3_SET(gUnk_0854337C, &gUnk_03000EA0[*oamIndex], 0x84000002);
         DMA3_SET(gUnk_08543384 + (gUnk_030003DE << 10), 0x06010000 + *vramOffset, 0x84000100);
+        gUnk_03000EA0[*oamIndex].tileNum += *tileNum;
+        gUnk_03000EA0[*oamIndex].hFlip = 1;
+        gUnk_03000EA0[*oamIndex].paletteNum = 0;
+        gUnk_03000EA0[*oamIndex].x = (gUnk_030003E4 >> 8) - (gUnk_030012A0 >> 1);
+        gUnk_03000EA0[*oamIndex].y = (gUnk_030019AC->y >> 8) - (gUnk_03001710 >> 1);
+        (*oamIndex)++;
+        *tileNum += 0x20;
+        *vramOffset += 0x400;
     } else if (gUnk_030003C8 == 2) {
         DMA3_SET(gUnk_0851F560, &gUnk_03000EA0[*oamIndex], 0x84000002);
         DMA3_SET(gUnk_0851F568 + (gUnk_030003DE << 10), 0x06010000 + *vramOffset, 0x84000100);
-    } else {
-        return;
+        gUnk_03000EA0[*oamIndex].tileNum += *tileNum;
+        gUnk_03000EA0[*oamIndex].hFlip = 1;
+        gUnk_03000EA0[*oamIndex].paletteNum = 0;
+        gUnk_03000EA0[*oamIndex].x = (gUnk_030003E4 >> 8) - (gUnk_030012A0 >> 1);
+        gUnk_03000EA0[*oamIndex].y = (gUnk_030019AC->y >> 8) - (gUnk_03001710 >> 1);
+        (*oamIndex)++;
+        *tileNum += 0x20;
+        *vramOffset += 0x400;
     }
-    gUnk_03000EA0[*oamIndex].tileNum += *tileNum;
-    gUnk_03000EA0[*oamIndex].hFlip = 1;
-    gUnk_03000EA0[*oamIndex].paletteNum = 0;
-    gUnk_03000EA0[*oamIndex].x = (gUnk_030003E4 >> 8) - (gUnk_030012A0 >> 1);
-    gUnk_03000EA0[*oamIndex].y = (gUnk_030019AC->y >> 8) - (gUnk_03001710 >> 1);
-    (*oamIndex)++;
-    *tileNum += 0x20;
-    *vramOffset += 0x400;
 }

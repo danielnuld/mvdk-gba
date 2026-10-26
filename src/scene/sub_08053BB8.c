@@ -1,6 +1,3 @@
-/* NONMATCHING: one register. The ROM stores l.x0C = 0 from a fresh `movs rX, #0` (after the shared zero register r4
- * is set, or at the top of the function in sub_08053BB8), while this C reuses r4 for it. Tried: u8/u16/s16/s32 `id`
- * counters (`l.x0C = id++`, as sub_08053CD0 does with sl), bitfields, a cast-pointer store, s16 field. */
 #include "player.h"
 
 /* a layer/sprite description passed to sub_08055FB8 (0x50 bytes) */
@@ -43,11 +40,13 @@ void sub_08055B2C(u32, u32, u32, u32, struct SceneLayer *);
 void sub_08053BB8(u32 a, u32 b, u32 c, u32 d)
 {
     struct SceneLayer l;
+    u8 id = 0;
 
     l.x00 = gUnk_082EB2B0;
     l.x04 = gUnk_082EB2B8;
     l.x08 = gUnk_082EB244;
-    l.x0C = 0;
+    l.x0C = id;
+    id++;
     l.x10 = 0x4800;
     l.x14 = 0x3000;
     l.x18 = 0;
@@ -69,7 +68,7 @@ void sub_08053BB8(u32 a, u32 b, u32 c, u32 d)
     l.x00 = gUnk_080C83A8;
     l.x04 = gUnk_080C83B0;
     l.x08 = gUnk_080C833C;
-    l.x0C = 1;
+    l.x0C = id;
     l.x10 = 0x4800;
     l.x14 = 0x3000;
     l.x18 = 0;

@@ -1,4 +1,7 @@
-/* NONMATCHING: ROM hoists a shared 'movs r3,#0' (the 0 of the sub_08071990 args) above the first global store of each arm; ours emits movs r1,#0 per arm */
+/* NONMATCHING: one instruction placed differently: the ROM sets the shared 0 of the sub_08071990 args
+ * (movs r3, #0) between the asrs and the strh of the first global store of each arm; z = 0 before the stores puts it
+ * first, z = 0 after the first store puts it after the strh. Tried: no z (literal 0s: worse), z at the top, inside the
+ * x04 test, u8/u16/s32 z, a temp for the stored value. */
 #include "player.h"
 
 struct Res {

@@ -1,8 +1,9 @@
 /* NONMATCHING: one instruction. Where the flags word is read a second time (f = a->x1C, 0x08041E3A) the ROM loads
- * it into r0 and copies it to r5 (ldr r0, [r5, #0x1c]; adds r5, r0, #0); here combine folds them into ldr r5, [r5, #0x1c],
- * so the code is 2 bytes short (pool alignment hides it in the size) and the pool loads shift. Tried: u32/s32 field and variable, no variable (a->x1C at every
- * test), a copy through a block-scoped temp, an inline helper taking the flags, const fields, a bitfield union.
- */
+ * it into r0 and copies it to r5 (ldr r0, [r5, #0x1c]; adds r5, r0, #0); here the load goes straight to r5 (expand
+ * already loads into f's pseudo, so combine is not the cause), so the code is 2 bytes short and the pool loads shift.
+ * Tried: u32/s32 field and variable, no variable (a->x1C at every test), a copy through a block-scoped temp, an inline
+ * helper taking the flags, const fields, a bitfield union, a volatile read, `if ((f = a->x1C) < 0)`, a->x1C instead of
+ * f in any subset of the later tests, f set at the end of each arm of the else-if chain. */
 #include "player.h"
 
 struct EffectAnim {

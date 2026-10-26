@@ -1,4 +1,3 @@
-/* NONMATCHING: only registers differ: the hit-box locals get r5/ip swapped (ROM: left=ip, top=r5) */
 #include "player.h"
 
 struct Item {
@@ -104,12 +103,19 @@ void sub_08067E28(struct Player *o)
     }
     if (gUnk_030019AC->x5C & 0x2000000) {
         struct Player *q = &gPlayer[gUnk_030019AC->x48];
-        s32 l = o->boxLeft, r = o->boxRight, t = o->boxTop, b = o->boxBottom;
-        s16 *hb = (s16 *)q->hitbox;
-        s32 ql = q->x + hb[2];
-        s32 qr = q->x + hb[3];
-        s32 qt = q->y + hb[0];
-        s32 qb = q->y + hb[1];
+        s32 t, r, b, l;
+        s16 *hb;
+        s32 ql, qr, qt, qb;
+
+        l = o->boxLeft;
+        r = o->boxRight;
+        t = o->boxTop;
+        b = o->boxBottom;
+        hb = (s16 *)q->hitbox;
+        ql = q->x + hb[2];
+        qr = q->x + hb[3];
+        qt = q->y + hb[0];
+        qb = q->y + hb[1];
 
         if (r > ql && l < qr && t < qb && b > qt) {
             gUnk_03001978 = 1;

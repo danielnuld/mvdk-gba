@@ -1,4 +1,4 @@
-/* NONMATCHING: logic and loop strength reduction match; register allocation differs (ROM: q=sb, ox=r8, dist=r7, i and type spilled) */
+/* NONMATCHING: block-scoped a/b/d per branch fixed most of the allocation (313 -> 26 diff lines). Left: ox and &o->x40 swap ip/r8 (ROM ox=r8, x40=ip; declaration orders do not change it), and the abs-ternary true arm: ROM ble ok; b next, ours bgt next (long) + b ok */
 #include "player.h"
 
 struct Obj09Anim {
@@ -27,11 +27,8 @@ void sub_0804A644(struct Player *p, u16 anim, u8 flip, u8 palette, struct Obj09A
 u8 sub_08052C7C(struct Player *o, u8 type, s32 dist)
 {
     struct Player *q;
-    struct Act *a;
-    struct Act *b;
     s32 i;
     s32 ox, oy;
-    s32 d;
 
     q = gPlayer;
     ox = o->x + (((struct Act *)o->x84)->x01 << 7);
@@ -40,7 +37,8 @@ u8 sub_08052C7C(struct Player *o, u8 type, s32 dist)
         if (q->x98 == 0)
             continue;
         if (q->x00 == type) {
-            a = (struct Act *)q->x84;
+            struct Act *a = (struct Act *)q->x84;
+            s32 d;
             if (!(a->x0C & 2))
                 continue;
             if (q->y + (a->x02 << 8) != oy)
@@ -54,7 +52,8 @@ u8 sub_08052C7C(struct Player *o, u8 type, s32 dist)
             o->x3A = 0;
             return 1;
         } else if (q->x00 == 0x7B) {
-            b = (struct Act *)q->x84;
+            struct Act *b = (struct Act *)q->x84;
+            s32 d;
             if (!(b->x0C & 0x4000))
                 continue;
             if (q->y != o->y && q->y + 0x1000 < o->y)
@@ -68,7 +67,8 @@ u8 sub_08052C7C(struct Player *o, u8 type, s32 dist)
             o->x3A = 0;
             return 1;
         } else if (q->x00 == 0x7D) {
-            a = (struct Act *)q->x84;
+            struct Act *a = (struct Act *)q->x84;
+            s32 d;
             if (!(a->x0C & 0x400))
                 continue;
             if (q->y != o->y && q->y - 0x1000 != o->y)
@@ -82,7 +82,8 @@ u8 sub_08052C7C(struct Player *o, u8 type, s32 dist)
             o->x4C = -1;
             return 1;
         } else if (q->x00 == 0x7E) {
-            a = (struct Act *)q->x84;
+            struct Act *a = (struct Act *)q->x84;
+            s32 d;
             if (!(a->x0C & 0x400))
                 continue;
             if (q->y != o->y && q->y + 0x1000 < o->y)
@@ -96,7 +97,8 @@ u8 sub_08052C7C(struct Player *o, u8 type, s32 dist)
             o->x4C = -1;
             return 1;
         } else if (q->x00 == 0x7F) {
-            a = (struct Act *)q->x84;
+            struct Act *a = (struct Act *)q->x84;
+            s32 d;
             if (!(a->x0C & 0x400))
                 continue;
             if (q->y - 0x1000 != o->y)

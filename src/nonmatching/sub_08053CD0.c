@@ -1,4 +1,13 @@
-/* NONMATCHING: logic complete (level-intro scene: ~24 layer fills through sub_08055FB8, then the object scripts via sub_080572E0/sub_080565C0/sub_080566E0/sub_080572B8). Instruction stream matches the ROM except register allocation (ROM has a 0xc0 frame with the count/p/fl2/s spills at sp+0xb0.., ours 0x98), the prologue bitfield extracts of p[1] (ROM lsls 24 + lsrs 30/26), (s8)gUnk_03000BB4 sign extension that gcc folds, and the cnt==0 test of the loop; ~240 diff lines of ~1970, scratch/lift.py regenerated the layer stores from the ROM. */
+/* NONMATCHING: 174 diff lines of ~1970, all registers except the loop. Logic complete (level-intro scene: ~24 layer
+ * fills through sub_08055FB8, then the object scripts via sub_080572E0/sub_080565C0/sub_080566E0/sub_080572B8).
+ * Fixed this round: the 0xc0 frame (sub_080572B8 takes a 0x34-byte struct, as in sub_08053A70, so fin is struct Fin),
+ * the gUnk_03001BD8[0..2] load order and table-load position (block locals w/l/k, u32 n, an explicit byte-offset
+ * read), the p[1] extracts (u32 fl: (u8)fl >> 6 and ((u8)fl >> 2) & 0xF give lsls 24 + lsrs 30/26), gUnk_03000BB4 is
+ * s8, and the spill-slot order (cnt/p/fl2 at sp+b0/b4/b8 follows declaration order: bit, cnt, v, i, p, fl2, ...).
+ * Left: (1) bit lives in r8 in the ROM, r5 here (one mov r8 short, so the pools shift by 2); (2) the cnt loop: the ROM
+ * has a u16 i (lsls/lsrs 16 increment), recomputes i * 9 each pass and keeps the entry test as `cmp i, cnt`; a u16 i
+ * here folds the entry test to cnt != 0, a u32 i keeps it but strength-reduces i * 9 (and (u16) increments on a u32 i
+ * change the frame). */
 #include "global.h"
 
 struct Ent {
@@ -39,7 +48,7 @@ struct Evt {
 
 extern u8 gUnk_03001BD8[3];
 extern u8 gUnk_03000B80;
-extern u8 gUnk_03000BB4;
+extern s8 gUnk_03000BB4;
 extern u8 gUnk_03000C28;
 extern u8 gUnk_030009D4;
 extern s32 gUnk_03001BE8;
@@ -109,7 +118,17 @@ void sub_08055FB8(struct Ent *e);
 void sub_080572E0(struct Rec *r);
 void sub_080565C0(struct Snd *t);
 void sub_080566E0(struct Evt *v);
-void sub_080572B8(u32 *u);
+struct Fin {
+    u32 x00;
+    u8 pad04[0x30];
+};
+
+void sub_080572B8(struct Fin *u);
+
+struct HdrFlags {
+    u8 lo:2;
+    u8 hi:6;
+};
 
 void sub_08053CD0(void)
 {
@@ -117,22 +136,29 @@ void sub_08053CD0(void)
     struct Rec rec;
     struct Snd snd;
     struct Evt evt;
-    u32 fin;
-    u8 idx = 0;
-    u8 fl, fl2, cnt, v;
+    struct Fin fin;
     u32 bit;
-    s32 s;
-    u16 i;
+    u8 cnt;
+    u8 v;
+    u32 i;
     u8 *p;
+    u8 fl2;
+    s32 s;
+    u32 fl;
+    u8 idx = 0;
 
-    p = (u8 *)(gUnk_08AF43E4[gUnk_03001BD8[1] * 2 + gUnk_03001BD8[0] * 48 + gUnk_03001BD8[2]] + (u32)gUnk_08AF43E4);
+    {
+        u8 w = gUnk_03001BD8[0], l = gUnk_03001BD8[1], k = gUnk_03001BD8[2];
+        u32 n = l * 2 + w * 48 + k;
+        p = (u8 *)(*(s16 *)((u8 *)gUnk_08AF43E4 + n * 2) + (u32)gUnk_08AF43E4);
+    }
     fl = p[1];
-    bit = fl >> 6;
-    cnt = (fl >> 2) & 0xF;
+    bit = (u8)fl >> 6;
+    cnt = ((u8)fl >> 2) & 0xF;
     fl2 = fl & 2;
     if (gUnk_03001BD8[2] == 0 && gUnk_03001BE8 <= 0x1B1 && (gKeysPressed & 0xA))
         gUnk_03001938 |= 0x10000;
-    if (gUnk_03000C28 != 0 && gUnk_03001BD8[2] != 0 && (s8)gUnk_03000BB4 == 0)
+    if (gUnk_03000C28 != 0 && gUnk_03001BD8[2] != 0 && gUnk_03000BB4 == 0)
         return;
     e.x00 = (u32)gUnk_082EB2B0;
     e.x04 = (u32)gUnk_082EB2B8;
@@ -712,7 +738,7 @@ void sub_08053CD0(void)
         e.x4C = 0x1fd;
         sub_08055FB8(&e);
     }
-    if (gUnk_03001BD8[2] != 0 && (s8)gUnk_03000BB4 == 0) {
+    if (gUnk_03001BD8[2] != 0 && gUnk_03000BB4 == 0) {
         for (i = 0; i < cnt; i++) {
             u8 *q = p + i * 9;
             u8 f = q[2];
@@ -850,8 +876,8 @@ void sub_08053CD0(void)
         sub_080566E0(&evt);
     }
     if (gUnk_03001BD8[2])
-        fin = 0xfc;
+        fin.x00 = 0xfc;
     else
-        fin = 0x20c;
+        fin.x00 = 0x20c;
     sub_080572B8(&fin);
 }
