@@ -1,4 +1,5 @@
-/* NONMATCHING: logic complete, registers differ only (ROM: q=data+0x20 in ip, 0x04000070 pointer in r8; ours swapped). A "vu16 *cnt = 0x04000070" local for the 0x20 store (set after sp =) gets ip/r8 right but moves the mov r8 before q and swaps r1/r2 in the last loop (16 lines); statement-order permutations no better. */
+/* NONMATCHING: logic complete, registers differ only (ROM: q=data+0x20 in ip, 0x04000070 pointer in r8; ours swapped). A "vu16 *cnt = 0x04000070" local for the 0x20 store (set after sp =) gets ip/r8 right but moves the mov r8 before q and swaps r1/r2 in the last loop (16 lines); statement-order permutations no better.
+ * Round 4: *q++ in the last loop gives q a low register (18 lines); a cnt local at every position / for the 0x60/0xA0 stores: 16 lines at best. */
 #include "../lib2/snd.h"
 
 void sub_08073E1C(void);

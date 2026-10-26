@@ -1,4 +1,5 @@
-/* NONMATCHING: registers only (ROM keeps y0 in a dead r7 and spills the &pt alias in r3 across the call; we keep it in r6) */
+/* NONMATCHING: registers only (ROM keeps y0 in a dead r7 and spills the &pt alias in r3 across the call; we keep it in r6)
+ * Round 4: for-loop forms and an if-guarded do-while with p set inside: same allocation (alias in r6/r7); the permuter only cheats (early return). */
 #include "global.h"
 
 u8 *sub_08002390();

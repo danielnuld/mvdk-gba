@@ -1,4 +1,5 @@
-/* NONMATCHING: only register allocation differs: the ROM keeps a's zero-extension (r3) for all three tests (a==0/4/1) and a dead copy in r7; here CSE loses it at the a==1 test (r5/r3 swap for a/b) */
+/* NONMATCHING: only register allocation differs: the ROM keeps a's zero-extension (r3) for all three tests (a==0/4/1) and a dead copy in r7; here CSE loses it at the a==1 test (r5/r3 swap for a/b)
+ * Round 4: switch (a) { case 0/4/1 } gives exactly the ROM registers (temp r3 in every test, dead copy in r7) but a binary decision tree (cmp #1 first) for any case order or index cast; an empty a == 4 arm (else if (a == 4) {} else if (a == 1)) keeps the dead r7 copy but moves the temp to r6. */
 #include "global.h"
 
 struct Slot {

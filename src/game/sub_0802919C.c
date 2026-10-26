@@ -1,4 +1,3 @@
-/* NONMATCHING: the (s8)h==3 / ==1 tests in the H in {2,3}/{1} arms: ROM re-extends the ldrb result (lsls/asrs), we fold it to cmp; E-pointer register r3 instead of r2 */
 #include "global.h"
 
 struct Unk03000B90 {
@@ -21,7 +20,6 @@ void sub_0802919C(u32 a, s32 b)
 {
     struct Unk03000B90 *g;
     u32 t;
-    u32 h;
 
     gUnk_0300010E = 0;
     if (gUnk_03000BB4 != 0) {
@@ -52,18 +50,17 @@ void sub_0802919C(u32 a, s32 b)
         return;
     }
     gUnk_03000DD0 = a;
-    h = (u8)gUnk_03000B80;
-    if ((u8)(h - 4) <= 1) {
+    if ((u8)(gUnk_03000B80 - 4) <= 1) {
         gUnk_0300010C = 8;
         gUnk_0300010D = 0x17;
-    } else if ((u8)(h - 2) <= 1) {
+    } else if ((u8)(gUnk_03000B80 - 2) <= 1) {
         gUnk_03000DF8 = a;
         gUnk_03000DD0 = a;
         gUnk_0300010C = 6;
         gUnk_03000DF4 = a;
-        if ((s8)h == 3)
+        if (gUnk_03000B80 == 3)
             gUnk_03000DF4 = a + 6;
-    } else if ((s8)h == 1) {
+    } else if (gUnk_03000B80 == 1) {
         gUnk_0300010E = 1;
         gUnk_03000DF8 = b;
         gUnk_03000DD0 = a;

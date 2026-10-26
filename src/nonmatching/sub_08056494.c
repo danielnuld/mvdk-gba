@@ -1,4 +1,5 @@
-/* NONMATCHING: registers only: r and t swap (ROM: r in r3 caller-saved around sub_08034238, t in r7), *pp's address in r2 instead of r0. 'r = l = o->x00' (not l = r) and declaration order searches got it from 74 to 34 diff lines. */
+/* NONMATCHING: registers only: r and t swap (ROM: r in r3 caller-saved around sub_08034238, t in r7), *pp's address in r2 instead of r0. 'r = l = o->x00' (not l = r) and declaration order searches got it from 74 to 34 diff lines.
+ * Round 4 (.lreg): l 6 refs/55 insns, r 5/50, t 5/52, b 5/47; t gets the lowest priority (r3) here, the ROM gives it to r. Declaration orders and every simple-path assignment form: no change. */
 #include "player.h"
 
 struct Unk08056494 {
