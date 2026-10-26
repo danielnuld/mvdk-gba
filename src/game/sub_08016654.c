@@ -1,4 +1,3 @@
-/* NONMATCHING: only the two BLDCNT/BLDALPHA blocks differ: ROM emits "movs r0,#0xf" (the 0xF - *p operand) before "movs r4,#0xf" (the stored 0xF), ours the other way round (same issue as sub_080161AC/sub_080163F4) */
 #include "global.h"
 #include "gba.h"
 
@@ -37,7 +36,7 @@ void sub_08016654(void)
         } else if (c <= 5) {
             r = sub_080103C8(gUnk_03000B80, u - 1);
             if (r) {
-                s32 k;
+                register s32 k asm("r0");
                 u16 *p;
                 u32 z;
                 volatile u16 *b;
@@ -82,7 +81,7 @@ void sub_08016654(void)
                     REG_BLDALPHA = 0xF;
                     sub_08071990(0xB1, 8, 0x10, 0x40, z, 0x80, z);
                 } else if (gUnk_03000081 == 7) {
-                    s32 k;
+                    register s32 k asm("r0");
                     u16 *p;
                     u32 z;
                     volatile u16 *b;

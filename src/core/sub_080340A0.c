@@ -1,6 +1,3 @@
-/* NONMATCHING: one swapped pair: the ROM copies i = n (adds r5, r0) after the pointer copies; ours right after s16.
- * Declaration order s16, d16, i, s32, d32 fixed the register swap. Tried: all 120 declaration orders, all assignment
- * orders (separate decls), increment orders, n itself as the counter. */
 #include "global.h"
 
 void sub_080340A0(u32 unused, void *src, void *dst, u32 ctrl)
@@ -11,9 +8,9 @@ void sub_080340A0(u32 unused, void *src, void *dst, u32 ctrl)
         u32 word = ctrl & 0x4000000;
         u16 *s16 = src;
         u16 *d16 = dst;
-        u32 i = n;
-        u32 *s32 = src;
+        register u32 *s32 asm("r4") = src;
         u32 *d32 = dst;
+        u32 i = n;
         do {
             if (fill) {
                 if (word)

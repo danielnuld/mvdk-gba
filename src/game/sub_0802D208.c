@@ -1,4 +1,3 @@
-/* NONMATCHING: layout/regs: 9C8==4 branch polarity, sub_080148F0 else-arm placement, &gUnk_030001A0 not kept in r4 at L3EA */
 #include "global.h"
 
 struct Menu {
@@ -44,7 +43,6 @@ static inline void set(u8 a, u8 b, u8 c, u8 d)
 void sub_0802D208(void)
 {
     s32 t;
-    u32 r;
 
     if (gUnk_03000DCC != 0) {
         sub_08029EB4();
@@ -58,9 +56,12 @@ void sub_0802D208(void)
     sub_080331FC();
     t = ++gUnk_03000B54;
     if (gUnk_030009C8 == 4) {
-        if (gUnk_030001A0.x04 & 1)
-            goto L3EA;
-        goto L3FE;
+        if (gUnk_030001A0.x04 & 1) {
+            if (gKeysPressed & 0xA)
+                sub_080070E8(gUnk_030001A0.x06, 1);
+        }
+        if (!(gUnk_030001A0.x04 & 2))
+            sub_080070E8(gUnk_030001A0.x06, 1);
     } else {
         u8 st = gUnk_030001A0.x07;
 
@@ -72,8 +73,8 @@ void sub_0802D208(void)
             if (gUnk_030001A0.x04 & 2)
                 goto L452;
             set(3, 0x2C, 8, 4);
-            r = 0x1E;
-            goto L40C;
+            sub_080070E8(0x1E, 1);
+            goto L452;
         } else if (st == 4) {
             if ((gUnk_030001A0.x04 & 1) && t > 0xB4 && (gKeysPressed & 0xA)) {
                 if (sub_080148F0(0x400000) != 0) {
@@ -86,12 +87,12 @@ void sub_0802D208(void)
             if (gUnk_030001A0.x04 & 2)
                 goto L452;
             if (sub_080148F0(0x400000) != 0) {
-                r = 8;
+                sub_080070E8(8, 1);
             } else {
                 sub_080148A4(0x400000, 1);
-                r = 0x20;
+                sub_080070E8(0x20, 1);
             }
-            goto L40C;
+            goto L452;
         } else if (st == 1) {
             if ((gUnk_030001A0.x04 & 1) && t > 0xB4 && (gKeysPressed & 0xA)) {
                 u32 v = sub_08014BB4();
@@ -110,26 +111,22 @@ void sub_0802D208(void)
                 u32 v = sub_08014BB4();
 
                 if (v != 0) {
-                    r = 8;
+                    sub_080070E8(8, 1);
                 } else {
                     gUnk_03000B58 = v;
                     sub_080148A4(0x1000000, 1);
-                    r = 0x20;
+                    sub_080070E8(0x20, 1);
                 }
             }
-            goto L40C;
+            goto L452;
         } else if (st == 0) {
             if ((gUnk_030001A0.x04 & 1) && t > 5) {
-            L3EA:
                 if (gKeysPressed & 0xA)
                     sub_080070E8(gUnk_030001A0.x06, 1);
             }
-        L3FE:
             if (gUnk_030001A0.x04 & 2)
                 goto L452;
-            r = gUnk_030001A0.x06;
-        L40C:
-            sub_080070E8(r, 1);
+            sub_080070E8(gUnk_030001A0.x06, 1);
         } else {
             if ((gUnk_030001A0.x04 & 1) && t > 0xB4 && (gKeysPressed & 0xA))
                 sub_080070E8(gUnk_030001A0.x06, 1);

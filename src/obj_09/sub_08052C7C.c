@@ -1,4 +1,3 @@
-/* NONMATCHING: block-scoped a/b/d per branch fixed most of the allocation (313 -> 26 diff lines). Left: ox and &o->x40 swap ip/r8 (ROM ox=r8, x40=ip; declaration orders do not change it), and the abs-ternary true arm: ROM ble ok; b next, ours bgt next (long) + b ok */
 #include "player.h"
 
 struct Obj09Anim {
@@ -44,8 +43,13 @@ u8 sub_08052C7C(struct Player *o, u8 type, s32 dist)
             if (q->y + (a->x02 << 8) != oy)
                 continue;
             d = ox - q->x;
-            if (d - (a->x01 << 7) >= 0 ? d - (a->x01 << 7) > dist : (a->x01 << 7) - d > dist)
-                continue;
+            if (d - (a->x01 << 7) >= 0) {
+                if (d - (a->x01 << 7) <= dist)
+                    goto ok0;
+            } else if ((a->x01 << 7) - d <= dist)
+                goto ok0;
+            continue;
+        ok0:
             if (gUnk_03000398.y + 0x2000 > o->y)
                 continue;
             sub_0804A644(o, 0x22, o->x40, gUnk_030003AD, gUnk_080B77F4);
@@ -59,8 +63,13 @@ u8 sub_08052C7C(struct Player *o, u8 type, s32 dist)
             if (q->y != o->y && q->y + 0x1000 < o->y)
                 continue;
             d = ox - q->x;
-            if (d - (b->x01 << 7) >= 0 ? d - (b->x01 << 7) > dist : (b->x01 << 7) - d > dist)
-                continue;
+            if (d - (b->x01 << 7) >= 0) {
+                if (d - (b->x01 << 7) <= dist)
+                    goto ok1;
+            } else if ((b->x01 << 7) - d <= dist)
+                goto ok1;
+            continue;
+        ok1:
             if (gUnk_03000398.y + 0x2000 > o->y)
                 continue;
             sub_0804A644(o, 0x22, o->x40, gUnk_030003AD, gUnk_080B77F4);
@@ -74,8 +83,13 @@ u8 sub_08052C7C(struct Player *o, u8 type, s32 dist)
             if (q->y != o->y && q->y - 0x1000 != o->y)
                 continue;
             d = ox - q->x;
-            if (d - (a->x01 << 7) >= 0 ? d - (a->x01 << 7) > dist : (a->x01 << 7) - d > dist)
-                continue;
+            if (d - (a->x01 << 7) >= 0) {
+                if (d - (a->x01 << 7) <= dist)
+                    goto ok2;
+            } else if ((a->x01 << 7) - d <= dist)
+                goto ok2;
+            continue;
+        ok2:
             sub_0804A644(o, 0x2A, o->x40, gUnk_030003AD, gUnk_080B77F4);
             o->x3A = 0;
             o->x5C &= ~0xFF;
@@ -89,8 +103,13 @@ u8 sub_08052C7C(struct Player *o, u8 type, s32 dist)
             if (q->y != o->y && q->y + 0x1000 < o->y)
                 continue;
             d = ox - q->x;
-            if (d - (a->x01 << 7) >= 0 ? d - (a->x01 << 7) > dist : (a->x01 << 7) - d > dist)
-                continue;
+            if (d - (a->x01 << 7) >= 0) {
+                if (d - (a->x01 << 7) <= dist)
+                    goto ok3;
+            } else if ((a->x01 << 7) - d <= dist)
+                goto ok3;
+            continue;
+        ok3:
             sub_0804A644(o, 0x2A, o->x40, gUnk_030003AD, gUnk_080B77F4);
             o->x3A = 0;
             o->x5C &= ~0xFF;
@@ -104,8 +123,13 @@ u8 sub_08052C7C(struct Player *o, u8 type, s32 dist)
             if (q->y - 0x1000 != o->y)
                 continue;
             d = ox - q->x;
-            if (d - (a->x01 << 7) >= 0 ? d - (a->x01 << 7) > dist : (a->x01 << 7) - d > dist)
-                continue;
+            if (d - (a->x01 << 7) >= 0) {
+                if (d - (a->x01 << 7) <= dist)
+                    goto ok4;
+            } else if ((a->x01 << 7) - d <= dist)
+                goto ok4;
+            continue;
+        ok4:
             sub_0804A644(o, 0x2A, o->x40, gUnk_030003AD, gUnk_080B77F4);
             o->x3A = 0;
             o->x5C &= ~0xFF;

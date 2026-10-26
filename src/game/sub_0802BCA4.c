@@ -1,4 +1,3 @@
-/* NONMATCHING: the inlined sub_0802BE18 check keeps 0x68 in r3 in the ROM (agbcc folds it); then &h hoist is placed after the loop init, stack slots */
 #include "global.h"
 
 struct Pkg {
@@ -46,8 +45,10 @@ extern u8 gUnk_03001730[];
 extern void *sub_08034854(u32 size);
 extern void CpuSet(void *src, void *dst, u32 ctrl);
 
-static inline u32 check(struct Pkg *p, u8 n)
+static inline u32 check(struct Pkg *p)
 {
+    register u32 n asm("r3") = 0x68;
+
     if (p == NULL)
         return 0;
     if ((s32)p->flags >= 0)
@@ -66,14 +67,15 @@ void sub_0802BCA4(struct Pkg *p, u32 flag)
     struct Rec *q;
     u32 size;
     u32 i;
-    u32 z;
+    volatile u32 z;
     u16 h[1];
+    u16 *hp;
     u32 *d;
     struct Ent12 *s;
     u32 off;
     u8 *buf;
 
-    if (check(p, 0x68)) {
+    if (check(p)) {
         q = (struct Rec *)((u8 *)p + p->x68);
     } else {
         if (flag == 0) {
@@ -91,11 +93,11 @@ void sub_0802BCA4(struct Pkg *p, u32 flag)
     else
         CpuSet(gUnk_0800169C, buf, (size << 10) >> 11);
     gUnk_03000C90.x14 = (u32)sub_08034854(q->x02 * 16 + 1);
-    d = &gUnk_03000C90.x0C;
-    for (i = 1; (s32)i >= 0; i--)
-        *d++ = (u32)sub_08034854(0x1C8);
+    hp = h;
+    for (i = 0; (s32)i < 2; i++)
+        (&gUnk_03000C90.x0C)[i] = (u32)sub_08034854(0x1C8);
     z = 0;
-    CpuSet(&z, (void *)gUnk_03000C90.x14, q->x02 * 4 | 0x05000000);
+    CpuSet((void *)&z, (void *)gUnk_03000C90.x14, q->x02 * 4 | 0x05000000);
     for (i = 0; (s32)i < q->x02; i++) {
         u32 *dst = (u32 *)(gUnk_03000C90.x14 + i * 16);
         s = (struct Ent12 *)((u8 *)q + 4) + i;
@@ -105,12 +107,12 @@ void sub_0802BCA4(struct Pkg *p, u32 flag)
     }
     gUnk_03000C70.x18 = q->x02;
     gUnk_03000C70.x14 = gUnk_03000C90.x14;
-    off = q->x00 * 4;
-    gUnk_03000C70.x00 = *(u32 *)(off + (u32)gUnk_0807BB30);
-    h[0] = 0;
-    CpuSet(h, gUnk_03001730, 0x01000008);
-    gUnk_03000C70.x08 = off + (u32)gUnk_03001730;
-    gUnk_03000C70.x0C = off + (u32)gUnk_03001730 + 2;
+    off = q->x00;
+    gUnk_03000C70.x00 = gUnk_0807BB30[off];
+    *hp = 0;
+    CpuSet(hp, gUnk_03001730, 0x01000008);
+    gUnk_03000C70.x08 = (u32)&((u32 *)gUnk_03001730)[off];
+    gUnk_03000C70.x0C = (u32)&((u16 *)gUnk_03001730)[off * 2 + 1];
     gUnk_03000C70.x04 = 0x04000005;
     gUnk_03000C90.x00 = gUnk_03000C70.x00;
     gUnk_03000C90.x04 = gUnk_03000C90.x10;

@@ -1,7 +1,3 @@
-/* NONMATCHING: only registers/load order differ (gPlayer and 0xB0 constant swap r8/sb; gPlayer loaded after the mul in
- * the 2nd index). .greg: both GCSE pseudos (&gPlayer, 0xB0) have 3 refs; 0xB0 lives 80 vs 84, so it wins r8. The ROM
- * loads gPlayer before the mul at the 2nd index, which would end &gPlayer's life first; &gPlayer[i], gPlayer + i,
- * (u32)gPlayer + i * sizeof, an integer base local, and a static inline Slot(i) all keep the mul first. */
 #include "player.h"
 
 struct ActList {
@@ -39,7 +35,6 @@ void sub_0804106C(void);
 u8 sub_08061AD0(struct Player *o)
 {
     struct Player *p;
-    struct Player *q;
     s32 b;
     u32 x;
     u32 y;
@@ -86,9 +81,13 @@ u8 sub_08061AD0(struct Player *o)
                 y = p->y;
                 sub_08039B64(p->x3D);
                 i = sub_08038DF4(0xFF, 0xC1, 0, 0, 0, 0);
-            q = (struct Player *)(i * sizeof(struct Player) + (u32)gPlayer);
-                q->x = x - 0x800;
-                q->y = y - 0x800;
+                {
+                    struct Player *g = gPlayer;
+                    register struct Player *r asm("r1") = (struct Player *)(i * sizeof(struct Player) + (u32)g);
+                    register s32 k asm("r2") = -0x800;
+                    r->x = x + k;
+                    r->y = y + k;
+                }
                 sub_0804106C();
             } else {
                 o->x4C = -1;
