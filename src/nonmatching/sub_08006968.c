@@ -1,0 +1,24 @@
+/* NONMATCHING: the loop body; ROM keeps two separate (G + 0x108) + i*4 address computations with 0x108 rematerialized, we CSE them into one */
+#include "global.h"
+
+struct H {
+    u32 a;
+    u32 count;
+    u8 pad[0x100];
+    u32 tbl[1];
+};
+
+extern struct H *gUnk_08078210;
+void sub_08034790();
+
+u32 sub_08006968(u8 *p)
+{
+    u32 i;
+
+    sub_08034790(p + *(s32 *)(p + 0x70), gUnk_08078210, 0);
+    for (i = 0; i < gUnk_08078210->count; i++) {
+        struct H *h = gUnk_08078210;
+        h->tbl[i] = (u32)h + (h->tbl[i] + 0x108);
+    }
+    return (u32)gUnk_08078210;
+}
