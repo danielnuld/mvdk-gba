@@ -1,0 +1,146 @@
+/* NONMATCHING: stack slot order of the two locals (u16 at sp+8, u32 at sp+4) and register allocation */
+#include "global.h"
+
+struct AnimFrame {
+    u8 x0;
+    u8 x1;
+    u8 pad2[6];
+    void *x8;
+    u8 padC[0x18];
+};
+
+struct AnimDef {
+    u16 x0;
+    u16 x2;
+    u16 x4;
+    u16 x6;
+    u8 x8;
+    u8 pad9[3];
+    struct AnimFrame *frames;
+    u32 *x10;
+    u32 *x14;
+};
+
+struct AnimState {
+    struct AnimDef *def;
+    u16 x4;
+    u16 x6;
+    u16 x8;
+    u16 xA;
+    u8 xC;
+    u8 xD;
+    u16 xE;
+    u8 x10;
+    u8 pad11[3];
+};
+
+struct Ent {
+    s32 id;
+    u8 x4;
+    u8 x5;
+    u8 x6;
+    u8 pad7[0xD];
+};
+
+struct Menu {
+    u8 x0;
+    u8 x1;
+    u8 pad2[2];
+    struct Ent ents[3];
+    struct Ent items[6];
+    s32 xB8;
+    u8 padBC[4];
+    u32 xC0;
+    void (*xC4)(void);
+    void (*xC8)(u16 *);
+};
+
+struct G {
+    struct AnimState anim[14];
+    u8 *x118;
+    u8 *x11C;
+    u8 x120[0x800];
+    u8 x920[0x800];
+    u8 pad1120[4];
+    s32 x1124;
+    struct Menu *x1128;
+    s16 x112C;
+    s16 x112E;
+};
+
+extern struct G *gUnk_030000FC;
+extern u8 gUnk_03000EA0[];
+
+u32 sub_08029C20(void);
+void sub_0801B2CC(void *p);
+void sub_08028128(struct AnimState *a);
+void sub_0802834C(struct Menu *m, s32 sel);
+void sub_080281C8(void *a, u32 x, u32 y, u16 *idx, s32 flag);
+void sub_0801B4BC(void);
+
+#define DMA3_SET(src, dst, ctrl)                                \
+    {                                                           \
+        volatile u32 *dma = (volatile u32 *)0x040000D4;         \
+        dma[0] = (u32)(src);                                    \
+        dma[1] = (u32)(dst);                                    \
+        dma[2] = (ctrl);                                        \
+        dma[2];                                                 \
+    }
+
+void sub_08028E44(void)
+{
+    u16 v;
+    u32 fill;
+    struct Ent *e;
+    struct AnimState *a;
+    s32 i;
+    u32 x, y, x2, step;
+
+    fill = 0xA0;
+    v = 0;
+    e = &gUnk_030000FC->x1128->ents[gUnk_030000FC->x1124];
+    a = gUnk_030000FC->anim;
+    if (e->id == -1)
+        a = &gUnk_030000FC->anim[4];
+    if (sub_08029C20() == 0)
+        sub_0801B2CC(a->def->frames[*(s16 *)&a->xA].x8);
+    DMA3_SET(&fill, gUnk_03000EA0, 0x85000100);
+    for (i = 0; i < 14; i++)
+        sub_08028128(&gUnk_030000FC->anim[i]);
+    if (gUnk_030000FC->x112E != 0)
+        sub_0802834C(gUnk_030000FC->x1128, gUnk_030000FC->x1124);
+    if (gUnk_030000FC->x1128->xC8 != 0)
+        gUnk_030000FC->x1128->xC8(&v);
+    if (gUnk_030000FC->x112E != 0) {
+        struct G *g = gUnk_030000FC;
+        u8 *d1, *d2;
+        u8 *s;
+        gUnk_030000FC->x112E = 0;
+        d1 = g->x118;
+        d2 = g->x11C;
+        s = g->x120;
+        for (i = 0; i < 0x400; i += 0x400) {
+            DMA3_SET(s, d1, 0x80000400);
+            DMA3_SET((u8 *)g + i * 2 + 0x920, d2, 0x80000400);
+            d1 += 0x800;
+            d2 += 0x800;
+            s += 0x800;
+        }
+    }
+    if (e->id >= 0) {
+        x = e->x4 << 3;
+        y = e->x5 << 3;
+        x2 = e->x6 << 3;
+        sub_080281C8(gUnk_030000FC->anim, x, y, &v, 1);
+        x2 = x + (x2 - gUnk_030000FC->anim[1].def->x8);
+        sub_080281C8(&gUnk_030000FC->anim[1], x2, y, &v, 1);
+        step = gUnk_030000FC->anim[2].def->x8;
+        x += gUnk_030000FC->anim[0].def->x8;
+        for (; (s32)x < (s32)x2; x += step)
+            sub_080281C8(&gUnk_030000FC->anim[2], x, y, &v, 1);
+    } else {
+        sub_080281C8(&gUnk_030000FC->anim[4], e->x4, e->x5, &v, 1);
+    }
+    sub_0801B4BC();
+    DMA3_SET(gUnk_03000EA0, 0x07000000, 0x84000100);
+}
