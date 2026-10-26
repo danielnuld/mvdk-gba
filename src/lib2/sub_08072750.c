@@ -1,4 +1,3 @@
-/* NONMATCHING: only difference left: ROM re-zero-extends c (lsls/lsrs #0x18) before `cmp lo, c`; an s8 c gives the same pair with asrs. The embedded (c = s->x33) and byte-level x02 nibble ops fixed the ip/r7 allocation. */
 #include "../sound/snd.h"
 
 struct Tr {
@@ -25,7 +24,6 @@ struct Pat {
 void sub_08072750(struct Tr *t, struct Pat *s, u32 flag)
 {
     u8 lo;
-    u8 c;
 
     if (t->x00 & 1)
         return;
@@ -38,9 +36,9 @@ void sub_08072750(struct Tr *t, struct Pat *s, u32 flag)
         if (s->x35 & 4) {
             if (lo != s->x34)
                 goto next;
-            t->x02 = (t->x02 & 0xF0) | (c = s->x33);
+            t->x02 = (t->x02 & 0xF0) | s->x33;
             t->x04 = s->e[t->x02 & 0xF].a;
-            if (lo != c)
+            if (lo != s->x33)
                 goto next;
             t->x02 = (t->x02 << 4) | (t->x02 & 0xF);
         } else {

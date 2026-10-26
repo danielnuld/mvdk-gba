@@ -1,8 +1,7 @@
-/* NONMATCHING: register allocation only (28 lines, all the d/-1 swap): d lands in r5 and the -1 constant in r6
- * (ROM has them swapped). In .greg d is reg 25 (8 refs / 90 live, priority 3*8/90) and the -1 reg 29 (3 refs / 14
- * live, 1*3/14), so d is allocated first. The t = cond ? 0x14 : 8; d = t; form fixes the rest of the arm (was 38).
- * Tried: d = cond ? ..., if/else, d = 8 then 0x14, -1 in a local (vol or pan reused), a new variable instead of d
- * for the second half (22 lines but then vol/m swap). */
+/* NONMATCHING: 2 insns: `f = d & 4` comes out as `ands r6, r0` (f tied to the dying d) where the ROM has
+ * `movs r0,#4; ands r0, r6`. The -1 as a `register asm("r5")` local fixed the d/-1 swap (was 28 lines); a separate
+ * `r = sub_0804A244() & 1` fixed the table-load order. With d itself as an r6 register var the ands matches but
+ * the t temp then coalesces into r6 (ROM: t in r1, `adds r6, r1, #0` after the join). */
 #include "player.h"
 
 extern s16 gUnk_03001724;
@@ -18,9 +17,11 @@ s32 sub_08071990(u32, u32, u32, u32, u32, u32, u32);
 void sub_080382EC(struct Player *a, s32 b, u32 flags, s32 d)
 {
     if (d != 0xFF) {
-        if (a->x9C != -1)
-            sub_08071D9C(a->x9C);
-        a->x9C = -1;
+        u32 v = a->x9C;
+        register s32 m asm("r5") = -1;
+        if (v != m)
+            sub_08071D9C(v);
+        a->x9C = m;
         a->x46 = 0;
     }
     if (b > 0 && d != 0xFF) {
@@ -44,7 +45,7 @@ void sub_080382EC(struct Player *a, s32 b, u32 flags, s32 d)
                 gUnk_03000310++;
                 if (gUnk_03000310 > 2)
                     gUnk_03000310 = 1;
-                b = gUnk_080B51C0[gUnk_03000310][sub_0804A244() & 1] + 1;
+                { u32 r = sub_0804A244() & 1; b = gUnk_080B51C0[gUnk_03000310][r] + 1; }
             }
             gUnk_0300030C = gUnk_03000B54;
         }

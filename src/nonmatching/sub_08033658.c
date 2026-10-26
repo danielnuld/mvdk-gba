@@ -1,4 +1,4 @@
-/* NONMATCHING: registers only: gUnk_030002B0 address copy gets r6 and dy r5 (ROM: r5/r6); a/b at function scope removed the extra copy of a. Declaration-order and abs-form searches (480+ variants) did not swap them. */
+/* NONMATCHING: with dy as a register asm("r6") local the dy/address swap is gone; left: the entry loads (ROM: ldr =B8, ldr =B0, ldr [B8], ldr [B0]; ours loads B0 and its value first) and the adds r5 copy before mov ip. Loading a first (a = B8[0]; b = B0[0];) reshuffles everything (n goes to r8). */
 #include "global.h"
 
 extern s32 gUnk_030002B8[2];
@@ -13,7 +13,7 @@ s32 sub_08033658(void)
 {
     u32 n = 0;
     s32 dx;
-    s32 dy;
+    register s32 dy asm("r6");
     s32 a;
     s32 b;
     b = gUnk_030002B0[0];

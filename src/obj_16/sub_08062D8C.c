@@ -1,10 +1,3 @@
-/* NONMATCHING: 2 instructions in the new-object block of the 0xC0 arm. After `id = sub_08038DF4(...)` the ROM
- * multiplies into a copy of id (adds r2, r0, #0; muls r2, r1, r2; adds r2, r2, r3 with gPlayer in r3); a block-scoped
- * id (u8/u16/s32, gPlayer[id] or a pointer) gives muls r1, r0, r1 (product in the 0xb0 register). Reusing the
- * function-scope idx gives the ROM's shape but idx in r3 and the D48 temps in r1/r0. Fixed already: literal -1
- * (no m variable: the ROM keeps -1 from the compare in r4 and rematerialises it after the 0xC1 arm), each goto F58
- * replaced by the first goto + the label inside the py test's if, s32 v for x34, 06DC -= 0x1E then 1D4C = 06DC,
- * chained 06BE = 06BC = 0. */
 #include "player.h"
 
 extern struct Player *gUnk_030019AC;
@@ -31,7 +24,7 @@ void sub_080410B4(s32 slot, s32 sound, s32 c);
 void sub_08063134(u16);
 void sub_08039B64(u8 slot);
 u8 sub_08038DF4(u32, u32, u32, u32, u32, u32);
-void sub_0804106C(void);
+void sub_0804106C(s32);
 void sub_08031A64(u32 a, s32 x, s32 y);
 void sub_0804138C(u32 type, u32 dir, u32 x, u32 y);
 
@@ -99,9 +92,9 @@ F58:
 
                     gUnk_03001D48--;
                     gPlayer[id].x = px - 0x800;
-                    gPlayer[id].y = py - 0x800;
+                    gPlayer[id].y = py - 0x800; sub_0804106C(id);
                 }
-                sub_0804106C();
+
             }
         } else if (p->x00 == 0xC1) {
             s8 h;
@@ -119,15 +112,15 @@ F58:
                 if (h == 3) {
                     gUnk_030006B0 = 1;
                     gUnk_030006B4 = gUnk_08663C74;
-                    gUnk_030006BE = gUnk_030006BC = 0;
+                    gUnk_030006BC = gUnk_030006BE = 0;
                 } else if (h == 2) {
                     gUnk_030006B0 = 1;
                     gUnk_030006B4 = gUnk_08663C78;
-                    gUnk_030006BE = gUnk_030006BC = 0;
+                    gUnk_030006BC = gUnk_030006BE = 0;
                 } else if (h == 1) {
                     gUnk_030006B0 = 1;
                     gUnk_030006B4 = gUnk_08663C7C;
-                    gUnk_030006BE = gUnk_030006BC = 0;
+                    gUnk_030006BC = gUnk_030006BE = 0;
                 }
                 sub_0804A644(o, 0xD, o->x40, gUnk_030006B9, gUnk_08663C88);
             }
