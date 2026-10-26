@@ -1,4 +1,3 @@
-/* NONMATCHING: stack layout (ROM has the DMA fill word below the u16 whose address is passed to sub_08035108) and the registers that follow */
 #include "global.h"
 
 #define DMA3_SET(src, dst, ctrl)                        \
@@ -26,7 +25,7 @@ void sub_08035108(u16 *p);
 
 void sub_0802DBEC(void)
 {
-    u32 v;
+    volatile u32 v;
     u16 w;
     u16 *p;
     u16 *q;

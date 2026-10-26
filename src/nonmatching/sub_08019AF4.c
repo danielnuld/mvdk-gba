@@ -1,4 +1,4 @@
-/* NONMATCHING: loop 2 schedules the (s8)i sign-extension shifts apart (lsls early, asrs after the entry loads) and hoists (s8)n after the bound test; rest identical */
+/* NONMATCHING: loop 3 only: the (s8)i asrs lands after the ldrb of x01 instead of between the address adds and that ldrb. Statement order t, nn, m, j, fl, same (all 240 orders and local types tried) is the closest; a struct Ent *e pointer swaps the base/index loads */
 #include "global.h"
 
 struct Ent {
@@ -58,13 +58,7 @@ void sub_08018EE0(const u8 *t, s16 x, s16 y);
         }                                                                                            \
     }
 
-#define BODY2                                                                                        \
-    {                                                                                                \
-        s32 t = i << 24;                                                                                             \
-        s32 j = t >> 24;                                                                               \
-        s32 nn = (s8)n;                                                                                             \
-        TAIL(j == nn)                                                                             \
-    }
+#define BODY2                                                                                            {                                                                                                        s32 t, j, nn;                                                                                        u8 m, fl, same;                                                                                      t = i << 24;                                                                                         nn = (s8)n;                                                                                          m = gUnk_0300007C[i].x01;                                                                            j = t >> 24;                                                                                         fl = gUnk_0300007C[i].x00;                                                                           same = 0;                                                                                            if (j == nn && gUnk_03000082 == 2)                                                                       same = 1;                                                                                        if (fl) {                                                                                                if (same) {                                                                                              if ((m & 0xC0) == 0xC0)                                                                                  sub_08018E38(gUnk_08079354, gUnk_080789BC[j].x + 0x22, gUnk_080789BC[j].y - 8);             } else {                                                                                                 if ((m & 0xC0) == 0xC0)                                                                                  sub_08018EE0(gUnk_0807936C, gUnk_080789BC[j].x + 0x22, gUnk_080789BC[j].y - 8);             }                                                                                                }                                                                                                }
 
 void sub_08019AF4(u8 n, s8 k)
 {

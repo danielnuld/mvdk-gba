@@ -1,4 +1,4 @@
-/* NONMATCHING: registers only (ROM computes x>>3, y>>3 into r2/r3, spills them to a stack pair, copies to ip/sl at the loop head) */
+/* NONMATCHING: registers only (ROM computes x>>3, y>>3 into r2/r3, spills them to a stack pair, copies to ip/sl at the loop head) . agent11: the ip/sl copies look like loop.c-hoisted invariants; `+ (y >> 3)` in the loop body (sx kept) gives 16 lines (sx copied at the loop head but before the 0x1f, sy straight into sl); chained pos[0] = sx = x >> 3 forms: no better */
 #include "global.h"
 
 extern u8 *gUnk_08078210;

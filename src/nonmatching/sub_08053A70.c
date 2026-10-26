@@ -1,6 +1,8 @@
 /* NONMATCHING: one register. The ROM stores l.x0C = 0 from a fresh `movs rX, #0` (after the shared zero register r4
  * is set, or at the top of the function in sub_08053BB8), while this C reuses r4 for it. Tried: u8/u16/s16/s32 `id`
- * counters (`l.x0C = id++`, as sub_08053CD0 does with sl), bitfields, a cast-pointer store, s16 field. */
+ * counters (`l.x0C = id++`, as sub_08053CD0 does with sl), bitfields, a cast-pointer store, s16 field.
+ * The x0C store expands as a read-modify-write (`and` with a HI pseudo set to 0, then SI 34 = that 0); CSE then
+ * substitutes (subreg:HI SI 34), the long-lived zero, where the ROM kept the HI pseudo. */
 #include "player.h"
 
 /* a layer/sprite description passed to sub_08055FB8 (0x50 bytes) */

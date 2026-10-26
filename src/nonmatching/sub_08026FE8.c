@@ -1,4 +1,4 @@
-/* NONMATCHING: ROM keeps lsls/asrs #0x18 before the cmp #1 (and lays out the else-arm call last); every u8/s8/s32 form folds it to cmp r1,#1 */
+/* NONMATCHING: ROM keeps lsls/asrs #0x18 before the cmp #1 (and lays out the else-arm call last); every u8/s8/s32 form folds it to cmp r1,#1. Also tried (agent11): extern s8 gUnk_03000B80, an inline s8/u8/s32 getter, reusing a as the mode variable, a single-case switch in the else (keeps the extend but reloads the byte) */
 #include "global.h"
 
 struct Cur {

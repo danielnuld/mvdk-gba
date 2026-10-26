@@ -1,4 +1,3 @@
-/* NONMATCHING: case 0 tail (08071990/080070E8/08072118) is not cross-jumped with the B-button branch; everything else matches */
 #include "global.h"
 
 struct Unk90 {
@@ -132,6 +131,7 @@ s8 sub_0801BAD8(void)
             sub_08071990(0x16, 8, 0x10, 0x40, 0, 0x80, 0);
             sub_080070E8(0x13, 0);
             sub_08072118();
+            return gUnk_030000B4;
         }
     }
     return gUnk_030000B4;

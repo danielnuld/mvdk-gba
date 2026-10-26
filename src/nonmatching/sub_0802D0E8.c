@@ -1,4 +1,4 @@
-/* NONMATCHING: register allocation (-1 and 0 constants hoisted/spilled differently; loop base address in r8) */
+/* NONMATCHING: register allocation (-1 and 0 constants hoisted/spilled differently; loop base address in r8) . agent11: in the ROM the -1 is set in the loop body (not hoisted) and that register is reused for x20 after the loop, while the 0 is loop-hoisted and spilled around the call. A goto loop (no loop notes) gets the -1 part right (10 lines, only the 0 then is rematerialised); for/do/while all hoist both; a `v = -1` variable carried out of the loop: no */
 #include "global.h"
 
 struct Slot {

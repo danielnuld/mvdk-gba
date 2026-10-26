@@ -1,4 +1,4 @@
-/* NONMATCHING: stack slots swapped (ROM: fill word at sp, 4-byte out buffer at sp+4; ours the reverse in every declaration order tried); rest identical */
+/* NONMATCHING: stack slots swapped (ROM: fill word at sp, 4-byte out buffer at sp+4; ours the reverse in every declaration order tried); rest identical. Cause (agent11): the scalar fill is an ADDRESSOF var, put on the stack by purge_addressof after everything else, so it always lands above buf. `volatile u32 fill` declared before buf gives the ROM slots, but loop.c then hoists buf's sp+4 into r5 (56 lines); block-scoped/array/struct fill, scalar buf: no change. Two ADDRESSOF scalars (u32 fill; u8/u32 buf) get slots in reverse declaration order (buf declared first gives the ROM slots, as volatile fill does) but the same sp+4 hoist; the ROM keeps `add rX, sp, #4` at each use. u8 buf[4] is BLKmode: allocated at its declaration, before any ADDRESSOF var, so it always gets sp */
 #include "global.h"
 
 extern s8 gUnk_03000B80;
