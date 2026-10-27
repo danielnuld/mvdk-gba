@@ -5,7 +5,9 @@
  * `if (j < n) do {...} while (++j < n);` (gives the separate i / i+1 registers and r6 copy); the 0x108 as a
  * function-scope `off` set at the top gives i=r3, pw=r4 as in the ROM. Left: ROM rematerialises 0x108 in the loop
  * (r5, a reload reg: the pseudo is unallocated), ours keeps `off` in r5 for its whole life, so reload temps differ
- * (r5 vs r0/r6). Real loops (for/do-while) strength-reduce the first loop; off used in loop 2: worse. */
+ * (r5 vs r0/r6). Real loops (for/do-while) strength-reduce the first loop; off used in loop 2: worse.
+ * Round 11: `off = 0x108` moved before the loop / after c / in the loop body: 64-94; do-while hill-climb (levels 1-3) nothing.
+ */
 #include "global.h"
 
 struct Ent {

@@ -1,4 +1,6 @@
-/* NONMATCHING: 104 -> 82 (round 10). The c>1 branch now has the ROM's two zero pseudos (r5 for the 0x80/BD8 stores,
+/* NONMATCHING: 104 -> 82 (round 10) -> 30 (round 11: two-level do { } while (0) around both `r = sub_0800FA04(5, 0, 0)`
+   and `gUnk_03000BD8 = gUnk_03000080 = r` raises r (reg 25, 364 insns) above &gUnk_03000081, fixing the global r5/r6 swap;
+   a do-while hill-climb over the c>1 statements found nothing more; k typed u8/s16/u32/int same, literal 0xF worse). The c>1 branch now has the ROM's two zero pseudos (r5 for the 0x80/BD8 stores,
    a second one for the call args): cse's skip-blocks path carried r == z == 0 across the `if (gUnk_03000081 == 8)` join;
    a redundant `r = 0;` inside that if-body invalidates r on the skip path (and is deleted as a no-op), so the stores
    written `= r` keep r. The (5,0,0) branch's args use a block-scoped z5 (ROM r2). Left: hard regs rotated
@@ -61,10 +63,10 @@ void sub_080163F4(void)
                 { gUnk_03000081--; r = 0; }
             gUnk_03000081--;
             gUnk_03000BD4 = gUnk_03000081;
-            gUnk_03000BD8 = gUnk_03000080 = r;
+            do { do { gUnk_03000BD8 = gUnk_03000080 = r; } while (0); } while (0);
             sub_08071990(0xB1, 8, 0x10, 0x40, z, 0x80, z);
         } else {
-            r = sub_0800FA04(5, 0, 0);
+            do { do { r = sub_0800FA04(5, 0, 0); } while (0); } while (0);
             if (r) {
                 gUnk_03000BD4 = gUnk_03000081 = 7;
                 gUnk_03000BD8 = gUnk_03000080 = 0;

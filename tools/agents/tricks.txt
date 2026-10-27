@@ -10,3 +10,4 @@ sub_0804F8A8 obj_07   empty `asm("" :: "r"(id))` after the first OR (keeps id li
 sub_080660C4 obj_1c   empty `asm("" :: "r"(x))` at the top of each match arm (load lives past the shift: ldr r1; asrs r0,r1)
 sub_0802A648 game     two empty `asm("" :: "r"(d2))` and two `asm("" :: "r"(j))` in the inner loop (register priority only)
 sub_08021534 game     empty `asm("" : "=r"(m) : "0"(m))` (hides the zero-extension from combine; code-free)
+sub_0802FCDC game     `asm("" :: "r"(idx), "X"(&&L)); L:` (keeps idx live past the shift; code-free block boundary)

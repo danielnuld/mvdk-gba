@@ -1,5 +1,9 @@
 /* NONMATCHING: the loop body; ROM keeps two separate (G + 0x108) + i*4 address computations with 0x108 rematerialized, we CSE them into one Tried ~400 load/store address spellings (h->tbl[i], ((u32 *)h)[i + 0x42], byte offsets), value association orders, with and without the h local: best 22 lines.. Round 7: an inline fix(h, i), a v = tbl[i] temp (24), u32 *t, byte-pointer forms, tbl[i] += in two steps
- * Round 8: a block boundary between the load and the store (if (v) store; else store; goto label; a dummy if): gcse/cse2 still share base + 0x108 (44). */
+ * Round 8: a block boundary between the load and the store (if (v) store; else store; goto label; a dummy if): gcse/cse2 still share base + 0x108 (44).
+ * Round 11: load through h->tbl[i] and store through `*(u32 *)((u8 *)h + off + i * 4)` with `off = 0x108` set before
+ * the loop keeps the two addresses apart as in the ROM, but loop.c then hoists the load's 0x108 too (30-44 lines);
+ * the ROM's two rematerialised 0x108s look like one hoisted pseudo spilled by reload.
+ */
 #include "global.h"
 
 struct H {

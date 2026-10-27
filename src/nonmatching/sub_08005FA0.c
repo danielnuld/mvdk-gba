@@ -5,7 +5,9 @@
  * gives the ROM's address-then-deref order; the second h[idx] read through ((struct Tab volatile *)tab)->h[idx].
  * Left: CSE keeps the h[idx] address (ROM recomputes tab + 0x108 + idx*4 with 0x108 kept in r5); place-loop registers
  * (ROM hoists &gUnk_030008C8 into sb after h->off/h->n); rect loop: ROM y in sl, x0 r7, xend r4, k r3 (ours y r3).
- * Tried: natural `for (y = y0; y < y0 + hg; y++) for (x ...) map[y * 0x40 + x]` (worse), do-while on k / the store. */
+ * Tried: natural `for (y = y0; y < y0 + hg; y++) for (x ...) map[y * 0x40 + x]` (worse), do-while on k / the store.
+ * Round 11: do-while hill-climb (levels 1-3) over the body: 132 -> 130 only (not kept).
+ */
 #include "global.h"
 
 struct Ent { u16 v; s16 pad; s16 x; s16 y; };

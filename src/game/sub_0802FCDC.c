@@ -1,6 +1,6 @@
-/* NONMATCHING: only the entry differs: the ROM computes isNeg = idx >> 31 into r0 (an output reload) then ip; ours shifts r7 in place (idx dies there, reload reuses it), which shifts the next two reload scratch regs (r2/r1 vs r1/r2)
- * Round 7: idx dies at the shift, so the output reload reuses r7; "if (idx < 0)" after "isNeg = (u32)idx >> 31" gives the ROM lsrs r0 + mov ip (idx stays live) but then the test is cmp r7 (18 lines). Tried: isNeg u8/s32, idx < 0 forms, statement/assignment-in-if forms, do-while(0), a separate local for e->x3E (58).
- * Round 8: still 16; idx = e->x3E written to read old idx (+ idx - idx, ^=, * 0) folds; isNeg = idx < 0 ? 1 : 0 / isNeg = 0; if (idx < 0) isNeg = 1 same; a volatile x3E read 18; do/while(0) hill-climb on the first 7 statements (levels 0-2) found nothing below 16. */
+/* the empty asm keeps idx live past the shift (so the isNeg output reload is not put in idx's register) and its
+ * address-taken label is a code-free basic-block boundary (reload does not inherit isNeg across it); listed in
+ * tools/agents/tricks.txt. */
 #include "player.h"
 
 struct Item {
@@ -82,6 +82,7 @@ void sub_0802FCDC(struct Ent *e, s32 kind, s32 idx, s32 cnt)
 
     isNeg = (u32)idx >> 31;
 
+    asm("" :: "r"(idx), "X"(&&L)); L:
     if (isNeg) e->x3C = 0;
     idx = e->x3E;
     if (cnt >= 0) e->x40 = cnt;

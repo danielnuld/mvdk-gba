@@ -1,5 +1,10 @@
 /* NONMATCHING: 2 diff lines: the a == 1 test reads the dead copy of a (cmp r7, ROM cmp r3). Round 5: wrapping the a == 4 test in do { } while (0) raises a's zero-extension temp above b (ROM r3/r5). cse2 then still canonicalises the a == 1 test to the user-var copy (a == 0 and a == 4 use the temp). Tried on top: (u8)a / (s32)a / 1 == a / !(a ^ 1) / a - 1 == 0, if (a != 1) return 0, a nested single-case switch (a), switch (a) { case 0 } + default chain, separate ifs; full switch on 0/4/1 still gives the cmp #1-first tree (case values 1, 4 are control chars, so no cost table).
- * Round 8: also tried wrapping the a == 1 test / the a == 0 if-else / both tests in (nested) do-while(0), a != 4 && a == 1, (u8)(a - 1) == 0, a <= 1, a goto into the a == 1 block, a two-case switch (4, 1) in the else (case 4 folds into default), the a == 1 branch written with a return per arm like the a == 0 one (96). */
+ * Round 8: also tried wrapping the a == 1 test / the a == 0 if-else / both tests in (nested) do-while(0), a != 4 && a == 1, (u8)(a - 1) == 0, a <= 1, a goto into the a == 1 block, a two-case switch (4, 1) in the else (case 4 folds into default), the a == 1 branch written with a return per arm like the a == 0 one (96).
+ * Round 11: -ds/-dt dumps: cse1 leaves a == 4 on the zext pseudo (22) and a == 1 on the copy (24); cse2 then swaps
+ * them (the zext now sets 24, 22 = 24) and rewrites only its own path, so a == 1 ends on the copy. The ROM's dead
+ * `adds r7, r3` looks like a copy whose uses reload_cse_regs rewrote (same basic block). Tried empty asm ("r"(a)) /
+ * address-taken labels at the top, before a == 0 and between the a == 4 / a == 1 tests: 2-30 lines; permuter 600 s:
+ * only behaviour-changing outputs. */
 #include "global.h"
 
 struct Slot {

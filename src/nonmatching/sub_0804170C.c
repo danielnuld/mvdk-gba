@@ -1,5 +1,8 @@
 /* NONMATCHING: one register pair. The 0x80 test after the second DMA: the ROM loads the flags into r1 and the constant into r0 (ldr r1, [r0, #8]; movs r0, #0x80; ands r0, r1); ours swaps them. Cause: regmove forward pass (regmove.c ~2569) ties the and output to operand 1 (the loaded value, it dies there) before trying the commutative operand 2; the ROM tied it to the constant, so in the ROM op 1 must have failed (e.g. REG_LIVE_LENGTH < 0: the flags value live across blocks) or been the constant. x declared in a block after sy fixed the old frames/x (r6/r7) swap. Tried: 0x80 & f, a flags local, a u32/s32/u8 mask local, (f != 0), (s8) test, frame pointer, bitfield, decl orders. Round 7: inlines tst(m, f) / ({ f; m = 0x80; m & f; }) with u32/s32 masks: the and is still tied to the load (the RTL keeps the load as operand 1); the permuter only cheats
- * Round 8: `m = 0x80; m = f & m;` (target = op 2, so expand swaps) hoists the mask out of the loop (154-182 lines, any scope/type); do { } while (0) around the load or the test and an f local in a block change the frame (82+); `== 0x80`, `!= 0`, `0x80 & (s32)f` same 4 lines. */
+ * Round 8: `m = 0x80; m = f & m;` (target = op 2, so expand swaps) hoists the mask out of the loop (154-182 lines, any scope/type); do { } while (0) around the load or the test and an f local in a block change the frame (82+); `== 0x80`, `!= 0`, `0x80 & (s32)f` same 4 lines.
+ * Round 11: `((u8 *)&x08)[0]`, (s32)/(u8) casts, pointer-arith forms: same 4 or worse; an extra u32 argument to
+ * sub_08041154 (flags kept live in r1) and `asm("" :: "r"(f))` after the test change the frame (148+).
+ */
 #include "player.h"
 
 struct EffectFrame {

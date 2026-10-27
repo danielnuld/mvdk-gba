@@ -2,6 +2,10 @@
  * Round 10: normalised diff (registers/stack masked) is only ~44 lines; tried a u16 keys local, --/-= forms and a
  * s32 *q = &p->xB4 in case 1: no change (keys local worse). Case 0/2: the ROM keeps row (sel & ~3) in r7 and sets a
  * zero (r5) before the k = row - 1 loop, reused as PLAY's 0 args.
+ * Round 11 (244 -> 82): case 1's `i` is a block-scoped local (the function-scope one shared the first loop's
+ * registers); do { } while (0) on `sel = p->xC0`, `row = sel & ~3`, the first `PLAY(0xB2)` of the 0x80 arm and
+ * `gUnk_03001730[0] = ...` (greedy hill-climb, levels 1-3, nothing more found). Left: case 1 &p->xB4 in r1 vs r2,
+ * case 0/2 the zero (r5) set before the k loops for PLAY's args, and the `done:` tail (v & 3 computed late, pool order).
  */
 #include "global.h"
 extern u16 gKeysPressed;
@@ -143,7 +147,10 @@ void sub_0802DF50(void)
                 break;
             case 1:
                 if (gUnk_0807CA98->x30 > 0) {
+                    s32 i;
+
                     PLAY(0x23);
+
                     gUnk_030001C4->xC4 = 2;
                     i = 0;
                     if (gUnk_0807CA98->p[0] == 0) {
@@ -197,8 +204,8 @@ void sub_0802DF50(void)
         s32 sel, row, col, k, end;
 
         p = gUnk_030001C4;
-        sel = p->xC0;
-        row = sel & ~3;
+        do { sel = p->xC0; } while (0);
+        do { row = sel & ~3; } while (0);
         col = sel & 3;
         if (gUnk_03001708 & 0x40) {
             k = sel - 4;
@@ -219,7 +226,7 @@ void sub_0802DF50(void)
             k = sel + 4;
             if (k <= 11 && sub_0802F108(k)) {
                 gUnk_030001C4->xC0 = k;
-                PLAY(0xB2);
+                do { PLAY(0xB2); } while (0);
                 break;
             }
             for (k = row + 4; k <= 11 && !sub_0802F108(k); k++)
@@ -306,7 +313,7 @@ void sub_0802DF50(void)
             s32 r = v >> 2;
 
             gUnk_03001730[1] = -r * 40;
-            gUnk_03001730[0] = -(v & 3) * 40;
+            do { gUnk_03001730[0] = -(v & 3) * 40; } while (0);
         }
         p = gUnk_030001C4;
         p->xCA = gUnk_0807CA2C[(gUnk_0807CA98->p[p->xC0]->x08 + 2) * 2 + 1];
