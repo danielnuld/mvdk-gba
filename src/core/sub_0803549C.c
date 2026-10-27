@@ -1,4 +1,3 @@
-/* NONMATCHING: registers only (gKeysPressed copy lives in r1 instead of r3). Tried: a u16/u32 keys local in several declaration orders, n2 declared apart, shifting the LC label numbers (no effect). */
 #include "global.h"
 
 extern u16 gKeysPressed;
@@ -45,9 +44,13 @@ void sub_0803549C(void)
             sub_08071990(0x1B, 8, 0x10, 0x40, 0, 0x80, 0);
         }
     } else if (gKeysPressed & 0x40) {
-        if (gUnk_03000B58 - 4 >= 0 && n > gUnk_03000B58 - 4) {
-            gUnk_03000B58 -= 4;
-            sub_08071990(0x17, 8, 0x10, 0x40, 0, 0x80, 0);
+        if (gUnk_03000B58 - 4 >= 0) {
+            if (n > gUnk_03000B58 - 4) {
+                gUnk_03000B58 -= 4;
+                sub_08071990(0x17, 8, 0x10, 0x40, 0, 0x80, 0);
+            } else {
+                sub_08071990(0x1B, 8, 0x10, 0x40, 0, 0x80, 0);
+            }
         } else {
             sub_08071990(0x1B, 8, 0x10, 0x40, 0, 0x80, 0);
         }

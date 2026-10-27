@@ -1,4 +1,4 @@
-/* NONMATCHING: ROM keeps i<<16 in r4 across the body and steps it by 0x10000, hoists the 0 stack argument (r7) and &gUnk_03000DA0 (r6) out of the loop and reloads gPlayer; this form (u16 i, a u32 z = 0 argument) gets the 0 in r7 but loads it before the entry test, hoists gPlayer instead of gUnk_03000DA0 and recomputes i+1. A `t = i << 16` temp gives the ROM increment but loses the rest */
+/* NONMATCHING: ROM keeps i<<16 in r4 across the body and steps it by 0x10000, hoists the 0 stack argument (r7) and &gUnk_03000DA0 (r6) out of the loop and reloads gPlayer; this form (u16 i, a u32 z = 0 argument) gets the 0 in r7 but loads it before the entry test, hoists gPlayer instead of gUnk_03000DA0 and recomputes i+1. A `t = i << 16` temp gives the ROM increment but loses the rest. Round 7: literal 0 argument, s16 i, s16/s32 j block copies, i = j + 1, u8 r temp, the t = i << 16 form, a struct Player **d: all 50+ lines; the permuter only cheats */
 #include "player.h"
 
 struct Pos {

@@ -1,4 +1,4 @@
-/* NONMATCHING: only the s8 test: the ROM keeps the ldrb'd value and sign-extends it (lsls/asrs) before cmp #1; combine folds ours to a plain cmp r1, #1 (the upper bits are known zero). Layout fixed by the else-if chain and the inner test written positively (v = 8 in the else). Tried: s8 global with ||, switch, s32/s8/u8 locals, (s32) casts, inline compares with s32/s8 parameters: all fold or reload with ldrsb. */
+/* NONMATCHING: only the s8 test: the ROM keeps the ldrb'd value and sign-extends it (lsls/asrs) before cmp #1; combine folds ours to a plain cmp r1, #1 (the upper bits are known zero). Layout fixed by the else-if chain and the inner test written positively (v = 8 in the else). Tried: s8 global with ||, switch, s32/s8/u8 locals, (s32) casts, inline compares with s32/s8 parameters: all fold or reload with ldrsb.. Round 7: the sign extension survives only when the byte pseudo is set twice (m = g; ... (m = (s8)m) == 1), but then lands in r1 not r0 (10 lines); reusing v for the byte (nonzero bits still <= 0xFF) folds */
 #include "global.h"
 
 struct Unk90 {

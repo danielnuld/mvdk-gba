@@ -1,5 +1,4 @@
-/* NONMATCHING: natural rewrite (fields passed straight to the s16 parameters give the ldrsh forms, j==7 written with a call in every arm);
-   left: the ROM computes the u8 id base + K as ((base << 24) + (K << 24)) >> 24, keeping per-arm stubs; ours adds then truncates */
+/* NONMATCHING: only two insns swapped at entry: ROM movs r3,#0; lsrs r5,r0,#24 (a); lsls r2,r2,#24 (b); ours emits the lsls of b before the lsrs of a. Round 7: s8 base gives the ((base<<24)+(K<<24))>>24 stubs; same computed through a block temp (u8 t = 0; if (...) t = 1; same = t;) gives r3 then sb; b declared u32 and compared as (u8)b. Tried: b u16/s8/s32, a u32/s8 with (u8)a, (u8)b == a (swaps the cmp), u8 aa/bb locals, an inline isSame */
 #include "global.h"
 
 struct Pos {
@@ -17,13 +16,17 @@ extern const u8 gUnk_08079324[];
 void sub_08018D0C(const u8 *t, u8 id, s16 x, s16 y);
 void sub_08018F88(s8 a, u8 flag, u8 mask);
 
-void sub_080196CC(u8 a, u8 base, u8 b, u8 m, u8 f)
+void sub_080196CC(u8 a, s8 base, u32 b, u8 m, u8 f)
 {
-    u8 same = 0;
+    u8 same;
     s32 j;
 
-    if (a == b && gUnk_03000082 == 0)
-        same = 1;
+    {
+        u8 t = 0;
+        if (a == (u8)b && gUnk_03000082 == 0)
+            t = 1;
+        same = t;
+    }
     j = (s8)a;
     if (j == 6) {
         if (f != 0) {

@@ -1,5 +1,4 @@
-/* NONMATCHING: logic complete, registers differ only (ROM: zero in ip, tbl in r8, S+4 in sb, c in r4, S in r5; ours zero r7, tbl ip, S+4 r8, c r3). Writing the clear once (goto) stops the 0 being hoisted; dropping the c/hw locals is worse */
-#include "../lib2/snd.h"
+#include "snd.h"
 
 void sub_08073B90(void)
 {
@@ -10,7 +9,7 @@ void sub_08073B90(void)
     s32 i;
 
     if (gUnk_03000840.state == 2 && gUnk_03000840.busy == 0 && gUnk_03000840.idx < gUnk_03000840.song->count) {
-        gUnk_03000840.busy = 1;
+        do { gUnk_03000840.busy = 1; } while (0);
         for (i = 0; i < 3; i++) {
             c = &gUnk_03000840.ch[i];
             if (c->step == 0) {
@@ -28,8 +27,7 @@ void sub_08073B90(void)
                     c->cur = c->tgt;
                 }
             }
-            hw = &gUnk_08B3A4AC[i];
-            *hw->p1 = (*hw->p1 & hw->mask) | (c->cur >> 9);
+            { struct HwEnt *h = &gUnk_08B3A4AC[i]; *h->p1 = (*h->p1 & h->mask) | (c->cur >> 9); }
         }
         if (gUnk_03000840.delay != 0) {
             gUnk_03000840.delay--;
