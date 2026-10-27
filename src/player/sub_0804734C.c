@@ -1,13 +1,3 @@
-/* NONMATCHING: 6 diff lines left (fulldiff): the type == 0x72 tail. The ROM's 'return 1' there is a trampoline
- * 'bhi; b ret0; b ret1' into the copy after the 0x7D..0x7F/0xBA test (RTL: if (in range) goto ret0; goto ret1, the
- * far ret0 branch expanded by the backend); ours threads it to 'bhi ret1; b ret0', one 'b' short, so the B2 pool
- * after it is misaligned by 2. Tried all 256 goto ret1 / return 1 combinations of the 8 gotos: none better.
- * 'return 1' (not goto) in the 0x72 tail gives the ROM's long-jump form 'bhi; b ret0' + 'movs #1', but then jump2
- * cross-jumps the 0x75/0x7D copies into the 0x72 one instead of the reverse (10 lines; 256 combos tried again).
- * a->x06: 'p->x5C & (a->x06 % 16)' gives the ROM's 'ldrb; movs #0xf; ands r0, r1; ldr; ands r1, r0'. What matches:
- * o->x00 compared directly (an HImode value, gcse keeps it apart from the table index's zero_extend load, spilled as
- * a u16 at sp+0x14); the box call in the caller (an inlined call folds -0x700 into the arg move) and push() as an
- * inline returning s8 with a return in both branches (the lsls/asrs of 0); a block-scoped dx per type. */
 #include "player.h"
 
 struct ActionList {
@@ -45,6 +35,7 @@ static inline u8 overlap(s32 l1, s32 r1, s32 t1, s32 b1, s32 l2, s32 r2, s32 t2,
 {
     if (r1 > l2 && l1 < r2 && t1 < b2 && b1 > t2)
         return 1;
+ret0:
     return 0;
 }
 
@@ -55,6 +46,7 @@ static inline s8 push(struct Player *p, u32 hit, s32 d)
         p->x5C &= ~0xF0;
         return 0;
     }
+ret0:
     return 0;
 }
 
@@ -120,7 +112,7 @@ s8 sub_0804734C(struct Player *p, struct Action *a)
     }
     if (o->x00 == 0x72) {
         if (p->x04 >= 0xF4 && p->x04 <= 0x11F)
-            return 0;
+            goto ret0;
         goto ret1;
     }
     if (!(p->x5C & (a->x06 % 16)))
@@ -206,5 +198,6 @@ s8 sub_0804734C(struct Player *p, struct Action *a)
     if (dx <= 7)
         return 0;
     }
+ret0:
     return 0;
 }
