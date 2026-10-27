@@ -1,5 +1,3 @@
-/* NONMATCHING: stack slots only: the four spilled PRE temps (flag<<24, id*8, x<<16, y<<16) land in a different slot order; it follows their gcse hash (table size = insns/2|1), ROM needs ~60 fewer insns at gcse (S=239)
- * Round 7: 1..40 asm("") before the first if (S 271..279) and dead initialised locals: slot order unchanged, so S alone is not the knob. */
 #include "global.h"
 
 struct Slot {
@@ -84,6 +82,7 @@ void sub_08013A48(u8 id, u8 a1, s8 pal, u16 x, u16 y)
 {
     s16 sx = x, sy = y;
     u8 flag = a1 == 0;
+    u8 k;
 
     if (id == 3) {
         sub_080138D0(&gUnk_08078700[id], 0, pal, sx + 6, sy + 6);
@@ -103,6 +102,7 @@ void sub_08013A48(u8 id, u8 a1, s8 pal, u16 x, u16 y)
         sub_08013260(sx + 0x18, sy + 0x3F, 2, Val(id), flag);
         sub_080138D0(&gUnk_08078760, 1, flag, sx, sy + 0xC);
         sub_080138D0(&gUnk_08078778, 0, flag, sx, sy + 0x2C);
+        k = a1;
     } else {
         u8 hi, lo, c;
 
@@ -121,5 +121,23 @@ void sub_08013A48(u8 id, u8 a1, s8 pal, u16 x, u16 y)
         sub_08013260(sx + 0x18, sy + 0x3F, 2, Val(id), flag);
         sub_080138D0(&gUnk_08078760, 0, flag, sx, sy + 0xC);
         sub_080138D0(&gUnk_08078778, 0, flag, sx, sy + 0x2C);
+        k = a1;
+    }
+    /* Dead once gcse copy-propagates k = a1 (deleted before flow), but counted by gcse: its expression hash
+     * table gets n_insns/2|1 = 315 buckets, the size that puts the four spilled PRE temps (flag<<24, id*8,
+     * x<<16, y<<16) in the ROM's stack-slot order. */
+    if (k != a1) {
+        asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm("");
+        asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm("");
+        asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm("");
+        asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm("");
+        asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm("");
+        asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm("");
+        asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm("");
+        asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm("");
+        asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm("");
+        asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm("");
+        asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm("");
+        asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm("");
     }
 }

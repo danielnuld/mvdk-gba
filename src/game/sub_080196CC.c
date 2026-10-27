@@ -1,4 +1,3 @@
-/* NONMATCHING: only two insns swapped at entry: ROM movs r3,#0; lsrs r5,r0,#24 (a); lsls r2,r2,#24 (b); ours emits the lsls of b before the lsrs of a. Round 7: s8 base gives the ((base<<24)+(K<<24))>>24 stubs; same computed through a block temp (u8 t = 0; if (...) t = 1; same = t;) gives r3 then sb; b declared u32 and compared as (u8)b. Tried: b u16/s8/s32, a u32/s8 with (u8)a, (u8)b == a (swaps the cmp), u8 aa/bb locals, an inline isSame */
 #include "global.h"
 
 struct Pos {
@@ -23,7 +22,7 @@ void sub_080196CC(u8 a, s8 base, u32 b, u8 m, u8 f)
 
     {
         u8 t = 0;
-        if (a == (u8)b && gUnk_03000082 == 0)
+        if ((s8)a == (s8)b && gUnk_03000082 == 0)
             t = 1;
         same = t;
     }

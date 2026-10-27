@@ -1,5 +1,6 @@
 /* NONMATCHING: only the entry differs: the ROM computes isNeg = idx >> 31 into r0 (an output reload) then ip; ours shifts r7 in place (idx dies there, reload reuses it), which shifts the next two reload scratch regs (r2/r1 vs r1/r2)
- * Round 7: idx dies at the shift, so the output reload reuses r7; "if (idx < 0)" after "isNeg = (u32)idx >> 31" gives the ROM lsrs r0 + mov ip (idx stays live) but then the test is cmp r7 (18 lines). Tried: isNeg u8/s32, idx < 0 forms, statement/assignment-in-if forms, do-while(0), a separate local for e->x3E (58). */
+ * Round 7: idx dies at the shift, so the output reload reuses r7; "if (idx < 0)" after "isNeg = (u32)idx >> 31" gives the ROM lsrs r0 + mov ip (idx stays live) but then the test is cmp r7 (18 lines). Tried: isNeg u8/s32, idx < 0 forms, statement/assignment-in-if forms, do-while(0), a separate local for e->x3E (58).
+ * Round 8: still 16; idx = e->x3E written to read old idx (+ idx - idx, ^=, * 0) folds; isNeg = idx < 0 ? 1 : 0 / isNeg = 0; if (idx < 0) isNeg = 1 same; a volatile x3E read 18; do/while(0) hill-climb on the first 7 statements (levels 0-2) found nothing below 16. */
 #include "player.h"
 
 struct Item {

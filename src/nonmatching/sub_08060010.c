@@ -2,7 +2,9 @@
  * CSE no longer shares the first if's address pseudo, so no reload there and the id-compare chain gets r1..r3 as in the ROM.
  * `{ s32 k = 0x3C; C0[id] = k; }` gives the ROM's registers for that store. Left: movs r1,#0x3c is scheduled before
  * adds r0,r7,r4 (ROM: after), and the DE address that follows goes to r0 (ROM r1). Tried: pointer locals for C0[id]/DE,
- * statement expressions, do-while(0) around the store, u32 k: no better. */
+ * statement expressions, do-while(0) around the store, u32 k: no better.
+ * Round 8: plain store / k = 0x3C inside the call (10), u8/s16 k or do-while around the store (8), pointer q set before or
+ * after k, do-while around q or k, DE read as !x, (s16), (u16), via (u8 *)+6: no better. */
 #include "player.h"
 
 struct Anim {

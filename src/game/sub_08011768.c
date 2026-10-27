@@ -1,8 +1,3 @@
-/* NONMATCHING: save-slot load and x04 |= 1 rewritten as inlines (loadSlot, setFlag): 12 diff lines left. Inline param order
- * (i, p58, p80, p74) gives the ROM registers (B74 in ip, B80 in r4) but loads B80 before B74 (ROM: B58, B74, B80);
- * order (i, p58, p74, p80) gives the load order but swaps r3/r4 (B80 vs the gUnk_08078900 base). The x00 index sum
- * is (plus off base) in ours, ROM (plus base off) tied to the base (adds r3, r3, r0).
- * Round 7: with order (i, p58, p74, p80), `do { t = gUnk_08078900[...].x00; } while (0)` puts the base in r3 (local-alloc tie broken by priority) but then *gUnk_080788F4 swaps with p80 (18 lines); also wrapping `if (*p80 == 0)` as a do-while read gets p80 into r4 (14) but reloads *p80. Integer-base / (T *)(off + (u32)base) forms for the x00 sum: no change (the sum is CSE'd). */
 #include "player.h"
 
 struct Slot {
@@ -70,7 +65,7 @@ static inline s8 findSlot(void)
     return 0;
 }
 
-static inline void loadSlot(u8 i, u8 *p58, u8 *p80, u8 *p74)
+static inline void loadSlot(u8 i, u8 *p58, u8 *p74, u8 *p80)
 {
     struct Slot *s = &gUnk_08078900[i];
     u8 v = s->x02 & 0xF;
@@ -79,7 +74,8 @@ static inline void loadSlot(u8 i, u8 *p58, u8 *p80, u8 *p74)
     *p58 = (s->x02 >> 4) & 7;
     *p80 = s->x03;
     {
-        s32 t = gUnk_08078900[*gUnk_080788F4].x00;
+        struct Slot *cur = &gUnk_08078900[*gUnk_080788F4];
+        s32 t = cur->x00;
         gUnk_03000BBC = t;
     }
     if (*p80 == 0)
@@ -129,7 +125,7 @@ void sub_08011768(void)
         } else if (gUnk_03000058 <= 2) {
             sub_08071990(0x23, 8, 0x10, 0x40, 0, 0x80, 0);
             *gUnk_080788F4 = gUnk_03000058;
-            loadSlot(*gUnk_080788F4, &gUnk_03000B58, &gUnk_03000B80, &gUnk_03000B74);
+            loadSlot(*gUnk_080788F4, &gUnk_03000B58, &gUnk_03000B74, &gUnk_03000B80);
             if (sub_0800FE2C(0, 0, 0, buf)) {
                 sub_080070E8(8, 1);
                 return;

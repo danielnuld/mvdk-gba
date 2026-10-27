@@ -1,4 +1,3 @@
-/* NONMATCHING: with dy as a register asm("r6") local the dy/address swap is gone; left: the entry loads (ROM: ldr =B8, ldr =B0, ldr [B8], ldr [B0]; ours loads B0 and its value first) and the adds r5 copy before mov ip. Loading a first (a = B8[0]; b = B0[0];) reshuffles everything (n goes to r8).. Round 7: the matched sibling sub_08033704 form (d = B8[0] - B0[0] first) gives the ROM load order but ~90 lines in every declaration order (720 tried); unpinned dy with do/while(0) is worse */
 #include "global.h"
 
 extern s32 gUnk_030002B8[2];
@@ -13,11 +12,14 @@ s32 sub_08033658(void)
 {
     u32 n = 0;
     s32 dx;
-    register s32 dy asm("r6");
+    s32 dy;
     s32 a;
     s32 b;
-    b = gUnk_030002B0[0];
-    a = gUnk_030002B8[0];
+    {
+        s32 *pa = gUnk_030002B8, *pb = gUnk_030002B0;
+        a = pa[0];
+        b = pb[0];
+    }
     dx = a - b;
     dx = dx < 0 ? b - a : dx;
     dy = gUnk_030002B8[1] - gUnk_030002B0[1];
@@ -46,7 +48,7 @@ next:
                 gUnk_030002B0[1] = b + gUnk_030002C8[1];
                 goto done;
             }
-            gUnk_030002B0[1] = a;
+            do { do { gUnk_030002B0[1] = a; } while (0); } while (0);
         }
         n++;
     }
