@@ -193,3 +193,21 @@ target differs (it prints the differing addresses), often a `return` where the R
 | `ldr base; movs rK,#0x84; lsls; adds base,rK` | a struct-field array: `((struct G *)ptr)->t[i]` |
 | stack slots of address-taken scalars | in the order each address is first taken during expansion (volatile ones at declaration); plain scalars beat `u16 *` locals pointing at them |
 | a matched sibling exists | read it first: it often has the exact forms; and diff the whole function before blaming register allocation (an extra `\|\|` test is easy to miss) |
+| `subs #k; lsls #5; adds rK` with K a ROM data address | the address is an extern symbol (`gUnk_X + ((v - k) << 5)`); integer constants fold, and in big DMA/OAM functions they change register allocation everywhere: convert them all first |
+| a variable's store after the compare (`adds r0,#k; cmp r0,#9; bgt; str`) | assign it inside the branch: `if (g + k < 10) { d = g + k; ...}` |
+| an exit block placed before the loop | `for (...) { if (match) { ...; break; } }` (loop.c moves it to the nearest barrier) |
+| `g = expr + g` with the constant reassociated | `g = (s16)(expr) + g;` |
+| `(u8)a`/`(s8)a` as `lsrs`/`asrs #24` of one kept `a << 24` | `s32 t = a << 24;` and `(t >> 24)` at each use |
+| a value computed before a loop, used after it, in its own stack slot | a `volatile s32` local read once into a plain local (stops gcse PRE hoisting) |
+| `rsbs; lsrs #0x1f` bit flag | `(u32)-(x & C) >> 31` |
+| `cmp #5; bgt; cmp #4; bge end` in a switch | an explicit `case 4: case 5: break;` |
+| `ldrb; lsrs #7` 1-bit test | bitfields in a u32 container (`u32 x0E:7; u32 x0E7:1;`); a u8 container gives `ands #0x80` |
+| a register reused as a call argument right after `cmp rX,#0; beq` | the source passed a literal 0 |
+| spill-slot order | follows the declaration order of the spilled locals |
+| `ldrh` and `ldrsh` of the same field | two separate reads: signed compare on the field, `(u16)(*(u16 *)&f - 4) <= 1` for the unsigned one |
+| `__umodsi3` and `__modsi3` on the same callee | cast at one use: `(s32)f() % 3` |
+| `ldr base; ldr [base,#4]` then `ldrb [base]` | `*(u32 *)((t = sym) + 4); t[0]` |
+| DMA source loaded before the register base | `u32 s_ = (u32)(src);` ahead of the `volatile u32 *dma` line in the macro |
+| the outer loop not rotated after a hand-written test-at-top loop | drop the assignment from the condition (`while (s != end && *s)`, not `(c = *s)`) |
+| unwanted fold of `yy + K - k - C` | three statements: `h = yy + K; h -= k; h -= C;` |
+| fulldiff count misleading on big functions | compare with registers and stack offsets normalised; a wrong signedness can lower the raw count while the code gets worse |
