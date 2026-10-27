@@ -7,7 +7,7 @@ at the end is the newest and most useful).
 ## State (2026-10-27)
 
 - 1782/1831 functions (97.32 %), 90.50 % of bytes (round 11 fully merged). `python3 tools/progress.py` prints it.
-- ~47 drafts left in `src/nonmatching/<func>.c`, each with a `/* NONMATCHING: ... */` note: what still differs and
+- 48 drafts left in `src/nonmatching/<func>.c`, each with a `/* NONMATCHING: ... */` note: what still differs and
   what was already tried. Read the note before working on one; don't repeat failed attempts.
 - `tools/agents/nmdiff.txt`: diff size of every draft, smallest first (regenerate with `tools/agents/nmdiff.sh`).
 - Rounds 3-11 done (see `git log`). Round 11's 7 matches all use code-free empty-`asm` tricks (tricks.txt): empty
