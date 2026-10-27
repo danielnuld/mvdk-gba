@@ -1,4 +1,8 @@
 /* NONMATCHING: the four box values must be reload spills at sp+0x14..0x20 (xs at sp+0, buf1 sp+8, buf2 sp+0x10); ROM global alloc gives them no register (x30/x32 sit in r6/r5 in block 0, r7 is the reload reg), ours puts left/right/bottom in r7/r6/r5 and x30 in ip. xs[1] used directly (ROM keeps sp in r4) is closer than a yp = &xs[1] pointer. A s32 box[4] array lands at sp+0 */
+/* Round 9: a struct/array box (declared first, or in an inner block after taking &xs) always lands at sp+0; four
+ * address-taken scalars via a static inline are purged back to registers (same code as plain); do-while(0) nesting
+ * (1-4 levels) on any statement and explicit x30/x32/hb locals do not spill them. The ROM pattern (dead store of top,
+ * reloads only after the call, CSE reuse before it) looks like memory locals whose address escapes. */
 #include "global.h"
 
 struct HB {

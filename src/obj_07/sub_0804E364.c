@@ -1,8 +1,3 @@
-/* NONMATCHING: logic equivalent (incl. the floor probe's uninitialized ok); register allocation differs. With x
- * block-scoped next to o (was function scope) the diff drops from 160 to 119 lines. Left: ROM gives o r6 (first
- * branch) / r5 (second) and the four ok flags r5, r7, r6, r8, i.e. the ok flags are allocated before o and o reuses
- * the other branch's flag register; ours allocates o first (r5 in both), so the flags need r6..r9 (push of sb).
- * Declaration orders inside the blocks and the inline do not change it. */
 #include "player.h"
 
 struct AnimEntry;
@@ -80,8 +75,8 @@ u8 sub_0804E364(struct Player *p)
             if (p->x > x) {
                 if (sub_0804E9F4(p, 0))
                     return 0;
-                if (!sub_0804E364_floor(p, 0))
-                    return 0;
+                do { do { do { if (!sub_0804E364_floor(p, 0))
+                    return 0; } while (0); } while (0); } while (0);
                 sub_0804A644(p, 9, 0, gUnk_03000386, gUnk_080B5F80);
                 p->x10 = o->x - 0x600;
                 return 1;
@@ -89,8 +84,8 @@ u8 sub_0804E364(struct Player *p)
             if (p->x < x) {
                 if (sub_0804E9F4(p, 1))
                     return 0;
-                if (!sub_0804E364_floor(p, 1))
-                    return 0;
+                do { do { do { if (!sub_0804E364_floor(p, 1))
+                    return 0; } while (0); } while (0); } while (0);
                 sub_0804A644(p, 9, 1, gUnk_03000386, gUnk_080B5F80);
                 p->x10 = o->x - 0x600;
                 return 1;
@@ -111,8 +106,8 @@ u8 sub_0804E364(struct Player *p)
             if (x > p->x) {
                 if (sub_0804E9F4(p, 1))
                     return 0;
-                if (!sub_0804E364_floor(p, 1))
-                    return 0;
+                do { do { do { if (!sub_0804E364_floor(p, 1))
+                    return 0; } while (0); } while (0); } while (0);
                 sub_0804A644(p, 9, 1, gUnk_03000386, gUnk_080B5F80);
                 p->x10 = o->x + 0x600;
                 return 1;
@@ -120,8 +115,8 @@ u8 sub_0804E364(struct Player *p)
             if (x < p->x) {
                 if (sub_0804E9F4(p, 0))
                     return 0;
-                if (!sub_0804E364_floor(p, 0))
-                    return 0;
+                do { do { do { if (!sub_0804E364_floor(p, 0))
+                    return 0; } while (0); } while (0); } while (0);
                 sub_0804A644(p, 9, 0, gUnk_03000386, gUnk_080B5F80);
                 p->x10 = o->x + 0x600;
                 return 1;
