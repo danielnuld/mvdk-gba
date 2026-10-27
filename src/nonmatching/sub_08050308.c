@@ -1,7 +1,9 @@
-/* NONMATCHING: register allocation only: the &gUnk_030019AC address is kept in r5 (ROM: r2) and m/t/d use
- * r3/r2/r3 (ROM: r1/r3/r1); the code shape matches. .greg: the address is a GCSE copy (`reg73 = reg35`, inserted after
- * the first subtraction) that global alloc puts in r5; in the ROM it shares the original's register, so no copy. 48
- * statement/declaration orders, early-return, block-scoped and static-inline Near() forms do not fix it. */
+/* NONMATCHING: 6 diff lines (was 40): only the second abs difference d lands in r2 (ROM r1), because the m->x temp
+ * prefers r0/r1 and global alloc keeps other pseudos off a preferred register. Round 7: `g = &gUnk_030019AC` used for
+ * the first two loads removes the GCSE copy; block-scoped m/t per check with a goto to the hit code gives the ROM's
+ * register classes; g's set wrapped in 6 nested do { } while (0) raises its priority above the t's (3 refs / 34 insns
+ * vs 3 / 6) so g gets r2. Tried: an mx local (d then right, t/const swapped: 8), d set inside the condition (14),
+ * d in the first check too (38). */
 #include "player.h"
 
 struct AnimEntry;
@@ -19,27 +21,34 @@ void sub_0804A644(struct Player *p, s16 a, u8 b, u8 c, struct AnimEntry *e);
 
 void sub_08050308(struct Player *p)
 {
-    struct Player *m;
-    s32 t;
+    struct Player **g;
 
     if (sub_080527DC(p) || sub_08052A64(p))
         return;
     if (!(gUnk_03001A1C & 0x2000))
         return;
-    m = gUnk_030019AC;
-    t = p->y - 0x1000;
-    if (m->y - t >= 0 ? m->y - t <= 0x500 : t - m->y <= 0x500) {
-        m = gUnk_030019AC;
-        t = p->x - 0x800;
-        if (m->x - t >= 0 ? m->x - t <= 0x17FF : t - m->x <= 0x17FF) {
-            sub_080410B4(p->x3D, 0xED, 0);
-            m = gUnk_030019AC;
-            t = p->x - 0x800;
-            if (m->x - t < 0)
-                sub_0804A644(p, 1, 0, gUnk_030003AD, gUnk_080B77F4);
-            else
-                sub_0804A644(p, 1, 1, gUnk_030003AD, gUnk_080B77F4);
-            gUnk_030003AC = 1;
+    do { do { do { do { do { do { g = &gUnk_030019AC; } while (0); } while (0); } while (0); } while (0); } while (0); } while (0);
+    {
+        struct Player *m = *g;
+        s32 t = p->y - 0x1000;
+        if (m->y - t >= 0 ? m->y - t <= 0x500 : t - m->y <= 0x500) {
+            struct Player *m = *g;
+            s32 t = p->x - 0x800;
+            s32 d = m->x - t;
+            if (d >= 0 ? d <= 0x17FF : t - m->x <= 0x17FF)
+                goto hit;
         }
     }
+    return;
+hit:
+    sub_080410B4(p->x3D, 0xED, 0);
+    {
+        struct Player *m = gUnk_030019AC;
+        s32 t = p->x - 0x800;
+        if (m->x - t < 0)
+            sub_0804A644(p, 1, 0, gUnk_030003AD, gUnk_080B77F4);
+        else
+            sub_0804A644(p, 1, 1, gUnk_030003AD, gUnk_080B77F4);
+    }
+    gUnk_030003AC = 1;
 }

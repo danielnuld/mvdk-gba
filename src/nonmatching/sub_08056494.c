@@ -1,5 +1,8 @@
-/* NONMATCHING: registers only: r and t swap (ROM: r in r3 caller-saved around sub_08034238, t in r7), *pp's address in r2 instead of r0. 'r = l = o->x00' (not l = r) and declaration order searches got it from 74 to 34 diff lines.
- * Round 4 (.lreg): l 6 refs/55 insns, r 5/50, t 5/52, b 5/47; t gets the lowest priority (r3) here, the ROM gives it to r. Declaration orders and every simple-path assignment form: no change. */
+/* NONMATCHING: 8 diff lines left: the struct pointer-pointer pp gets r2 (global alloc preference: *pp is loaded into r2
+ * where pp dies), the ROM r0. Round 7: r/t fixed by raising l and b's priority with do { } while (0) around their
+ * simple-path assignments (34 -> 8). A pointer value w set in each branch (`ldr r0,=sym; ldr rX,[r0]` cross-jumped)
+ * gives the ROM's join shape but w then outranks q and r goes to r8 (52+ lines in every wrap combination).
+ * Earlier: 'r = l = o->x00' (not l = r) and declaration order searches got it from 74 to 34 diff lines. */
 #include "player.h"
 
 struct Unk08056494 {
@@ -50,8 +53,10 @@ void sub_08056494(struct Unk08056494 *o)
     }
     goto done;
 simple:
-    r = l = o->x00;
-    b = t = o->x02;
+    do { l = o->x00; } while (0);
+    r = l;
+    t = o->x02;
+    do { b = t; } while (0);
 done:
     if (o->x04 & 4) {
         if (r - gUnk_030012A0 <= 0x1E0 && l - gUnk_030012A0 > 0

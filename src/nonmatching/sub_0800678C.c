@@ -1,4 +1,5 @@
-/* NONMATCHING: only i (x1 + y, x2 + y) lands in r0 instead of r1 (so the ldrh lands in r1); robust to s32/u32 types, index form (t[i], m->l0[i], integer base), an i local or not, a tile-value local. Flat early-return form fixes the return layout. */
+/* NONMATCHING: only i (x1 + y, x2 + y) lands in r0 instead of r1 (so the ldrh lands in r1); robust to s32/u32 types, index form (t[i], m->l0[i], integer base), an i local or not, a tile-value local. Flat early-return form fixes the return layout.
+ * Round 7: .lreg: i is global (r0 by lowest free), the block-3 locals (ldrh HI value r1, and-result r0) come from local-alloc; (0x7f & t[i]), % 128, (u32)/(s32) casts, (u8)(...): no change; permuter outputs all worse or cheating. */
 #include "global.h"
 
 struct Map {
