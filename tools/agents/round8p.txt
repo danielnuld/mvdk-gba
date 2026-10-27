@@ -1,0 +1,6 @@
+sub_080340A0:core sub_080196CC:game sub_08021534:game sub_08033658:core sub_0802FCDC:game sub_0800678C:core
+sub_08016654:game sub_0804170C:actions sub_080386DC:game sub_0804A794:actions sub_08036F28:game sub_080067F0:core
+sub_0802BCA4:game sub_080734F8:lib2 sub_08056494:scene sub_0804F8A8:obj_07 sub_08073CE8:lib2 sub_0805B8B8:obj_0c
+sub_0802BE18:game sub_08041C98:actions sub_08060010:obj_14 sub_08011768:game sub_0802A648:game sub_08013A48:game
+sub_0800FCE4:game sub_0804734C:player sub_08068D24:obj_20 sub_0804F2B4:obj_07 sub_08006968:core sub_0802A0A8:game
+sub_080161AC:game sub_08050308:obj_09 sub_0802CD34:game sub_080660C4:obj_1c sub_080251A0:game
