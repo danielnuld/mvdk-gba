@@ -1,4 +1,3 @@
-/* NONMATCHING: the table select before memcpy (gUnk_0807638C / gUnk_080763AC by gUnk_0300005D): ROM keeps two separate ldr+b arms, ours hoists one literal load above the cmp; the rest follows */
 #include "player.h"
 
 struct Slot {
@@ -89,11 +88,13 @@ void sub_08011F60(void)
             gUnk_03000058++;
         else
             gUnk_03000058 = 0;
-        if (gUnk_0300005D != 0)
+        if (gUnk_0300005D != 0) {
             memcpy(buf, gUnk_0807638C, 0x20);
-        else
+            gUnk_03001730[4] = -buf[gUnk_03000058];
+        } else {
             memcpy(buf, gUnk_080763AC, 0x20);
-        gUnk_03001730[4] = -buf[gUnk_03000058];
+            gUnk_03001730[4] = -buf[gUnk_03000058];
+        }
         r = chk(gUnk_03000058);
         if (r != 0)
             gUnk_03001730[5] = 0xFF00;
@@ -106,11 +107,13 @@ void sub_08011F60(void)
             gUnk_03000058--;
         else
             gUnk_03000058 = gUnk_0300005D + 2;
-        if (gUnk_0300005D != 0)
+        if (gUnk_0300005D != 0) {
             memcpy(buf, gUnk_0807638C, 0x20);
-        else
+            gUnk_03001730[4] = -buf[gUnk_03000058];
+        } else {
             memcpy(buf, gUnk_080763AC, 0x20);
-        gUnk_03001730[4] = -buf[gUnk_03000058];
+            gUnk_03001730[4] = -buf[gUnk_03000058];
+        }
         r = chk(gUnk_03000058);
         if (r != 0)
             gUnk_03001730[5] = 0xFF00;

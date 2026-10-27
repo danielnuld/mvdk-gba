@@ -1,4 +1,4 @@
-/* NONMATCHING: logic right; ROM hoists the pool addresses (sb, sl, table in r6) before the k%3 loop and keeps n in r4 / arg in r8, ours allocates differently (register allocation) */
+/* NONMATCHING: the shared tail as a static inline Play() keeps the two arms separate as in the ROM (no cross-jump). Left: register allocation in the n!=0 arm: gcse hoists the pool addresses (F10, F28, EFC, 820, table) above the k%3 loop; the ROM keeps F10/F28/table in sb/sl/r6 and o+0x2D in r7 and reloads 820, ours keeps 820 in sl and spills o+0x2D to the stack */
 #include "../sound/snd.h"
 
 struct Obj {
@@ -17,21 +17,24 @@ extern s32 gUnk_08B39FC4[];
 extern struct Obj *gUnk_03001F28;
 extern void (*gUnk_03001EFC)(struct Obj *, u32, u32, u32);
 
+static inline void Play(struct Obj *o, u32 a, u32 c)
+{
+    s8 *p = &o->x2D;
+    s32 save = *p;
+    if (!(gUnk_03001F10->flags & 0x10))
+        *p = 0x20;
+    gUnk_03001F28 = o;
+    gUnk_03001EFC(o, a, c, gUnk_03000820 == 0);
+    *p = save;
+}
+
 void sub_080728F0(struct Obj *o, u32 a, u32 c)
 {
     u32 n = o->x1A;
-    s32 save;
 
     if (n == 0) {
-        s8 *p = &o->x2D;
-        save = *p;
-        if (!(gUnk_03001F10->flags & 0x10))
-            *p = 0x20;
-        gUnk_03001F28 = o;
-        gUnk_03001EFC(o, a, c, gUnk_03000820 == 0);
-        *p = save;
+        Play(o, a, c);
     } else {
-        s8 *p = &o->x2D;
         s32 k = gUnk_03000824;
         s32 arr[3];
 
@@ -43,11 +46,6 @@ void sub_080728F0(struct Obj *o, u32 a, u32 c)
         o->x26 = arr[k];
         if (o->x26 < 0x28)
             o->x26 = 0x28;
-        save = *p;
-        if (!(gUnk_03001F10->flags & 0x10))
-            *p = 0x20;
-        gUnk_03001F28 = o;
-        gUnk_03001EFC(o, a, c, gUnk_03000820 == 0);
-        *p = save;
+        Play(o, a, c);
     }
 }

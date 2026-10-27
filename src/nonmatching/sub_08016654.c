@@ -1,4 +1,4 @@
-/* NONMATCHING: matches only with register asm("rN") pins (kept below); needs a pin-free form */
+/* NONMATCHING: matches only with register asm("rN") pins (kept below). Pin-free (s32 k) differs only in the order of the two movs #0xf: CSE rewrites the HI store constant as (subreg:HI k), so the first-set pseudo carries the 3 stores and the second the subtraction (ROM: the reverse). Tried k types, placements, chained k/=*p, k -= *p, inline helpers. */
 #include "global.h"
 #include "gba.h"
 

@@ -1,4 +1,3 @@
-/* NONMATCHING: 60 lines. gUnk_03000BD8 s8 gives the ROM -2 mask; volatile z1 puts its zero in r6 shared with the QI stores. Left: ROM uses a second zero (r8) for the u16 global stores after the sub_08071FE4 join while the strb stores keep r6 (mode-specific CSE/GCSE?); ours shares r6 for all; also the gUnk_03000B80 load is ldrsb (ROM ldrb+lsl+asr) and z2/BD0 zero sharing at the end. Chained assignments do not help. */
 #include "global.h"
 
 struct Arg {
@@ -76,7 +75,8 @@ void sub_08015280(void)
 {
     struct Arg s;
     volatile u16 z1;
-    u16 z2;
+    volatile u16 z2;
+    u16 zh;
     u16 z3;
     u8 *p;
     s8 mode;
@@ -98,8 +98,8 @@ void sub_08015280(void)
     if (sub_08071FE4() != 0xB) {
         sub_0807204C(0xB, 0x80, 1);
     }
-    gUnk_03000094[2] = 0;
-    gUnk_030009D8 = 0;
+    gUnk_03000094[2] = zh = 0;
+    gUnk_030009D8 = zh;
     gUnk_03001740 = 0;
     if (gUnk_03000BBC <= 0) {
         gUnk_03000BBC = 1;
@@ -122,10 +122,10 @@ void sub_08015280(void)
     }
     gUnk_03000080 = gUnk_03000BD8;
     gUnk_03000081 = gUnk_03000BD4;
-    gUnk_030012A0 = 0;
-    gUnk_03001710 = 0;
-    gUnk_03001930 = 0;
-    gUnk_0300192C = 0;
+    gUnk_030012A0 = zh;
+    gUnk_03001710 = zh;
+    gUnk_03001930 = zh;
+    gUnk_0300192C = zh;
     gUnk_03001BDC = 0;
     gUnk_03000083 = 0;
     if (mode == 1) {
@@ -205,7 +205,7 @@ void sub_08015280(void)
     q2 = (u16 *)sub_08034854(0x800);
     *d74 = q2;
     z2 = 0;
-    CpuSet(&z2, q2, (gUnk_03000078 >> 1) | 0x01000000);
+    CpuSet((void *)&z2, q2, (gUnk_03000078 >> 1) | 0x01000000);
     gUnk_03000BD0 = 0;
     z3 = 0xA0;
     dma = (volatile u32 *)0x040000D4;

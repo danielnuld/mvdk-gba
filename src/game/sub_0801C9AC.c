@@ -1,4 +1,3 @@
-/* NONMATCHING: registers/order only: u16/u32 fill setup (r3=C4 reuse) and early address loads in the C3/C2 tail */
 #include "player.h"
 
 struct Pic {
@@ -38,6 +37,8 @@ void sub_08071990(s32, s32, s32, s32, s32, s32, s32);
 
 #define DMA3_SET(src, dst, ctrl) { volatile u32 *dma = (volatile u32 *)0x040000D4; dma[0] = (u32)(src); dma[1] = (u32)(dst); dma[2] = (ctrl); dma[2]; }
 
+static inline s32 Ge(s32 a, s32 b) { return a >= b; }
+
 void sub_0801C9AC(void)
 {
     u16 f16;
@@ -47,11 +48,11 @@ void sub_0801C9AC(void)
         s16 i;
         struct Pic *pic;
 
-        f16 = 0xA0;
+        { u16 *p = &f16; *p = 0xA0; }
         DMA3_SET(&f16, 0x07000000, 0x81000100);
         f32 = 0xA0;
         DMA3_SET(&f32, gUnk_03000EA0, 0x85000100);
-        gUnk_030000BE = gUnk_0300192C = gUnk_03001930 = 0;
+        gUnk_03001930 = gUnk_0300192C = gUnk_030000BE = 0;
         if (gUnk_030009D8 > 0x3B) {
             for (i = 0; i < 8; i++)
                 sub_0801C758(gUnk_080797B0[i], i);
@@ -68,26 +69,30 @@ void sub_0801C9AC(void)
                 for (i = 0; i < pic[gUnk_030000C1].count; i++)
                     sub_0801C51C((u8 *)oam + i * 8);
             }
-            gUnk_030000C3--;
-            if ((s8)gUnk_030000C3 <= 0) {
-                gUnk_030000C2++;
-                if (*(s8 *)&gUnk_030000C2 >= 0x12)
-                    gUnk_030000C2 = 0;
-                gUnk_030000C3 = gUnk_085DED1C[*(s8 *)&gUnk_030000C2].b1;
+            {
+                s8 *c2 = (s8 *)&gUnk_030000C2;
+                s8 *c3 = (s8 *)&gUnk_030000C3;
+                struct Row *tb = gUnk_085DED1C;
+                s32 lim = 0x12;
+                (*c3)--;
+                if (*c3 <= 0) {
+                    (*c2)++;
+                    if (*c2 >= lim)
+                        *c2 = 0;
+                    *c3 = tb[*c2].b1;
+                }
             }
         }
     } else {
         u32 t;
 
-        f16 = 0xA0;
+        { u16 *p = &f16; *p = 0xA0; }
         DMA3_SET(&f16, 0x07000000, 0x81000100);
         f32 = 0xA0;
         DMA3_SET(&f32, gUnk_03000EA0, 0x85000100);
         t = gUnk_030009D8;
         if (t > 0x77) {
-            gUnk_03001930 = 0;
-            gUnk_0300192C = 0;
-            gUnk_030000BE = 0;
+            gUnk_03001930 = gUnk_0300192C = gUnk_030000BE = 0;
             if (t == 0x78)
                 sub_08071990(0xF8, 8, 0x10, 0x40, 0, 0x80, 0);
             sub_0801C8B8();
