@@ -1,7 +1,4 @@
-/* NONMATCHING: register allocation only: hb gets r4 and the right edge r6 (ROM: r6 / r4), i.e. the ROM
- * allocates r before hb (in .greg hb has 6 refs / 29 live, r 3 refs / 15). The `off = d; if (off > 0)` form is needed
- * to stop jump.c turning the if/else into "off = -0x800; if (d > 0) off = 0x800". Tried: all 720 orders of the six
- * declarations (identical code), no hb / l / r variable, r += off, box fields only. */
+/* NONMATCHING: 12 diff lines (was 32): only off's register. Wrapping the two `l + off` / `r + off` stores in do { } while (0) fixes hb r6 / r4 / r5. Left: off gets r1 and the left sum r0 (ROM: off r0, sum r1). off is global (set in both arms), the sums are local and local-alloc runs first, so the sum always takes r0; the ROM's off must be local to the join block somehow. Tried: ternary, off reused as d, a block copy o = off, if (d > 0) without off = d, do/while around the if/else, operand orders. */
 #include "player.h"
 
 struct Box {
@@ -36,8 +33,8 @@ u8 sub_0804F2B4(struct Player *p, u8 right)
         off = 0x800;
     else
         off = -0x800;
-    box.left = l + off;
-    box.right = r + off;
+    do { box.left = l + off;
+    box.right = r + off; } while (0);
     box.bottom = p->y + hb[1];
     sub_080066FC(&box, 0, 0x100, 0);
     return 0;

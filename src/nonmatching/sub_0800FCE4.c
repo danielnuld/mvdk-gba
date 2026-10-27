@@ -1,5 +1,4 @@
-/* NONMATCHING: only register allocation differs: the ROM keeps a's zero-extension (r3) for all three tests (a==0/4/1) and a dead copy in r7; here CSE loses it at the a==1 test (r5/r3 swap for a/b)
- * Round 4: switch (a) { case 0/4/1 } gives exactly the ROM registers (temp r3 in every test, dead copy in r7) but a binary decision tree (cmp #1 first) for any case order or index cast; an empty a == 4 arm (else if (a == 4) {} else if (a == 1)) keeps the dead r7 copy but moves the temp to r6. */
+/* NONMATCHING: 2 diff lines: the a == 1 test reads the dead copy of a (cmp r7, ROM cmp r3). Round 5: wrapping the a == 4 test in do { } while (0) raises a's zero-extension temp above b (ROM r3/r5). cse2 then still canonicalises the a == 1 test to the user-var copy (a == 0 and a == 4 use the temp). Tried on top: (u8)a / (s32)a / 1 == a / !(a ^ 1) / a - 1 == 0, if (a != 1) return 0, a nested single-case switch (a), switch (a) { case 0 } + default chain, separate ifs; full switch on 0/4/1 still gives the cmp #1-first tree (case values 1, 4 are control chars, so no cost table). */
 #include "global.h"
 
 struct Slot {
@@ -53,9 +52,9 @@ u8 sub_0800FCE4(u8 a, u8 b, u8 c)
         if (p->a[b * 8 + c].flags & 0x40)
             return 1;
         return 0;
-    } else if (a == 4) {
-        return 0;
-    } else if (a == 1) {
+    } else {
+    do { if (a == 4) return 0; } while (0);
+    if (a == 1) {
         if (c > 6)
             c = 6;
         if (b > 5)
@@ -74,6 +73,7 @@ u8 sub_0800FCE4(u8 a, u8 b, u8 c)
         if (p->c[b * 8 + c].flags & 0x40)
             return 1;
         return 0;
+    }
     }
     return 0;
 }
