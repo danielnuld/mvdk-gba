@@ -1,4 +1,10 @@
-/* NONMATCHING: 0x140 is a local w (the ROM rematerialises it, so x spills to [sp,#8] as in the ROM) and yhi is built in three statements (yy + w, - k, - 0x3C, not folded). Left: register allocation: ROM copies d to sb first, keeps &gUnk_030012A0 in r4 and ua in ip; ours gives w r4 instead of rematerialising it */
+/* NONMATCHING (diff 128 lines, was 146): 0x140 is a local w (the ROM rematerialises it, so x spills to [sp,#8] as in the
+ * ROM) and yhi is built in three statements (yy + w, - k, - 0x3C, not folded). Round 10: w declared before k stops CSE
+ * deriving w as k + 0xC0 and gives the ROM's `mov sb, r3` d copy; a block-scoped u16 *px for the first chain's +-1
+ * arms; yy loaded inside a 2-level do-while. Left: w still gets r4 (ROM: no register, rematerialised), so the
+ * gUnk_030012A0 pointer lands in r5 (ROM r4) and yhi in r4 (ROM t1 = yy + w - k in r1, yhi = t1 - 0x3C in r2).
+ * Tried: w literal at 1-3 of its uses, w set later, yhi as one expression / via a temp (worse), the scroll inline as
+ * d + g, do-while 1-4 levels on yhi/ylo/t (worse). */
 #include "global.h"
 
 extern u16 gUnk_030012A0;
@@ -25,20 +31,22 @@ u32 sub_08033AD8(s32 a, s32 b, s32 c, s32 d)
     s32 x = *(s16 *)&gUnk_030012A0;
     s32 y = *(s16 *)&gUnk_03001710;
     u32 r = 1;
-    s32 k = 0x80;
     s32 w = 0x140;
+    s32 k = 0x80;
     s32 ud = ((u32)d << 17) >> 16;
     s32 ua = ((u32)a << 17) >> 16;
     s32 ub = ((u32)b << 17) >> 16;
     s32 sc = (c << 17) >> 16;
     s32 v;
 
+    {
+    u16 *px = &gUnk_030012A0;
     if (sc < x + 0x60) {
-        gUnk_030012A0--;
+        (*px)--;
         sub_08033440();
         r = 0;
     } else if (sc > x + w) {
-        gUnk_030012A0++;
+        (*px)++;
         sub_08033440();
         r = 0;
     } else {
@@ -51,9 +59,11 @@ u32 sub_08033AD8(s32 a, s32 b, s32 c, s32 d)
             r = 0;
         }
     }
+    }
     {
-        s32 yy = *(s16 *)&gUnk_03001710;
+        s32 yy;
         s32 yhi, ylo, t;
+        do { do { yy = *(s16 *)&gUnk_03001710; } while (0); } while (0);
         yhi = yy + w;
         yhi -= k;
         yhi -= 0x3C;

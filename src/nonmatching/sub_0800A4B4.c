@@ -1,7 +1,11 @@
-/* NONMATCHING: entry now as in the ROM (vram copied from its stack slot into sb by a u16 *vram = vram_ local, y copied
- * to a spilled oy after ox, the flag byte tested by direct global reads). Left: register priorities - the ROM puts
- * tile in r7, ox in r6, i in r8, the pal pointer in sl and gUnk_03000EA0 in ip; ours tile in sl, ox in ip, i in r7,
- * pal in r8 (so add/adds forms differ), and ours reloads the OAM halfword for the tileNum update. */
+/* NONMATCHING (diff 32 lines, was 276; same size as the ROM): entry as in the ROM (vram copied from its stack slot into
+ * sb by a u16 *vram = vram_ local, y copied to a spilled oy after ox, the flag byte tested by direct global reads).
+ * Round 10: 4-level do-while on `*tile += 4` and on `ox += 0xC` plus 1 level on `*vram += 0x80` give every ROM
+ * register (tile r7, ox r6, i r8, vram sb, pal sl, gUnk_03000EA0 ip). Left: only the reload registers of the second and
+ * third if-chains (`mov rX, r8` for i and the `ldr rX, =gUnk_030009D0` reloads) are rotated by one: the ROM loads the
+ * B90 word through r2 in the second chain. Reading it as ((u8 *)gUnk_03000B90)[0x20] fixes the second chain (diff 20)
+ * but is ldrb and a different pool word. Tried: volatile / aliased extern / statement-expression reads of
+ * gUnk_03000B90[8], the tail duplicated into each arm (worse). */
 #include "player.h"
 
 struct HS {
@@ -65,8 +69,8 @@ void sub_0800A4B4(u32 x, u32 y, u16 *oi, u16 *tile, u16 *vram_, s32 flag)
             continue;
         }
         (*oi)++;
-        *vram += 0x80;
-        *tile += 4;
-        ox += 0xC;
+        do { *vram += 0x80; } while (0);
+        do { do { do { do { *tile += 4; } while (0); } while (0); } while (0); } while (0);
+        do { do { do { do { ox += 0xC; } while (0); } while (0); } while (0); } while (0);
     }
 }

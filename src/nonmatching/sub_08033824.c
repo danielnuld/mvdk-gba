@@ -1,7 +1,9 @@
-/* NONMATCHING (diff 82 lines, was 108): with the do { } while (0) on y, keep and ud are spilled (sp, sp+4) and d goes to r8
- * as in the ROM; lo is written inline in the two compares (ROM order: hi, (s16)ud, lo). Left: the gUnk_030012A0
- * pointer gets r5 (ROM r4, the y-load pointer r5), and k/y sit in sl/sb (ROM sb/sl): without the wrap k/y are right
- * but ud stays in r7. Tried: do-while nesting on each init and on hi (up to 3 levels), declaration orders (no effect). */
+/* NONMATCHING (diff 68 lines, was 82): with the do { } while (0) on y, keep and ud are spilled (sp, sp+4) and d goes to r8
+ * as in the ROM; lo is written inline in the two compares (ROM order: hi, (s16)ud, lo). A block-scoped
+ * u16 *px = &gUnk_030012A0 for the first if-chain removes gcse's copy and puts the arm pointer in r4 as in the ROM.
+ * Left: the x load uses its own pseudo (r5, then `adds r4, r5, #0`; ROM loads x through r4, y-load pointer r5), and
+ * k/y sit in sl/sb (ROM sb/sl). Tried (round 10): px at function scope or the block opened before x (worse), a py
+ * pointer block for the second chain (no effect), do-while 0-3 levels on y x k, on ud, keep, x, each arm (worse/none). */
 #include "global.h"
 
 extern u16 gUnk_030012A0;
@@ -33,20 +35,23 @@ void sub_08033824(s32 a, s32 b, s32 c, s32 d)
     ub = b * 2;
     sc = c * 2;
 
+    {
+    u16 *px = &gUnk_030012A0;
     if (sc < x + 0x60) {
-        gUnk_030012A0--;
+        (*px)--;
         sub_08033440();
     } else if (sc > x + 0x140) {
-        gUnk_030012A0++;
+        (*px)++;
         sub_08033440();
     } else if ((s16)ua < x + 0x60) {
-        gUnk_030012A0--;
+        (*px)--;
         sub_08033440();
     } else if ((s16)ua > x + 0x140) {
-        gUnk_030012A0++;
+        (*px)++;
         sub_08033440();
     }
 
+    }
     hi = (s16)gUnk_03001710 + w - k - 0x3C;
     if ((s16)ud < (s16)gUnk_03001710 + k) {
         gUnk_03001710 -= 2;

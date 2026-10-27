@@ -1,4 +1,11 @@
-/* NONMATCHING: first loop matches (static inline put() taking a Pos pointer); the final store is gUnk_030008DC->n = h->n (no local). Left: the ROM loads &gUnk_0300092C then &gUnk_08078210 before the derefs (if (gUnk_0300092C < gUnk_08078210->count) gives that, but then CSE merges the second h[idx] load the ROM repeats); register choices in the place loop (ROM hoists &gUnk_030008C8 into sb after loading h->off/h->n, reloads gUnk_030008E8 per iteration) */
+/* NONMATCHING (diff 132 lines, was 224): first loop matches (static inline put() taking a Pos pointer); the final store is
+ * gUnk_030008DC->n = h->n (no local). Round 10: sub_08040E04 returns u32 (no zero-extension; its result goes to
+ * sub_08038BA4 as is); `if (res >= 0) { rect } else { err; goto end; }` then the i loop gives the ROM layout; a
+ * `struct Pos *pp = &gUnk_030008C8` local (x0/y read in a do-while) puts the pointer in r6; `u32 *pi = &gUnk_0300092C`
+ * gives the ROM's address-then-deref order; the second h[idx] read through ((struct Tab volatile *)tab)->h[idx].
+ * Left: CSE keeps the h[idx] address (ROM recomputes tab + 0x108 + idx*4 with 0x108 kept in r5); place-loop registers
+ * (ROM hoists &gUnk_030008C8 into sb after h->off/h->n); rect loop: ROM y in sl, x0 r7, xend r4, k r3 (ours y r3).
+ * Tried: natural `for (y = y0; y < y0 + hg; y++) for (x ...) map[y * 0x40 + x]` (worse), do-while on k / the store. */
 #include "global.h"
 
 struct Ent { u16 v; s16 pad; s16 x; s16 y; };
@@ -28,7 +35,7 @@ void sub_08002160();
 void sub_08001FD8();
 s32 sub_08040D94(u8 slot);
 s32 sub_08040DCC(u8 slot);
-u16 sub_08040E04(u8 id);
+u32 sub_08040E04(u8 id);
 u8 sub_08038DF4(u32, u32, u32, u32, u32, u32);
 u8 sub_08038BA4(u8);
 s32 sub_08001CE0();
@@ -74,13 +81,14 @@ void sub_08005FA0(void)
     put(gUnk_030008DC, &gUnk_0807822C);
     sub_08005EE4();
     if (gUnk_03000934 == 0 && gUnk_03000928 <= 8) {
+        u32 *pi = &gUnk_0300092C;
         struct Tab *tab = gUnk_08078210;
-        u32 idx = gUnk_0300092C;
+        u32 idx = *pi;
         if (idx < tab->count) {
             struct Hdr *h = tab->h[idx];
             if ((u32)(gUnk_030008D0 - 2) < 2) {
                 struct Pos *pp = &gUnk_030008C8;
-                struct Hdr *o = *(struct Hdr * volatile *)&tab->h[idx];
+                struct Hdr *o = ((struct Tab volatile *)tab)->h[idx];
                 if (o != 0) {
                     struct Ent *p = (struct Ent *)sub_080064A0((u8 *)o);
                     struct Ent *pe = p + o->n;
@@ -113,35 +121,36 @@ void sub_08005FA0(void)
                 }
             }
             if (gUnk_030008D0 == 1) {
+                struct Pos *pp = &gUnk_030008C8;
                 u8 id = sub_08038DF4(0x14, (u8)(gUnk_0300092C - gUnk_08078210->count), -1,
-                                     (u32)(gUnk_030008C8.x << 19) >> 16, (u32)(gUnk_030008C8.y << 19) >> 16, 0);
+                                     (u32)(pp->x << 19) >> 16, (u32)(pp->y << 19) >> 16, 0);
                 u32 hh = sub_08040E04(id);
-                s32 res = sub_08001CE0(&gUnk_030008C8, ((hh & 0xFF) << 7) | id | 0x8000, sub_08038BA4(hh));
-                if (res < 0) {
-                    sub_08039B64(id);
-                } else {
+                s32 res = sub_08001CE0(pp, ((hh & 0xFF) << 7) | id | 0x8000, sub_08038BA4(hh));
+                if (res >= 0) {
                     s32 w = sub_08040D94(id);
                     s32 hg = sub_08040DCC(id);
-                    s32 x0 = gUnk_030008C8.x;
-                    s32 y0 = gUnk_030008C8.y;
+                    s32 x0;
                     s32 y;
-                    s32 i;
-                    hg += y0;
-                    for (y = y0; y < hg; y++) {
-                        s32 k = y * 0x40 + x0;
-                        s32 c = (x0 + w) - x0;
-                        if (x0 < x0 + w) {
-                            do {
-                                ((struct Gfx *)gUnk_0807820C)->map[k] = res;
-                                c--;
-                                k++;
-                            } while (c != 0);
-                        }
+                    do { x0 = pp->x; y = pp->y; } while (0);
+                    w += x0;
+                    hg += y;
+                    for (; y < hg; y++) {
+                        s32 k = (y << 6) + x0;
+                        s32 x;
+                        for (x = x0; x < w; x++, k++)
+                            ((struct Gfx *)gUnk_0807820C)->map[k] = res;
                     }
+                } else {
+                    sub_08039B64(id);
+                    goto end;
+                }
+                {
+                    s32 i;
                     for (i = 0; i < 3; i++)
                         sub_08001DBC(0, 0, 0, (u8)(*(u32 *)(gUnk_03000924 + i * 4 + 0x348) - 1));
                 }
             }
+        end:
             gUnk_030008DC->n = 0;
         }
     }
