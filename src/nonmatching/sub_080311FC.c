@@ -1,7 +1,10 @@
 /* NONMATCHING: index loops (a[pos], pos += step in the for header, i++ first) and locals declared in spill-slot order
    (pos, step, dx, dy, fill, alt, a) fix the loop and stack layout; the .b field is an array at offset 2 (x02[k*2]) to get
    base+2 added separately. Left: the colour index c should live in r8 (shared with col) and be scaled before pal
-   (ROM: col*2 then pal*32), and the first b[] store's address goes to r3/r2 instead of r0. */
+   (ROM: col*2 then pal*32), and the first b[] store's address goes to r3/r2 instead of r0.
+   Round 10 (no gain): c folded into col (`col = gUnk_0807DC88[k]; col = ...x10[col]`) gives the ROM's r8 sharing but
+   rotates every reload register (208); store forms b[f()] =, idx local, dst = b + f(), value local, do-while(0) on dst
+   or value, a `struct Pal *q` local (all 152 or worse); permuter outputs only changed behaviour. */
 #include "global.h"
 
 struct Map {

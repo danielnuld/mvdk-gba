@@ -1,7 +1,9 @@
 /* NONMATCHING: structure follows the ROM (sibling sub_08003EBC: put/fill/mark inlines); left: register allocation (ROM keeps
  * the gUnk_0807820C value in r7, fl in r6, the block in r5; ours r4/r7/r6), spill slots (frame 0x4C vs 0x48: the ROM
  * shares sp+0x44 between four spills) and the second paint of the else arm (ROM: fl + 1 in place in r6, 0x1F hoisted
- * into r6, end spilled; ours: a new register for fl + 1, 0x1F rematerialized). */
+ * into r6, end spilled; ours: a new register for fl + 1, 0x1F rematerialized). Round 10: not reworked (time); the map lookup has the same &gUnk_0807820C/value register
+ * swap that sub_0802C31C fixed with a function-scope `struct Tbl **pt = &gUnk_0807820C` and an index variable
+ * reused across lookups (`GetTile(j = row * 64 + (ii = i))`): try those first. */
 #include "global.h"
 
 struct XY {

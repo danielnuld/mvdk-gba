@@ -1,7 +1,11 @@
 /* NONMATCHING: transcribed from the ROM (all logic done); the table index is an s32 local (signed bgt like the ROM).
-   Left: the ROM hoists a 0 into sl before the loop (loop.c moves it; ours rejects it as "not desirable"), so its first
-   `cmd = *p++` test stays at the top instead of jumping to the bottom copy; `*p & 0xFF` stores keep a real ands in the
-   ROM (ours folds it); register allocation (e, &e->tr[0], the mask and &t->x25 in stack slots) differs throughout */
+   428 diff lines (was 448). Round 10: in this function plain u16 field stores of 0xFFFF / 0 (x30, x32, x46) expand
+   bitfield-style (ldrh; orr/and; strh, visible in -dr) where the ROM has ldr =0xFFFF; strh: `*(s16 *)&t->x30 = -1`
+   gives the plain store (the same cast on x46/x32 makes the total worse). Loop: loop.c hoists both the 0x80 (6
+   matching movables: the cmd/x16/x17/x10 & 0x80 tests and the x16 = 0x80 store) and the 0, neither gets a register,
+   the preheader is empty and jump2 cross-jumps the first `cmd = *p++` test into the bottom copy; the ROM hoists only
+   the 0 (into sl). s8 x16 = -0x80, s16 x46 = -1, do/for/goto loop forms do not change that.
+   Left as before: register allocation (e, &e->tr[0], the mask and &t->x25 in stack slots) differs throughout */
 #include "../sound/snd.h"
 
 struct Vox {
@@ -214,7 +218,7 @@ note:
                             t->x0A = 0;
                             nn = ((s16)n + t->x40->x11) & 0xFFFF;
                         }
-                        t->x30 = 0xFFFF;
+                        *(s16 *)&t->x30 = -1;
                         t->x32 = 0;
                         t->x26 = t->x28 = 0x1E40 - (((s32)((nn << 16) + 0xFFF40000)) >> 10) - t->x1C / 2;
                         t->x24 = t->x2C;

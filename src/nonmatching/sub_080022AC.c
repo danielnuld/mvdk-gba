@@ -1,7 +1,10 @@
-/* NONMATCHING: registers/spills. Round 9: box[1]/box[3] re-read in the clamps and the centre maths (no bt/bb
- * locals) gives the ROM gcse copies (ldr r3; adds r1, r3, #0); do-while(0) around the box[3] clamp: 88 -> 66.
- * Left: ROM keeps box[1]/box[3] in r3/r4 and cx/cy in r6/r7 (ours swapped), and spills hl to sp+0x24 (frame 0x28,
- * ours 0x24 with hl in r3). Earlier: block-scoped copies, compare-assign forms, setmin/setmax inlines, volatile hl. */
+/* NONMATCHING: registers/spills (50 diff lines, was 66). Round 10: a code-free block boundary (address-taken label
+ * `asm("" :: "X"(&&L)); L:` before out[1] = dy, the trick that matched sub_08042580) makes dx/dy global pseudos and
+ * gives the ROM's whole tail (out reloaded twice, the dy*dy copy). Left: ROM spills hl to sp+0x24 (frame 0x28) and
+ * keeps box[1]/box[3] in r3/r4, cx/cy in r6/r7; ours hl r3, box[1]/box[3] r7/r6, cx/cy r3/r4. No effect with the
+ * label: do-while 0-3 levels on the box[1]/box[3] clamps, wl/hl/cx declaration orders; the label before cx/dx/out[0]
+ * is worse. Round 9: box[1]/box[3] re-read in the clamps (gcse copies ldr r3; adds r1, r3, #0); do-while(0) around
+ * the box[3] clamp. Earlier: block-scoped copies, compare-assign forms, setmin/setmax inlines, volatile hl. */
 #include "global.h"
 
 s32 sub_080022AC(s32 *box, s32 *pt, u16 *size, s32 *out)
@@ -38,6 +41,7 @@ s32 sub_080022AC(s32 *box, s32 *pt, u16 *size, s32 *out)
         dx = cx - (box[0] + (box[2] - box[0]) / 2);
         out[0] = dx;
         dy = cy - (box[1] + (box[3] - box[1]) / 2);
+        asm("" :: "X"(&&L)); L: ;
         out[1] = dy;
         return dx * dx + dy * dy;
     }

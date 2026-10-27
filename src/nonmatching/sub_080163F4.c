@@ -1,6 +1,11 @@
-/* NONMATCHING: 0xF order (k before the stored 0xF) and the r5-zero reuse in the (1,5,0) branch now match; left: the c>1 branch needs two zero pseudos (r5 for the 0x80/BD8 stores, ip for the call args) but cse2/gcse merges z into r, so every later register shifts (r4/r5/r6 vs ROM r6/r5/r4).
-   Round 9 (all unchanged at 104): the stores written `= r` with z for the args, z = 0 moved just before / into the call,
-   a dead z-- or r-- after the call, z or r typed u8/u16/s32, do-while(0) on z = 0 */
+/* NONMATCHING: 104 -> 82 (round 10). The c>1 branch now has the ROM's two zero pseudos (r5 for the 0x80/BD8 stores,
+   a second one for the call args): cse's skip-blocks path carried r == z == 0 across the `if (gUnk_03000081 == 8)` join;
+   a redundant `r = 0;` inside that if-body invalidates r on the skip path (and is deleted as a no-op), so the stores
+   written `= r` keep r. The (5,0,0) branch's args use a block-scoped z5 (ROM r2). Left: hard regs rotated
+   (&gUnk_03000081 r5 vs ROM r6, r r6 vs r5), z gets r7 where the ROM has ip (the 0x3D42 HImode constant pseudo should
+   take r7: do-while(0) on `*b = 0x3D42` up to 6 levels did not fix it together), k merges with the stored 0xF in the
+   c>1 branch (ROM: movs r0,#0xf; movs r4,#0xf) and the second `*p = 0xF` reloads the constant. Earlier rounds: stores
+   `= r` alone, z = 0 moved, dead z--/r--, z/r typed u8/u16/s32, do-while(0) on z = 0 (all 104). */
 #include "global.h"
 #include "gba.h"
 
@@ -42,7 +47,7 @@ void sub_080163F4(void)
             r = 0;
             z = 0;
             k = 0xF;
-            *p = 0xF;
+            do { *p = 0xF; } while (0);
             b = (volatile u16 *)0x04000050;
             *b = 0x3D42;
             b++;
@@ -53,10 +58,10 @@ void sub_080163F4(void)
             *(volatile u16 *)0x04000000 = 0x1F40;
             *p = 0xF;
             if (gUnk_03000081 == 8)
-                gUnk_03000081--;
+                { gUnk_03000081--; r = 0; }
             gUnk_03000081--;
             gUnk_03000BD4 = gUnk_03000081;
-            gUnk_03000BD8 = gUnk_03000080 = 0;
+            gUnk_03000BD8 = gUnk_03000080 = r;
             sub_08071990(0xB1, 8, 0x10, 0x40, z, 0x80, z);
         } else {
             r = sub_0800FA04(5, 0, 0);
@@ -67,11 +72,11 @@ void sub_080163F4(void)
                 gUnk_03000083 = v;
                 *(volatile u16 *)0x04000000 = 0x1F40;
                 p = gUnk_03000094;
-                z = 0;
+                { u32 z5 = 0;
                 *p = 0xF;
                 REG_BLDALPHA = 0xF;
                 gUnk_03000081 = 8;
-                sub_08071990(0xB1, 8, 0x10, 0x40, z, 0x80, z);
+                sub_08071990(0xB1, 8, 0x10, 0x40, z5, 0x80, z5); }
             } else {
                 r2 = sub_0800FA04(1, 5, 0);
                 if (r2) {

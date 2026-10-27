@@ -1,7 +1,11 @@
-/* NONMATCHING: the copy loop steps i by a variable n = 0x400 (the ROM keeps the step in ip and steps the givs by
- * ip << 1), which makes loop.c strength-reduce. Left: the ROM reduces &g->x120[i] and the x11C destination but not
- * &g->x920[i] (recomputed from i each pass), copies g into r7 and loads d1 = x118 after i = 0; ours reduces all three,
- * so the registers around the loop differ. v as a u16[1] array fixes the stack slots (v at sp+8 before fill). */
+/* NONMATCHING: 208 -> 184 (round 10: e->x4/x5/x6 read into block-scoped a0..a2 then `x = a0 << 3` etc., giving the
+ * ROM's ldrb-into-temps then lsls-into-new-registers shape). The copy loop steps i by a variable n = 0x400 (the ROM keeps
+ * the step in ip and steps the givs by ip << 1), which makes loop.c strength-reduce. Left: the ROM reduces
+ * &g->x120[i] and the x11C destination but not &g->x920[i] (recomputed from i each pass; &g->x120[i + 0x400] and a
+ * byte-offset form behave the same), copies g into r7 and loads d1 = x118 after i = 0; ours reduces all three, so
+ * the registers around the loop differ. In the tail x/x2/one are r5/r6/r4 (ROM r6/r4/r5), and the ROM hoists the
+ * constant 1 of the anim[2] loop call into r8 (ours keeps movs #1 in the loop); do-while(0) on the x, x2 statements and
+ * the anim[1] call did not move them. v as a u16[1] array fixes the stack slots (v at sp+8 before fill). */
 #include "global.h"
 
 struct AnimFrame {
@@ -127,12 +131,10 @@ void sub_08028E44(void)
 
     }
     if (e->id >= 0) {
-        x = e->x4;
-        y = e->x5;
-        x2 = e->x6;
-        x <<= 3;
-        y <<= 3;
-        x2 <<= 3;
+        { u32 a0 = e->x4, a1 = e->x5, a2 = e->x6;
+        x = a0 << 3;
+        y = a1 << 3;
+        x2 = a2 << 3; }
         sub_080281C8(gUnk_030000FC->anim, x, y, v, 1);
         x2 -= gUnk_030000FC->anim[1].def->x8;
         sub_080281C8(&gUnk_030000FC->anim[1], x2 = x + x2, y, v, 1);

@@ -1,8 +1,9 @@
-/* NONMATCHING: block-scoped e per use (the ROM recomputes it into scratch registers) and the n/base locals for the
- * first and the a <= 1 "- 1" entries; one function-scope pe shared by the a == 2 loop and the last arm, and t0 folded
- * into i (the ROM keeps t0 in i's r4). Still different: register order in the loop (ROM i=r4, i*20=r5,
- * &gUnk_03001BC8 copy=r6, e=r7; ours i=r7, i*20=r4, copy=r5, e=r6) and in the last arm (t0/t1/table/e), the
- * D8 base load placed after the multiply in the 0x5F00 entry, scratch registers in a few oam updates. */
+/* NONMATCHING: registers (182 diff lines, was 202). Round 10: `gUnk_03001724 = gUnk_030012F4 = 0;` (chained, ROM pool
+ * order) and the n/base locals for the 0x5F00 entry too. Left: in the a == 2 loop ROM i=r4, i*20=r5, BC8 copy=r6,
+ * pe=r7 (ours 7/4/5/6): t1 is local-allocated to r4 in the last arm, so i (shared with t0) loses r4; in the last arm
+ * ROM t0/t1/table/pe = r4/r5/r6/r7. No effect or worse: do-while around pe->x3E = i / the i == 5 test / pe sets,
+ * separate block-scoped t0/t1 (and pe) in the last arm (212-262), a for-loop i*20 counter, &D8[D0] forms.
+ * Earlier: block-scoped e per use; one function-scope pe shared by the a == 2 loop and the last arm. */
 #include "player.h"
 
 struct Ent {
@@ -115,7 +116,9 @@ void sub_08030408(s32 a)
         }
         sub_0802FF30();
         {
-        struct Ent *e = ((struct Ent *)(gUnk_030001D0 * 0x48 + (u32)gUnk_030001D8));
+        s32 n = gUnk_030001D0;
+        u32 base = (u32)gUnk_030001D8;
+        struct Ent *e = (struct Ent *)(n * 0x48 + base);
         e->x20 = 0x5F00;
         e->x24 = 0x300;
         sub_0802FCDC(e, 0x25, -1, 0);
@@ -189,7 +192,6 @@ void sub_08030408(s32 a)
         pe->x38 = 0x32;
         }
     }
-    gUnk_030012F4 = 0;
-    gUnk_03001724 = 0;
+    gUnk_03001724 = gUnk_030012F4 = 0;
     sub_080300CC(0);
 }
