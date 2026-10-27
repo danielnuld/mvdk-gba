@@ -1,4 +1,7 @@
-/* NONMATCHING: control flow and pools right; frame 0x50 vs 0x48 and register/spill allocation differ (ROM keeps cell x/y in r8/sb for the paint loops, reloads xy through a pointer in the 0x400C loops) */
+/* NONMATCHING: structure follows the ROM (sibling sub_08003EBC: put/fill/mark inlines); left: register allocation (ROM keeps
+ * the gUnk_0807820C value in r7, fl in r6, the block in r5; ours r4/r7/r6), spill slots (frame 0x4C vs 0x48: the ROM
+ * shares sp+0x44 between four spills) and the second paint of the else arm (ROM: fl + 1 in place in r6, 0x1F hoisted
+ * into r6, end spilled; ours: a new register for fl + 1, 0x1F rematerialized). */
 #include "global.h"
 
 struct XY {
@@ -35,16 +38,20 @@ struct Cell {
     u8 x0F;
 };
 
-struct Map {
-    u8 pad[0x400C];
+struct Level {
+    u8 pad_00[0x400C];
     u16 x400C[0x1000];
-    u16 x600C[0x1000];
-    u16 x800C[0x1000];
-    u16 xA00C[0x1000];
+    u16 map[0x1000];
+    u8 pad_800C[0x4000];
     u32 xC00C;
 };
 
-extern struct Map *gUnk_0807820C;
+struct Tab {
+    u8 pad_00[0x108];
+    struct Blk *p[1];
+};
+
+extern u8 *gUnk_0807820C;
 extern u8 *gUnk_08078210;
 extern s16 gUnk_03001720;
 extern s16 gUnk_0300170C;
@@ -53,45 +60,65 @@ extern u8 gUnk_030009EC;
 extern u16 gUnk_03000E60;
 
 void sub_08001BA4(struct XY *xy, struct Blk *b);
-u8 *sub_080064A0(u8 *p);
+struct Rec *sub_080064A0(struct Blk *b);
 void sub_080316D0(s32 a);
 void sub_08031714(void);
 void sub_080314D8(s32 a);
 
-#define TAB(n) (((struct Blk **)(gUnk_08078210 + 0x108))[n])
+#define TAB(n) (((struct Tab *)gUnk_08078210)->p[n])
 
-#define POS(dst, x, y) \
-    *(u16 *)((dst) + (((((y) >> 5) << (gUnk_030008E8 + 5)) + ((y) & 0x1F)) * 0x20 + ((x) >> 5) * 0x400 + ((x) & 0x1F)) * 2)
-
-#define PAINT(b, px, py, dst) \
-    r = (struct Rec *)((u8 *)(b) + ((b)->off + 0x20)); \
-    end = r + (b)->count; \
-    for (; r < end; r++) { \
-        POS(dst, r->x + (px), r->y + (py)) = r->tile; \
+static inline void put(struct Blk *b, struct XY *q, u32 off)
+{
+    u16 *dst = (u16 *)(gUnk_0807820C + off);
+    struct Rec *r = (struct Rec *)((u8 *)b + (b->off + 0x20));
+    struct Rec *end = r + b->count;
+    for (; r < end; r++) {
+        s32 y_ = r->y + q->y;
+        s32 x_ = r->x + q->x;
+        dst[((((y_ >> 5) << (gUnk_030008E8 + 5)) + (y_ & 0x1F)) << 5) + (((x_ >> 5) << 10) + (x_ & 0x1F))] = r->tile;
     }
+}
 
-#define FILL(b, dst) \
-    { \
-        s32 w = (b)->w; \
-        s32 h = (b)->h; \
-        u8 *d = (dst); \
-        u16 v = gUnk_03000E60; \
-        struct XY *pxy = &xy; \
-        s32 x, y; \
-        for (y = xy.y; y < xy.y + h; y++) \
-            for (x = pxy->x; x < cx + w; x++) \
-                POS(d, x, y) = v; \
+static inline void fill(struct Blk *b, struct XY *q, u32 off)
+{
+    s32 w = b->w;
+    s32 h = b->h;
+    u16 *dst = (u16 *)(gUnk_0807820C + off);
+    u16 v = gUnk_03000E60;
+    s32 x, y;
+
+    h += q->y;
+    w += q->x;
+    for (y = q->y; y < h; y++)
+        for (x = q->x; x < w; x++)
+            dst[((((y >> 5) << (gUnk_030008E8 + 5)) + (y & 0x1F)) << 5) + (((x >> 5) << 10) + (x & 0x1F))] = v;
+}
+
+static inline void mark(struct Blk *a, struct XY *q, u16 v, u16 z)
+{
+    struct Rec *r = sub_080064A0(a);
+    struct Rec *end = r + a->count;
+    for (; r < end; r++) {
+        u16 t = v;
+        s32 y_, x_;
+        if (r->y == 0)
+            t = z;
+        y_ = r->y + q->y;
+        x_ = r->x + q->x;
+        y_ = (y_ << 6) + x_;
+        ((struct Level *)gUnk_0807820C)->x400C[y_] = t;
     }
+}
 
 s32 sub_080035C0(u8 flag)
 {
-    s16 w, h, i, j;
+    s16 w, i, j, h;
     struct XY xy;
     struct XY xy2;
-    struct XY *pxy;
-    struct Rec *r, *end;
+    u32 id;
+    s32 k;
     s32 ret;
-    s16 k;
+    s16 n;
 
     w = gUnk_03001720 >> 3;
     h = gUnk_0300170C >> 3;
@@ -99,24 +126,24 @@ s32 sub_080035C0(u8 flag)
     ret = 0;
     for (j = 0; j < h; j++) {
         for (i = 0; i < w; i++) {
-            u32 id = gUnk_0807820C->x600C[j * 64 + i];
-
+            k = (j << 6) + i;
+            id = ((struct Level *)gUnk_0807820C)->map[k];
             if (id != 0) {
-                struct Cell *c = (struct Cell *)((u8 *)gUnk_0807820C + (id - 1) * 4);
+                struct Cell *c = (struct Cell *)(gUnk_0807820C + (id - 1) * 4);
                 u32 fl = c->id;
                 struct Blk *a = TAB(fl - 1);
-                s32 cx, cy;
 
                 if (fl & 0x8000)
                     continue;
                 if (a->x0F == 0)
                     continue;
-                xy.x = cx = c->x0E;
-                xy.y = cy = c->x0F;
+                xy.x = c->x0E;
+                xy.y = c->x0F;
                 if (a->kind == 3) {
                     if (a->x0F - 8 != flag) {
+                        struct XY *q = &xy;
                         u16 v;
-                        u16 z = 0x10;
+                        u16 z;
 
                         if (a->type == 0x18)
                             v = 0x4A08;
@@ -124,71 +151,54 @@ s32 sub_080035C0(u8 flag)
                             v = 0x4A09;
                         else if (a->type == 0x1A)
                             v = 0x4A0A;
-                        r = (struct Rec *)sub_080064A0((u8 *)a);
-                        end = r + a->count;
-                        for (; r < end; r++) {
-                            u16 t = v;
-                            if (r->y == 0)
-                                t = z;
-                            gUnk_0807820C->x400C[(r->y + xy.y) * 64 + (r->x + xy.x)] = t;
-                        }
+                        z = 0x10;
+                        mark(a, q, v, z);
                     } else {
+                        struct XY *q = &xy;
                         u16 v = 0x20B;
                         u16 z = 0;
-
-                        r = (struct Rec *)sub_080064A0((u8 *)a);
-                        end = r + a->count;
-                        for (; r < end; r++) {
-                            u16 t = v;
-                            if (r->y == 0)
-                                t = z;
-                            gUnk_0807820C->x400C[(r->y + xy.y) * 64 + (r->x + xy.x)] = t;
-                        }
+                        mark(a, q, v, z);
                     }
                 } else if (a->x0F == flag) {
-                    u8 *dst = (u8 *)gUnk_0807820C->x800C;
-
-                    PAINT(a, cx, cy, dst)
-                    FILL(a, (u8 *)gUnk_0807820C->xA00C)
+                    put(a, &xy, 0x800C);
+                    fill(a, &xy, 0xA00C);
                     sub_08001BA4(&xy, a);
                 } else {
                     struct Blk *b = TAB(fl);
-                    u8 *dst = (u8 *)gUnk_0807820C->xA00C;
 
-                    PAINT(b, cx, cy, dst)
-                    FILL(b, (u8 *)gUnk_0807820C->x800C)
+                    put(b, &xy, 0xA00C);
+                    fill(b, &xy, 0x800C);
                     b = TAB(fl + 1);
-                    dst = (u8 *)gUnk_0807820C->x800C;
-                    PAINT(b, cx, cy, dst)
+                    put(b, &xy, 0x800C);
                     sub_08001BA4(&xy, b);
                 }
             }
         }
     }
-    for (k = 0; k < gUnk_0807820C->xC00C; k++) {
-        struct Cell *c = (struct Cell *)((u8 *)gUnk_0807820C + k * 4);
+    for (n = 0; n < ((struct Level *)gUnk_0807820C)->xC00C; n++) {
+        u8 *g = gUnk_0807820C;
+        struct Cell *c = (struct Cell *)(g + n * 4);
         u32 fl = c->id;
         struct Blk *a;
 
-        if (fl == 0 || (fl & 0x8000))
+        if (fl == 0)
+            continue;
+        if (fl & 0x8000)
             continue;
         fl--;
         a = TAB(fl);
-        if (a == 0 || a->kind != 3 || a->x0F <= 8)
+        if (a == 0)
+            continue;
+        if (a->kind != 3)
+            continue;
+        if (a->x0F <= 8)
             continue;
         xy2.x = c->x0E;
-        pxy = &xy2;
-        pxy->y = c->x0F;
-        if (a->x0F - 8 != flag) {
-            u8 *dst = (u8 *)gUnk_0807820C->x800C;
-
-            PAINT(a, pxy->x, pxy->y, dst)
-        } else {
-            struct Blk *b = TAB(fl + 2);
-            u8 *dst = (u8 *)gUnk_0807820C->x800C;
-
-            PAINT(b, xy2.x, xy2.y, dst)
-        }
+        xy2.y = c->x0F;
+        if (a->x0F - 8 != flag)
+            put(a, &xy2, 0x800C);
+        else
+            put(TAB(fl + 2), &xy2, 0xA00C);
     }
     sub_08031714();
     sub_080314D8(-1);

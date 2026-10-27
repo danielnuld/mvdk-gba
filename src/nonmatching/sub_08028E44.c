@@ -1,6 +1,7 @@
-/* NONMATCHING: the copy loop: the ROM strength-reduces &g->x120[i] and the x11C destination (stepped by ip << 1,
- * ip = 0x400) but not &g->x920[i]; ours reduces none, so the loop body and the registers after it differ. v as a
- * u16[1] array fixes the stack slots (v at sp+8 allocated before fill). */
+/* NONMATCHING: the copy loop steps i by a variable n = 0x400 (the ROM keeps the step in ip and steps the givs by
+ * ip << 1), which makes loop.c strength-reduce. Left: the ROM reduces &g->x120[i] and the x11C destination but not
+ * &g->x920[i] (recomputed from i each pass), copies g into r7 and loads d1 = x118 after i = 0; ours reduces all three,
+ * so the registers around the loop differ. v as a u16[1] array fixes the stack slots (v at sp+8 before fill). */
 #include "global.h"
 
 struct AnimFrame {
@@ -118,19 +119,23 @@ void sub_08028E44(void)
         u8 *d1;
         g->x112E = 0;
         d1 = g->x118;
-        for (i = 0; i < 0x400; i += 0x400) {
+        { s32 n = 0x400; for (i = 0; i < 0x400; i += n) {
             DMA3_SET(&g->x120[i], d1, 0x80000400);
             DMA3_SET(&g->x920[i], &((u16 *)g->x11C)[i], 0x80000400);
             d1 += 0x800;
-        }
+        } }
+
     }
     if (e->id >= 0) {
-        x = e->x4 << 3;
-        y = e->x5 << 3;
-        x2 = e->x6 << 3;
+        x = e->x4;
+        y = e->x5;
+        x2 = e->x6;
+        x <<= 3;
+        y <<= 3;
+        x2 <<= 3;
         sub_080281C8(gUnk_030000FC->anim, x, y, v, 1);
-        x2 = x + (x2 - gUnk_030000FC->anim[1].def->x8);
-        sub_080281C8(&gUnk_030000FC->anim[1], x2, y, v, 1);
+        x2 -= gUnk_030000FC->anim[1].def->x8;
+        sub_080281C8(&gUnk_030000FC->anim[1], x2 = x + x2, y, v, 1);
         step = gUnk_030000FC->anim[2].def->x8;
         x += gUnk_030000FC->anim[0].def->x8;
         for (; (s32)x < (s32)x2; x += step)

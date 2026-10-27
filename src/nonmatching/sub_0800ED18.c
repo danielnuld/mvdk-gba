@@ -1,11 +1,13 @@
-/* NONMATCHING: the dataflow follows the ROM (b1/a1 updated in place so CSE cannot fold them into the loaded values); left: the ROM
-   keeps 0x84000080 in sb and rematerializes 0x06010000 and 0x200 per use, base in ip; ours gives 0x06010000 a register */
+/* NONMATCHING: dataflow and order follow the ROM (src evaluated before the DMA base); left: register allocation:
+ * the ROM gives b1/a1 r6/r7, the base ip, keeps 0x84000080 in sb and rematerializes 0x06010000 and 0x200 per use;
+ * ours gives the base r7, 0x06010000 ip and 0x200 sb. */
 #include "global.h"
 
 #define DMA3_SET(src, dst, ctrl)                        \
     {                                                   \
+        u32 s_ = (u32)(src);                            \
         volatile u32 *dma = (volatile u32 *)0x040000D4; \
-        dma[0] = (u32)(src);                            \
+        dma[0] = s_;                                    \
         dma[1] = (u32)(dst);                            \
         dma[2] = (ctrl);                                \
         dma[2];                                         \
@@ -38,6 +40,7 @@ extern u8 gUnk_082F0CFC[];
 extern u8 gUnk_082F8F0C[];
 extern u8 gUnk_082EB118[];
 
+extern u8 gUnk_06010000[];
 void sub_0806CFB0(void);
 
 #define P8(o) (gUnk_03000A10[o])
@@ -55,27 +58,27 @@ void sub_0800ED18(u16 *a, u16 *b)
     P8(0xCC) = 0;
     P8(0xD6) = 0;
     P32(0x14) = *a;
-    DMA3_SET(gUnk_082EBC34, 0x06010000 + *b, 0x84000080);
+    DMA3_SET(gUnk_082EBC34, gUnk_06010000 + *b, 0x84000080);
     b1 = *b;
     b1 += 0x200;
     *b = b1;
     a1 = *a;
     a1 += 0x10;
     P32(0x28) = (u16)a1;
-    DMA3_SET(gUnk_082E84DC, 0x06010000 + *b, 0x84000080);
+    DMA3_SET(gUnk_082E84DC, gUnk_06010000 + *b, 0x84000080);
     b2 = b1 + 0x200;
     *b = b2;
     a2 = a1 + 0x10;
     P32(0x2C) = (u16)a2;
-    DMA3_SET(gUnk_082E8A58, 0x06010000 + *b, 0x84000080);
+    DMA3_SET(gUnk_082E8A58, gUnk_06010000 + *b, 0x84000080);
     *b = b2 + 0x200;
     a2 += 0x10;
     P32(0x1C) = (u16)a2;
-    DMA3_SET(gUnk_082F0CFC, 0x06010000 + *b, 0x84000020);
+    DMA3_SET(gUnk_082F0CFC, gUnk_06010000 + *b, 0x84000020);
     *b = b1 + 0x480;
     *a = a1 + 0x24;
     P32(0x48) = *a;
-    DMA3_SET(gUnk_082F8F0C, 0x06010000 + *b, 0x84000080);
+    DMA3_SET(gUnk_082F8F0C, gUnk_06010000 + *b, 0x84000080);
     *b = b1 + 0x680;
     *a = a1 + 0x34;
     P8(0xD7) = 3;

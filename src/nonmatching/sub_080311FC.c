@@ -1,5 +1,7 @@
-/* NONMATCHING: u8-parameter D() reproduces the per-read recomputation of k*6 and pal*32; pair struct for x00 gives k*4+2;
-   left: register priorities - ROM keeps e in sb, b in sl and spills pos (sp+0, then step/dx/dy/fill/alt/a); ours keeps pos in sb, e in sl */
+/* NONMATCHING: index loops (a[pos], pos += step in the for header, i++ first) and locals declared in spill-slot order
+   (pos, step, dx, dy, fill, alt, a) fix the loop and stack layout; the .b field is an array at offset 2 (x02[k*2]) to get
+   base+2 added separately. Left: the colour index c should live in r8 (shared with col) and be scaled before pal
+   (ROM: col*2 then pal*32), and the first b[] store's address goes to r3/r2 instead of r0. */
 #include "global.h"
 
 struct Map {
@@ -11,7 +13,8 @@ struct Map {
 };
 
 struct Pal {
-    struct { u16 a, b; } x00[4];
+    u16 x00[1];
+    u16 x02[7];
     u16 x10[3];
     u16 x16[3];
     s32 x1C;
@@ -38,19 +41,19 @@ static inline u32 D(u8 k)
 
 void sub_080311FC(struct Cell *e, s32 mode)
 {
-    u32 x;
-    u16 *p;
-    u16 *b;
-    s32 dy;
-    u32 y;
-    u16 *a;
-    u32 col;
+    s32 pos;
+    s32 step;
     s32 dx;
+    s32 dy;
     u32 fill;
     u32 alt;
-    s32 step;
-    s32 pos;
+    u16 *a;
+    u32 x;
+    u16 *b;
+    u32 y;
+    u32 col;
     s32 i;
+    u16 *p;
 
     a = gUnk_0807820C->l0;
     b = gUnk_0807820C->l2;
@@ -64,53 +67,39 @@ void sub_080311FC(struct Cell *e, s32 mode)
     if (mode == 0) {
         col = gUnk_03000E60;
         fill = 0;
-        b[sub_080064B0(x, y)] = gUnk_03000210[D(e->pal)].x00[e->k].b;
+        { u16 *dst = &b[sub_080064B0(x, y)]; *dst = gUnk_03000210[e->pal].x02[e->k * 2]; }
         pos += step;
         x += dx;
         y += dy;
-        i = 0;
-        if (i < ((u8 *)e)[2]) {
-            p = &a[pos];
-            for (; i < ((u8 *)e)[2]; i++) {
-                u32 idx = sub_080064B0(x, y);
-                *p = fill;
-                b[idx] = col;
-                x += dx;
-                y += dy;
-                p += step;
-            }
+        for (i = 0; i < ((u8 *)e)[2]; i++, x += dx, y += dy, pos += step) {
+            u32 idx = sub_080064B0(x, y);
+            a[pos] = fill;
+            b[idx] = col;
         }
     } else {
-        col = gUnk_0807DC88[e->k];
+        u8 c = gUnk_0807DC88[e->k];
         if (mode == 2) {
-            col = gUnk_03000210[D(e->pal)].x10[col];
+            col = gUnk_03000210[D(e->pal)].x10[c];
             alt = gUnk_03000210[D(e->pal)].x10[2];
             fill = 0xF;
-            b[sub_080064B0(x, y)] = gUnk_03000210[D(e->pal)].x00[e->k].a;
+            { u16 *dst = &b[sub_080064B0(x, y)]; *dst = gUnk_03000210[e->pal].x00[e->k * 2]; }
         } else {
-            col = gUnk_03000210[D(e->pal)].x16[col];
+            col = gUnk_03000210[D(e->pal)].x16[c];
             alt = gUnk_03000210[D(e->pal)].x16[2];
             fill = 0;
         }
         pos += step;
         x += dx;
         y += dy;
-        i = 0;
-        if (i < ((u8 *)e)[2]) {
-            p = &a[pos];
-            for (; i < ((u8 *)e)[2]; i++) {
-                u32 idx = sub_080064B0(x, y);
-                u32 cur = *p;
-                if (cur == 0) {
-                    *p = fill;
-                    b[idx] = col;
-                } else if (cur == fill) {
-                    if (b[idx] != col)
-                        b[idx] = alt;
-                }
-                x += dx;
-                y += dy;
-                p += step;
+        for (i = 0; i < ((u8 *)e)[2]; i++, x += dx, y += dy, pos += step) {
+            u32 idx = sub_080064B0(x, y);
+            u32 cur = a[pos];
+            if (cur == 0) {
+                a[pos] = fill;
+                b[idx] = col;
+            } else if (cur == fill) {
+                if (b[idx] != col)
+                    b[idx] = alt;
             }
         }
     }

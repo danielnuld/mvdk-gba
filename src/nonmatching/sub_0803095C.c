@@ -1,4 +1,7 @@
-/* NONMATCHING: shape now follows the ROM (s16 area, area / 4, sv u16, per-branch s16 x for the 9-bit o->x, macro-local DMA pointer, *tile = k + *tile). Left: register pressure, ROM keeps idx in sl / obj in r8 and spills w,h,w*h,sx,sy,pri,(s16)area to sp+8..0x20; ours spills idx and uses one more slot */
+/* NONMATCHING: spill slots now in ROM order (w, h, w*h, sx, sy, pri, area<<16 at sp+8..0x20: w/h/area declared
+ * before sx/sy at function scope), rows is a branch-local copy of obj->x0C taken after o (the ROM adds r6, r2, #0).
+ * Left: register allocation - the ROM keeps e in r7, oi in sb, idx in sl, obj in r8 (frame 0x24); ours puts e in r8,
+ * oi in sl, obj in sb and spills idx (frame 0x28). */
 #include "player.h"
 
 struct Row {
@@ -61,23 +64,29 @@ void sub_08041154(u32 a);
 
 void sub_0803095C(struct Ent *e, u16 *oi, s16 *tile, u16 *vram)
 {
-    s32 sx = gUnk_03001724;
-    s32 sy = gUnk_030012F4;
-    s32 idx = e->x0A;
-    struct Pri *pri = e->x14;
-    struct Obj *obj = e->x00;
-    struct Row *rows = obj->x0C;
+    s32 w, h;
+    s16 area;
+    s32 sx;
+    s32 sy;
+    s32 idx;
+    struct Pri *pri;
+    struct Obj *obj;
     struct OamData *o;
     struct Row *row;
 
-    if (rows->x08 < 0) {
+    sx = gUnk_03001724;
+    sy = gUnk_030012F4;
+    idx = e->x0A;
+    pri = e->x14;
+    obj = e->x00;
+    if (obj->x0C->x08 < 0) {
         u32 packed;
-        s32 w, h;
-        s16 area;
+        struct Row *rows;
         u16 sv;
         u8 oy;
 
         o = &gUnk_03000EA0[*oi];
+        rows = obj->x0C;
         packed = rows->x0C->x08;
         w = packed >> 24;
         h = (u8)(packed >> 16);

@@ -1,7 +1,9 @@
-/* NONMATCHING: same size (7576 bytes) and block structure; ~1780 of ~3700 insns differ, all register allocation /
- * spills (frame 0xA4 vs 0x94: ROM keeps vramOffset in sb, the DMA address in r8 across the first loop and xo in r4;
- * the BB4 digit paths cross-jump into the B80==3 copies only with ROM registers) plus the tens digit address, which
- * ROM computes as (BF8 - 9) << 5 + 0x082ECF9C while agbcc folds it to BF8 << 5 + 0x082ECE7C. */
+/* NONMATCHING: same size (7576 bytes) and block structure; what differs is register allocation and spills
+ * (frame 0x84 vs ROM 0x94). ROM spills y + y0 of the first loop ([sp,#0x18]) and keeps xo in r4 and x in r8 there;
+ * here xo is spilled and y + y0 sits in r8. In the second loop ROM adds (s16)xo as a reload-substituted constant 0
+ * (`adds r4, r1, #0; adds r4, #0`) and does y += 8 as ((y << 16) + 0x80000) >> 16. Hoisted gUnk_03000A10 + K
+ * addresses and the -0x100 vramOffset constant land in different registers (ROM: base + K via move2add, the
+ * constant reloaded per use), so the x122 tails cross-jump at different points. */
 #include "player.h"
 
 struct Hud {
@@ -47,6 +49,64 @@ extern s8 gUnk_03000BF0;
 extern s8 gUnk_03000BF8;
 extern struct OamData gUnk_03000EA0[];
 
+extern u8 gUnk_082ECF94[];
+extern u8 gUnk_082ECF9C[];
+extern u8 gUnk_082ED5BC[];
+extern u8 gUnk_082ED5C4[];
+extern u8 gUnk_082ED668[];
+extern u8 gUnk_082ED670[];
+extern u8 gUnk_082ED794[];
+extern u8 gUnk_082ED79C[];
+extern u8 gUnk_082ED9EC[];
+extern u8 gUnk_082ED9F4[];
+extern u8 gUnk_082EDB18[];
+extern u8 gUnk_082EDB20[];
+extern u8 gUnk_082EDC44[];
+extern u8 gUnk_082EDC4C[];
+extern u8 gUnk_082EE074[];
+extern u8 gUnk_082EE07C[];
+extern u8 gUnk_082EE120[];
+extern u8 gUnk_082EE128[];
+extern u8 gUnk_082EE18C[];
+extern u8 gUnk_082EE25C[];
+extern u8 gUnk_082EE264[];
+extern u8 gUnk_082EE4AC[];
+extern u8 gUnk_082EE4B4[];
+extern u8 gUnk_082EE94C[];
+extern u8 gUnk_082EE954[];
+extern u8 gUnk_082EEB9C[];
+extern u8 gUnk_082EEBA4[];
+extern u8 gUnk_082EEDEC[];
+extern u8 gUnk_082EEDF4[];
+extern u8 gUnk_082EF62C[];
+extern u8 gUnk_082EF634[];
+extern u8 gUnk_082EF77C[];
+extern u8 gUnk_082EF784[];
+extern u8 gUnk_082EF924[];
+extern u8 gUnk_082EF92C[];
+extern u8 gUnk_082EFB50[];
+extern u8 gUnk_082EFB58[];
+extern u8 gUnk_082EFBFC[];
+extern u8 gUnk_082EFC68[];
+extern u8 gUnk_082EFCB4[];
+extern u8 gUnk_082EFDAC[];
+extern u8 gUnk_082EFDF8[];
+extern u8 gUnk_082EFE44[];
+extern u8 gUnk_082EFE90[];
+extern u8 gUnk_082EFF24[];
+extern u8 gUnk_082EFF2C[];
+extern u8 gUnk_082EFF4C[];
+extern u8 gUnk_082EFF6C[];
+extern u8 gUnk_082F01B0[];
+extern u8 gUnk_082F033C[];
+extern u8 gUnk_082F043C[];
+extern u8 gUnk_082F0444[];
+extern u8 gUnk_082F0768[];
+extern u8 gUnk_082F07B4[];
+extern u8 gUnk_082F0800[];
+extern u8 gUnk_082F084C[];
+extern u8 gUnk_082F0944[];
+
 s32 sub_0800FCE4(s32 a, s32 b, s32 c);
 
 #define DMA3_SET(src, dst, ctrl)                        \
@@ -75,11 +135,11 @@ void sub_0800CF44(u16 *oamIndex, u16 *tileNum, u16 *vramOffset)
 {
     s16 x = 0x48;
     s16 y0 = 0x30;
-    s32 n;
     u16 y;
+    s32 n;
     u16 i;
-    u16 xo;
     s32 d;
+    u16 xo;
 
     if (gUnk_03000A10.xD6 == 0)
         return;
@@ -91,34 +151,34 @@ void sub_0800CF44(u16 *oamIndex, u16 *tileNum, u16 *vramOffset)
             n = 7;
     }
     if (sub_0800FCE4(gUnk_03000B80, gUnk_03000B58, n) != 0) {
-        LOAD(0x082F0444 + gUnk_03000A10.x124 * 0x80, 4);
-        OBJ(0x082F043C, x + 0x4D, y0 + 6);
+        LOAD(gUnk_082F0444 + gUnk_03000A10.x124 * 0x80, 4);
+        OBJ(gUnk_082F043C, x + 0x4D, y0 + 6);
         OAM.tileNum += *tileNum;
         OAM.paletteNum = 10;
         (*oamIndex)++;
     }
 
     y = 0;
-    OBJ(0x082F0768, x, y + y0);
+    OBJ(gUnk_082F0768, x, y + y0);
     OAM.tileNum = gUnk_03000A10.xEC;
     OAM.paletteNum = 6;
     (*oamIndex)++;
-    OBJ(0x082F07B4, x + 8, y + y0);
+    OBJ(gUnk_082F07B4, x + 8, y + y0);
     OAM.tileNum = gUnk_03000A10.xF0;
     OAM.paletteNum = 6;
     (*oamIndex)++;
     for (xo = 0x10, i = 0; i < 8; xo += 8, i++) {
-        OBJ(0x082F0800, (s16)xo + x, y + y0);
+        OBJ(gUnk_082F0800, (s16)xo + x, y + y0);
         OAM.tileNum = gUnk_03000A10.xF4;
         OAM.paletteNum = 6;
         (*oamIndex)++;
     }
-    OBJ(0x082F084C, (s16)xo + x, y + y0);
+    OBJ(gUnk_082F084C, (s16)xo + x, y + y0);
     OAM.tileNum = gUnk_03000A10.xF8;
     OAM.paletteNum = 6;
     (*oamIndex)++;
     xo += 8;
-    OBJ(0x082F0768, (s16)xo + x, y + y0);
+    OBJ(gUnk_082F0768, (s16)xo + x, y + y0);
     OAM.tileNum = gUnk_03000A10.xEC;
     OAM.paletteNum = 6;
     OAM.hFlip = 1;
@@ -126,12 +186,12 @@ void sub_0800CF44(u16 *oamIndex, u16 *tileNum, u16 *vramOffset)
 
     y = 8;
     xo = 0;
-    for (i = 0; i < 6; i++, y += 8) {
-        OBJ(0x082EFCB4, x + (s16)xo, y + y0);
+    for (i = 0; i < 6; y += 8, i++) {
+        OBJ(gUnk_082EFCB4, x + (s16)xo, y + y0);
         OAM.tileNum = gUnk_03000A10.xE8;
         OAM.paletteNum = 6;
         (*oamIndex)++;
-        OBJ(0x082EFCB4, x + (s16)xo + 0x58, y + y0);
+        OBJ(gUnk_082EFCB4, x + (s16)xo + 0x58, y + y0);
         OAM.tileNum = gUnk_03000A10.xE8;
         OAM.paletteNum = 6;
         OAM.hFlip = 1;
@@ -139,75 +199,75 @@ void sub_0800CF44(u16 *oamIndex, u16 *tileNum, u16 *vramOffset)
     }
 
     y = 8;
-    OBJ(0x082EFDAC, x + 8, y + y0);
+    OBJ(gUnk_082EFDAC, x + 8, y + y0);
     OAM.tileNum = gUnk_03000A10.xFC;
     OAM.paletteNum = 6;
     (*oamIndex)++;
-    OBJ(0x082F0944, x + 0x10, y + y0);
+    OBJ(gUnk_082F0944, x + 0x10, y + y0);
     OAM.tileNum = gUnk_03000A10.x11C;
     OAM.paletteNum = 6;
     (*oamIndex)++;
-    OBJ(0x082EFBFC, x + 0x18, y + y0);
+    OBJ(gUnk_082EFBFC, x + 0x18, y + y0);
     OAM.tileNum = gUnk_03000A10.x110;
     OAM.paletteNum = 6;
     (*oamIndex)++;
     xo = 0x48;
     if (gUnk_03000B80 == 1 && (gUnk_03000B90.x20 & 2)) {
-        LOAD(0x082EFF2C, 1);
-        OBJ(0x082EFF24, (s16)xo + x, y + y0);
+        LOAD(gUnk_082EFF2C, 1);
+        OBJ(gUnk_082EFF24, (s16)xo + x, y + y0);
         OAM.tileNum += *tileNum;
         OAM.paletteNum = 6;
     } else {
-        OBJ(0x082F0944, (s16)xo + x, y + y0);
+        OBJ(gUnk_082F0944, (s16)xo + x, y + y0);
         OAM.tileNum = gUnk_03000A10.x11C;
         OAM.paletteNum = 6;
     }
     (*oamIndex)++;
-    OBJ(0x082EFDF8, x + 0x50, y + y0);
+    OBJ(gUnk_082EFDF8, x + 0x50, y + y0);
     OAM.tileNum = gUnk_03000A10.x100;
     OAM.paletteNum = 6;
     (*oamIndex)++;
-    OBJ(0x082EE18C, x + 8, y0 + 0x10);
+    OBJ(gUnk_082EE18C, x + 8, y0 + 0x10);
     OAM.tileNum = gUnk_03000A10.x10C;
     OAM.paletteNum = 6;
     (*oamIndex)++;
-    OBJ(0x082EFE44, x + 8, y0 + 0x18);
+    OBJ(gUnk_082EFE44, x + 8, y0 + 0x18);
     OAM.tileNum = gUnk_03000A10.x104;
     OAM.paletteNum = 6;
     (*oamIndex)++;
-    OBJ(0x082EFE90, x + 0x50, y0 + 0x18);
+    OBJ(gUnk_082EFE90, x + 0x50, y0 + 0x18);
     OAM.tileNum = gUnk_03000A10.x108;
     OAM.paletteNum = 6;
     (*oamIndex)++;
-    OBJ(0x082F033C, x + 8, y0 + 0x20);
+    OBJ(gUnk_082F033C, x + 8, y0 + 0x20);
     OAM.tileNum = gUnk_03000A10.x118;
     OAM.paletteNum = 6;
     (*oamIndex)++;
-    OBJ(0x082F033C, x + 8, y0 + 0x28);
+    OBJ(gUnk_082F033C, x + 8, y0 + 0x28);
     OAM.tileNum = gUnk_03000A10.x118;
     OAM.paletteNum = 6;
     (*oamIndex)++;
-    OBJ(0x082F033C, x + 0x10, y0 + 0x28);
+    OBJ(gUnk_082F033C, x + 0x10, y0 + 0x28);
     OAM.tileNum = gUnk_03000A10.x118;
     OAM.paletteNum = 6;
     (*oamIndex)++;
-    OBJ(0x082F033C, x + 0x50, y0 + 0x20);
+    OBJ(gUnk_082F033C, x + 0x50, y0 + 0x20);
     OAM.tileNum = gUnk_03000A10.x118;
     OAM.paletteNum = 6;
     (*oamIndex)++;
-    OBJ(0x082F033C, x + 0x48, y0 + 0x28);
+    OBJ(gUnk_082F033C, x + 0x48, y0 + 0x28);
     OAM.tileNum = gUnk_03000A10.x118;
     OAM.paletteNum = 6;
     (*oamIndex)++;
-    OBJ(0x082F033C, x + 0x50, y0 + 0x28);
+    OBJ(gUnk_082F033C, x + 0x50, y0 + 0x28);
     OAM.tileNum = gUnk_03000A10.x118;
     OAM.paletteNum = 6;
     (*oamIndex)++;
-    OBJ(0x082EFC68, x, y0 + 0x38);
+    OBJ(gUnk_082EFC68, x, y0 + 0x38);
     OAM.tileNum = gUnk_03000A10.xE4;
     OAM.paletteNum = 6;
     (*oamIndex)++;
-    OBJ(0x082EFC68, x + 0x58, y0 + 0x38);
+    OBJ(gUnk_082EFC68, x + 0x58, y0 + 0x38);
     OAM.tileNum = gUnk_03000A10.xE4;
     OAM.paletteNum = 6;
     OAM.hFlip = 1;
@@ -215,7 +275,7 @@ void sub_0800CF44(u16 *oamIndex, u16 *tileNum, u16 *vramOffset)
 
     y = 0x10;
     for (i = 0; i < 6; i++) {
-        OBJ(0x082F01B0, x + 0x28 + i * 8, y + y0);
+        OBJ(gUnk_082F01B0, x + 0x28 + i * 8, y + y0);
         OAM.tileNum = gUnk_03000A10.x06[5 - i] + gUnk_03000A10.x114;
         OAM.paletteNum = 6;
         (*oamIndex)++;
@@ -223,12 +283,12 @@ void sub_0800CF44(u16 *oamIndex, u16 *tileNum, u16 *vramOffset)
 
     xo = 0;
     if (gUnk_03000B80 == 4 || gUnk_03000B80 == 5) {
-        LOAD(0x082EFB58, 4);
-        OBJ(0x082EFB50, x + (s16)xo + 0x28, y0 + 8);
+        LOAD(gUnk_082EFB58, 4);
+        OBJ(gUnk_082EFB50, x + (s16)xo + 0x28, y0 + 8);
         OAM.tileNum += *tileNum;
         OAM.paletteNum = 6;
         (*oamIndex)++;
-        OBJ(0x082F0944, x + (s16)xo + 0x40, y0 + 8);
+        OBJ(gUnk_082F0944, x + (s16)xo + 0x40, y0 + 8);
         OAM.tileNum = gUnk_03000A10.x11C;
         OAM.paletteNum = 6;
     } else {
@@ -239,151 +299,151 @@ void sub_0800CF44(u16 *oamIndex, u16 *tileNum, u16 *vramOffset)
         else
             n = 6;
         y = 8;
-        LOAD(0x082EF92C + n * 0x40, 2);
-        OBJ(0x082EF924, x + 0x28, y + y0);
+        LOAD(gUnk_082EF92C + n * 0x40, 2);
+        OBJ(gUnk_082EF924, x + 0x28, y + y0);
         OAM.tileNum += *tileNum;
         OAM.paletteNum = 6;
         (*oamIndex)++;
         if (gUnk_03000BB4 != 0) {
-            d = gUnk_03000BF8 + 1;
-            if (d < 10) {
-                OBJ(0x082F0944, x + 0x40, y + y0);
+            if (gUnk_03000BF8 + 1 < 10) {
+                d = gUnk_03000BF8 + 1;
+                OBJ(gUnk_082F0944, x + 0x40, y + y0);
                 OAM.tileNum = gUnk_03000A10.x11C;
                 OAM.paletteNum = 6;
                 (*oamIndex)++;
             } else {
                 d = 1;
-                LOAD(0x082ECF9C + (gUnk_03000BF8 - 9) * 0x20, 1);
-                OBJ(0x082ECF94, x + 0x40, y + y0);
+                LOAD(gUnk_082ECF9C + ((gUnk_03000BF8 - 9) << 5), 1);
+                OBJ(gUnk_082ECF94, x + 0x40, y + y0);
                 OAM.tileNum += *tileNum;
                 OAM.paletteNum = 6;
                 (*oamIndex)++;
             }
         } else if (gUnk_03000B90.x20 & 2) {
             d = 10;
-            LOAD(0x082EFF4C, 1);
-            OBJ(0x082EFF24, x + 0x40, y + y0);
+            LOAD(gUnk_082EFF4C, 1);
+            OBJ(gUnk_082EFF24, x + 0x40, y + y0);
             OAM.tileNum += *tileNum;
             OAM.paletteNum = 6;
             (*oamIndex)++;
         } else if (gUnk_03000B90.x20 & 1) {
             d = 11;
-            LOAD(0x082EFF6C, 1);
-            OBJ(0x082EFF24, x + 0x40, y + y0);
+            LOAD(gUnk_082EFF6C, 1);
+            OBJ(gUnk_082EFF24, x + 0x40, y + y0);
             OAM.tileNum += *tileNum;
             OAM.paletteNum = 6;
             (*oamIndex)++;
         } else if (gUnk_03000B80 == 0) {
             d = (gUnk_03000BF8 >> 1) + 1;
-            LOAD(0x082ED5C4 + (gUnk_03000BF8 & 1) * 0x40, 2);
-            OBJ(0x082ED5BC, x + 0x40, y + y0);
+            LOAD(gUnk_082ED5C4 + (gUnk_03000BF8 & 1) * 0x40, 2);
+            OBJ(gUnk_082ED5BC, x + 0x40, y + y0);
             OAM.tileNum += *tileNum;
             OAM.paletteNum = 6;
             (*oamIndex)++;
         } else if (gUnk_03000B80 == 1) {
             d = gUnk_03000BF8 + 1;
-            LOAD(0x082EFF2C, 1);
-            OBJ(0x082EFF24, x + 0x40, y + y0);
+            LOAD(gUnk_082EFF2C, 1);
+            OBJ(gUnk_082EFF24, x + 0x40, y + y0);
             OAM.tileNum += *tileNum;
             OAM.paletteNum = 6;
             (*oamIndex)++;
         } else if (gUnk_03000B80 == 2) {
             d = gUnk_03000BF0 + 1;
-            OBJ(0x082F0944, x + 0x40, y + y0);
+            OBJ(gUnk_082F0944, x + 0x40, y + y0);
             OAM.tileNum = gUnk_03000A10.x11C;
             OAM.paletteNum = 6;
             (*oamIndex)++;
         } else {
-            d = gUnk_03000BF0 + 7;
-            if (d > 9) {
-                d = 1;
-                LOAD(0x082ECF9C + (gUnk_03000BF0 - 3) * 0x20, 1);
-                OBJ(0x082ECF94, x + 0x40, y + y0);
-                OAM.tileNum += *tileNum;
+            if (gUnk_03000BF0 + 7 < 10) {
+                d = gUnk_03000BF0 + 7;
+                OBJ(gUnk_082F0944, x + 0x40, y + y0);
+                OAM.tileNum = gUnk_03000A10.x11C;
                 OAM.paletteNum = 6;
                 (*oamIndex)++;
             } else {
-                OBJ(0x082F0944, x + 0x40, y + y0);
-                OAM.tileNum = gUnk_03000A10.x11C;
+                d = 1;
+                LOAD(gUnk_082ECF9C + ((gUnk_03000BF0 - 3) << 5), 1);
+                OBJ(gUnk_082ECF94, x + 0x40, y + y0);
+                OAM.tileNum += *tileNum;
                 OAM.paletteNum = 6;
                 (*oamIndex)++;
             }
         }
-        LOAD(0x082ECF9C + d * 0x20, 1);
-        OBJ(0x082ECF94, x + 0x38, y + y0);
+        LOAD(gUnk_082ECF9C + d * 0x20, 1);
+        OBJ(gUnk_082ECF94, x + 0x38, y + y0);
         OAM.tileNum += *tileNum;
         OAM.paletteNum = 6;
     }
     (*oamIndex)++;
 
     if (gUnk_03000A10.x122 == 0) {
-        LOAD(0x082EE264 + gUnk_03000A10.x121 * 0x100, 8);
-        OBJ(0x082EE25C, x + 0x10, y0 + 0x18);
+        LOAD(gUnk_082EE264 + gUnk_03000A10.x121 * 0x100, 8);
+        OBJ(gUnk_082EE25C, x + 0x10, y0 + 0x18);
         OAM.tileNum += *tileNum;
         OAM.paletteNum = 6;
         (*oamIndex)++;
-        LOAD(0x082EE4B4 + gUnk_03000A10.x121 * 0x100, 8);
-        OBJ(0x082EE4AC, x + 0x30, y0 + 0x18);
+        LOAD(gUnk_082EE4B4 + gUnk_03000A10.x121 * 0x100, 8);
+        OBJ(gUnk_082EE4AC, x + 0x30, y0 + 0x18);
     } else {
-        LOAD(0x082ED670, 8);
-        OBJ(0x082ED668, x + 0x10, y0 + 0x18);
+        LOAD(gUnk_082ED670, 8);
+        OBJ(gUnk_082ED668, x + 0x10, y0 + 0x18);
         OAM.tileNum += *tileNum;
         OAM.paletteNum = 6;
         (*oamIndex)++;
-        LOAD(0x082ED79C, 8);
-        OBJ(0x082ED794, x + 0x30, y0 + 0x18);
+        LOAD(gUnk_082ED79C, 8);
+        OBJ(gUnk_082ED794, x + 0x30, y0 + 0x18);
     }
     OAM.tileNum += *tileNum;
     OAM.paletteNum = 6;
     (*oamIndex)++;
 
     if (gUnk_03000A10.x122 == 1) {
-        LOAD(0x082EF634 + gUnk_03000A10.x121 * 0x80, 4);
-        OBJ(0x082EF62C, x + 0x18, y0 + 0x28);
+        LOAD(gUnk_082EF634 + gUnk_03000A10.x121 * 0x80, 4);
+        OBJ(gUnk_082EF62C, x + 0x18, y0 + 0x28);
         OAM.tileNum += *tileNum;
         OAM.paletteNum = 6;
         (*oamIndex)++;
-        LOAD(0x082EF784 + gUnk_03000A10.x121 * 0x40, 2);
-        OBJ(0x082EF77C, x + 0x38, y0 + 0x28);
+        LOAD(gUnk_082EF784 + gUnk_03000A10.x121 * 0x40, 2);
+        OBJ(gUnk_082EF77C, x + 0x38, y0 + 0x28);
     } else {
-        LOAD(0x082EE07C, 4);
-        OBJ(0x082EE074, x + 0x18, y0 + 0x28);
+        LOAD(gUnk_082EE07C, 4);
+        OBJ(gUnk_082EE074, x + 0x18, y0 + 0x28);
         OAM.tileNum += *tileNum;
         OAM.paletteNum = 6;
         (*oamIndex)++;
-        LOAD(0x082EE128, 2);
-        OBJ(0x082EE120, x + 0x38, y0 + 0x28);
+        LOAD(gUnk_082EE128, 2);
+        OBJ(gUnk_082EE120, x + 0x38, y0 + 0x28);
     }
     OAM.tileNum += *tileNum;
     OAM.paletteNum = 6;
     (*oamIndex)++;
 
     if (gUnk_03000A10.x122 == 2) {
-        LOAD(0x082EE954 + gUnk_03000A10.x121 * 0x100, 8);
-        OBJ(0x082EE94C, x + 8, y0 + 0x30);
+        LOAD(gUnk_082EE954 + gUnk_03000A10.x121 * 0x100, 8);
+        OBJ(gUnk_082EE94C, x + 8, y0 + 0x30);
         OAM.tileNum += *tileNum;
         OAM.paletteNum = 6;
         (*oamIndex)++;
-        LOAD(0x082EEBA4 + gUnk_03000A10.x121 * 0x100, 8);
-        OBJ(0x082EEB9C, x + 0x28, y0 + 0x30);
+        LOAD(gUnk_082EEBA4 + gUnk_03000A10.x121 * 0x100, 8);
+        OBJ(gUnk_082EEB9C, x + 0x28, y0 + 0x30);
         OAM.tileNum += *tileNum;
         OAM.paletteNum = 6;
         (*oamIndex)++;
-        LOAD(0x082EEDF4 + gUnk_03000A10.x121 * 0x80, 4);
-        OBJ(0x082EEDEC, x + 0x48, y0 + 0x30);
+        LOAD(gUnk_082EEDF4 + gUnk_03000A10.x121 * 0x80, 4);
+        OBJ(gUnk_082EEDEC, x + 0x48, y0 + 0x30);
     } else {
-        LOAD(0x082ED9F4, 8);
-        OBJ(0x082ED9EC, x + 8, y0 + 0x30);
+        LOAD(gUnk_082ED9F4, 8);
+        OBJ(gUnk_082ED9EC, x + 8, y0 + 0x30);
         OAM.tileNum += *tileNum;
         OAM.paletteNum = 6;
         (*oamIndex)++;
-        LOAD(0x082EDB20, 8);
-        OBJ(0x082EDB18, x + 0x28, y0 + 0x30);
+        LOAD(gUnk_082EDB20, 8);
+        OBJ(gUnk_082EDB18, x + 0x28, y0 + 0x30);
         OAM.tileNum += *tileNum;
         OAM.paletteNum = 6;
         (*oamIndex)++;
-        LOAD(0x082EDC4C, 4);
-        OBJ(0x082EDC44, x + 0x48, y0 + 0x30);
+        LOAD(gUnk_082EDC4C, 4);
+        OBJ(gUnk_082EDC44, x + 0x48, y0 + 0x30);
     }
     OAM.tileNum += *tileNum;
     OAM.paletteNum = 6;

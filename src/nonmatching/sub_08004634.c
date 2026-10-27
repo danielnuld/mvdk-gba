@@ -1,4 +1,9 @@
-/* NONMATCHING: draft; control flow, jump table (type-0xC, 0x37 entries) and pools right, ~1300 diff lines: frame 0x30 vs 0x28, the id&0x8000 fill loop and register allocation differ */
+/* NONMATCHING: structure now follows the ROM (structural diff, registers normalised: 962 -> 375 lines): fills via a
+ * block-scoped volatile u16 macro, u32 bitfields for the cell flags (lsrs #7 tests), put() inline for the 0x800C paint,
+ * q = &xy set between the flag read and its test, (u16)q->x * 8 args (ldrh) in the 0x8000 path, an explicit kk++ index
+ * in the 0x600C rect fill, s16 k for the 0x0C spawn, literal 0 last args (CSE reuses the tested x0F register), xy.x*8+0x10.
+ * Left: register allocation - the ROM spills pxy to sp+0x20 and shares sp+0x24 between loops (frame 0x28), ours keeps
+ * pxy in r9 and spills more (frame 0x34); the raw fulldiff stays large because the jump table/pools shift. */
 #include "global.h"
 
 struct XY {
@@ -27,9 +32,7 @@ struct Blk {
 struct Cell {
     u8 pad_00[0xC];
     u16 id;
-    u8 x0E : 7;
-    u8 x0E7 : 1;
-    u8 x0F;
+    u32 x0E : 7; u32 x0E7 : 1; u32 x0F : 8;
 };
 
 struct Map {
@@ -58,7 +61,7 @@ extern u8 gUnk_03001E38;
 extern u8 gUnk_03001E3C;
 
 void CpuSet(const void *src, void *dst, u32 control);
-u8 sub_08038DF4(u32 slot, u32 type, u32 anim, u32 x, u32 y, u32 f);
+u8 sub_08038DF4(u32 slot, u32 type, u32 anim, u16 x, u16 y, u32 f);
 s32 sub_08040D94(u8 id);
 s32 sub_08040DCC(u8 id);
 void sub_08040E44(u8 slot, u32 v);
@@ -76,15 +79,31 @@ void sub_080705B4(u8 x, u8 y, u16 n, u8 type, u32 f);
 void sub_08005EE4(void);
 void sub_08031714(void);
 
-#define TAB(n) (((struct Blk **)(gUnk_08078210 + 0x108))[n])
+struct Tab {
+    u8 pad_00[0x108];
+    u32 p[1];
+};
+#define TAB(n) ((struct Blk *)((struct Tab *)gUnk_08078210)->p[n])
 #define CELL(i) ((struct Cell *)((u8 *)gUnk_0807820C + (i) * 4))
 
 #define POS(dst, x, y) \
     *(u16 *)((u8 *)(dst) + (((((y) >> 5) << (gUnk_030008E8 + 5)) + ((y) & 0x1F)) * 0x20 + ((x) >> 5) * 0x400 + ((x) & 0x1F)) * 2)
 
+static inline void put(struct Blk *b, struct XY *q)
+{
+    struct Rec *r = (struct Rec *)((u8 *)b + (b->off + 0x20));
+    struct Rec *end = r + b->count;
+    for (; r < end; r++) {
+        s32 y_ = r->y + q->y;
+        s32 x_ = r->x + q->x;
+        gUnk_0807820C->x800C[((((y_ >> 5) << (gUnk_030008E8 + 5)) + (y_ & 0x1F)) << 5) + (((x_ >> 5) << 10) + (x_ & 0x1F))] = r->tile;
+    }
+}
+
+#define FILL(val, dst) { volatile u16 t = (val); CpuSet((void *)&t, dst, 0x01001000); }
+
 void sub_08004634(u32 arg)
 {
-    u16 v0, v1, v2, v3;
     struct XY xy;
     struct XY *pxy;
     u32 first;
@@ -99,30 +118,30 @@ void sub_08004634(u32 arg)
     gUnk_030019B0 = first;
     gUnk_03001994 = first;
     gUnk_0300199C = first;
-    v0 = gUnk_03000E60;
-    CpuSet(&v0, gUnk_0807820C->x800C, 0x01001000);
-    v1 = gUnk_03000E60;
-    CpuSet(&v1, gUnk_0807820C->xA00C, 0x01001000);
-    v2 = first;
-    CpuSet(&v2, gUnk_0807820C->x400C, 0x01001000);
-    v3 = first;
-    CpuSet(&v3, gUnk_0807820C->x600C, 0x01001000);
+    FILL(gUnk_03000E60, gUnk_0807820C->x800C);
+    FILL(gUnk_03000E60, gUnk_0807820C->xA00C);
+    FILL(first, gUnk_0807820C->x400C);
+    FILL(first, gUnk_0807820C->x600C);
 
-    pxy = &xy;
-    for (i = 0; i <= 0xFFF; i++) {
+    for (i = 0, pxy = &xy; i <= 0xFFF; i++) {
         struct Cell *c = CELL(i);
         u32 id = c->id;
         struct Blk *b;
         struct Rec *r, *end;
+        struct XY *q;
 
         if (id == 0)
             continue;
         xy.x = c->x0E;
         pxy->y = c->x0F;
-        if (c->x0E7 != 0)
-            gUnk_03001A1C |= 0x08000000;
-        else
-            gUnk_03001A1C &= 0xF7FFFFFF;
+        {
+            u32 f = c->x0E7;
+            q = &xy;
+            if (f != 0)
+                gUnk_03001A1C |= 0x08000000;
+            else
+                gUnk_03001A1C &= 0xF7FFFFFF;
+        }
         if (id & 0x8000) {
             u32 k, hi;
             s32 x, y, xe, ye;
@@ -130,11 +149,11 @@ void sub_08004634(u32 arg)
 
             id &= 0x7FFF;
             t = id - 1;
-            k = (u16)(t & 0x7F);
-            hi = (u8)(t >> 7);
+            k = t & 0x7F;
+            hi = (t >> 7) & 0xFF;
             if (arg != 0) {
                 if (hi != 0) {
-                    k = sub_08038DF4(0xFF, hi, -1, (u16)(xy.x * 8), (u16)(pxy->y * 8), 0);
+                    k = sub_08038DF4(0xFF, hi, -1, (u16)q->x * 8, (u16)pxy->y * 8, 0);
                 } else {
                     if (first == 0) {
                         k = 0;
@@ -142,42 +161,40 @@ void sub_08004634(u32 arg)
                     } else {
                         k = 0x14;
                     }
-                    sub_08038DF4(k, hi, -1, (u16)(xy.x * 8), (u16)(pxy->y * 8), 0);
+                    sub_08038DF4(k, hi, -1, (u16)q->x * 8, (u16)pxy->y * 8, 0);
                 }
             } else {
-                sub_08038DF4(k, hi, -1, (u16)(xy.x * 8), (u16)(pxy->y * 8), arg);
+                sub_08038DF4(k, hi, -1, (u16)q->x * 8, (u16)pxy->y * 8, arg);
             }
             x = xy.x;
-            y = xy.y;
+            y = q->y;
             xe = sub_08040D94(k) + x;
             ye = sub_08040DCC(k) + y;
             for (; y < ye; y++) {
                 s32 xx;
+                s32 kk = y * 64 + x;
 
                 for (xx = x; xx < xe; xx++)
-                    gUnk_0807820C->x600C[y * 64 + xx] = i + 1;
+                    gUnk_0807820C->x600C[kk++] = i + 1;
             }
             gUnk_03001A1C &= 0xF7FFFFFF;
             continue;
         }
         b = TAB(id - 1);
         if (b->type == 0x23 && arg != 0)
-            sub_0802BB80(xy.x, pxy->y, i + 1);
-        r = (struct Rec *)((u8 *)b + (b->off + 0x20));
-        end = r + b->count;
-        for (; r < end; r++)
-            POS(gUnk_0807820C->x800C, r->x + xy.x, r->y + xy.y) = r->tile;
+            sub_0802BB80(q->x, pxy->y, i + 1);
+        put(b, q);
         {
             s32 x = xy.x;
-            s32 y = xy.y;
-            u16 n = i + 1;
+            s32 y = q->y;
+            s32 n = i + 1;
 
             r = (struct Rec *)sub_080064A0((u8 *)b);
             end = r + b->count;
             for (; r < end; r++)
                 gUnk_0807820C->x600C[(r->y + y) * 64 + (r->x + x)] = n;
         }
-        sub_08001BA4(&xy, b);
+        sub_08001BA4(q, b);
     }
 
     if (arg == 0)
@@ -196,7 +213,7 @@ void sub_08004634(u32 arg)
         pxy->y = c->x0F;
         switch (b->type) {
         case 0x0C: {
-            u8 k = sub_08038DF4(0x14, 0x97, 0, (u16)(xy.x * 8 + 4), (u16)(pxy->y * 8), (u32)&CELL(i)->id);
+            s16 k = sub_08038DF4(0x14, 0x97, 0, xy.x * 8 + 0x10, pxy->y * 8, (u32)&CELL(i)->id);
             if ((s32)k >= 0)
                 sub_08040E44(k, 0x08004631);
             break;
@@ -206,9 +223,9 @@ void sub_08004634(u32 arg)
             break;
         case 0x0E:
             if (CELL(i)->x0E7)
-                sub_08038DF4(0x14, 0x67, 1, (u16)(xy.x * 8 - 8), (u16)(pxy->y * 8), 0);
+                sub_08038DF4(0x14, 0x67, 1, xy.x * 8 - 8, pxy->y * 8, 0);
             else
-                sub_08038DF4(0x14, 0x67, 0, (u16)(xy.x * 8 + 8), (u16)(pxy->y * 8), 0);
+                sub_08038DF4(0x14, 0x67, 0, xy.x * 8 + 8, pxy->y * 8, 0);
             break;
         case 0x26:
             gUnk_030019E8++;
@@ -216,16 +233,18 @@ void sub_08004634(u32 arg)
             if (gUnk_03000B90.x12 == 2) {
                 s32 x = xy.x;
                 s32 y = pxy->y;
+                s32 xe = x + 2;
+                s32 ye = y + 2;
                 s32 yy, xx;
                 u16 t = 2;
 
                 for (yy = y; yy <= y; yy++)
-                    for (xx = x; xx < x + 2; xx++)
+                    for (xx = x; xx < xe; xx++)
                         gUnk_0807820C->x400C[yy * 64 + xx] = t;
                 if (t > 4)
                     t = 0xE;
-                for (; yy < y + 2; yy++)
-                    for (xx = x; xx < x + 2; xx++)
+                for (; yy < ye; yy++)
+                    for (xx = x; xx < xe; xx++)
                         gUnk_0807820C->x400C[yy * 64 + xx] = t;
             }
             break;
@@ -245,38 +264,36 @@ void sub_08004634(u32 arg)
             break;
         case 0x16:
             if (b->x0F == 0) {
-                s16 s = gUnk_03000B90.x12;
-
-                if (s == 0)
-                    sub_08038DF4(0x14, 0xA3, -1, (u16)(xy.x * 8 + 4), (u16)(pxy->y * 8), b->x0F);
-                else if ((u16)(s - 4) <= 1) {
+                if (gUnk_03000B90.x12 == 0)
+                    sub_08038DF4(0x14, 0xA3, -1, xy.x * 8 + 4, pxy->y * 8, 0);
+                else if ((u16)(*(u16 *)&gUnk_03000B90.x12 - 4) <= 1) {
                     if (CELL(i)->x0E7)
-                        sub_08038DF4(0x14, 0xBF, 1, (u16)(xy.x * 8), (u16)(pxy->y * 8), b->x0F);
+                        sub_08038DF4(0x14, 0xBF, 1, xy.x * 8, pxy->y * 8, 0);
                     else
-                        sub_08038DF4(0x14, 0xBF, 0, (u16)(xy.x * 8), (u16)(pxy->y * 8), b->x0F);
-                } else if (s == 2) {
+                        sub_08038DF4(0x14, 0xBF, 0, xy.x * 8, pxy->y * 8, 0);
+                } else if (gUnk_03000B90.x12 == 2) {
                     if (CELL(i)->x0E7)
-                        sub_08038DF4(0x14, 0x98, 1, (u16)(xy.x * 8), (u16)(pxy->y * 8), b->x0F);
+                        sub_08038DF4(0x14, 0x98, 1, xy.x * 8, pxy->y * 8, 0);
                     else
-                        sub_08038DF4(0x14, 0x98, 0, (u16)(xy.x * 8), (u16)(pxy->y * 8), b->x0F);
+                        sub_08038DF4(0x14, 0x98, 0, xy.x * 8, pxy->y * 8, 0);
                 } else {
-                    sub_08038DF4(0x14, 0x9A, -1, (u16)(xy.x * 8), (u16)(pxy->y * 8), b->x0F);
+                    sub_08038DF4(0x14, 0x9A, -1, xy.x * 8, pxy->y * 8, 0);
                 }
             }
             break;
         case 0x22:
             if (b->x0F == 0) {
                 if (gUnk_03000B90.x12 == 1)
-                    sub_08038DF4(0x14, 0xA2, -1, (u16)(xy.x * 8), (u16)(pxy->y * 8), b->x0F);
+                    sub_08038DF4(0x14, 0xA2, -1, xy.x * 8, pxy->y * 8, 0);
                 else
-                    sub_08038DF4(0x14, 0x98, -1, (u16)(xy.x * 8), (u16)(pxy->y * 8), b->x0F);
+                    sub_08038DF4(0x14, 0x98, -1, xy.x * 8, pxy->y * 8, 0);
             }
             break;
         case 0x27:
             if (CELL(i)->x0E7)
-                sub_08038DF4(0x14, 0xA9, 0, (u16)(xy.x * 8), (u16)(pxy->y * 8), 0);
+                sub_08038DF4(0x14, 0xA9, 0, xy.x * 8, pxy->y * 8, 0);
             else
-                sub_08038DF4(0x14, 0xA9, 1, (u16)(xy.x * 8), (u16)(pxy->y * 8), 0);
+                sub_08038DF4(0x14, 0xA9, 1, xy.x * 8, pxy->y * 8, 0);
             break;
         case 0x32:
             gUnk_03001E38 = 0;
@@ -284,7 +301,7 @@ void sub_08004634(u32 arg)
                 gUnk_03001E3C = 2;
             else
                 gUnk_03001E3C = 1;
-            sub_08038DF4(0x14, 0xB8, 0, (u16)(xy.x * 8), (u16)(pxy->y * 8), 0);
+            sub_08038DF4(0x14, 0xB8, 0, xy.x * 8, pxy->y * 8, 0);
             break;
         case 0x33:
             gUnk_03001E38 = 1;
@@ -292,17 +309,17 @@ void sub_08004634(u32 arg)
                 gUnk_03001E3C = 0x10;
             else
                 gUnk_03001E3C = 0x20;
-            sub_08038DF4(0x14, 0xB8, 0, (u16)(xy.x * 8), (u16)(pxy->y * 8), 0);
+            sub_08038DF4(0x14, 0xB8, 0, xy.x * 8, pxy->y * 8, 0);
             break;
         case 0x34:
             gUnk_03001E38 = 2;
             gUnk_03001E3C = 0x22;
-            sub_08038DF4(0x14, 0xB8, 0, (u16)(xy.x * 8 - 3), (u16)(pxy->y * 8), 0);
+            sub_08038DF4(0x14, 0xB8, 0, xy.x * 8 - 3, pxy->y * 8, 0);
             break;
         case 0x35:
             gUnk_03001E38 = 3;
             gUnk_03001E3C = 0x21;
-            sub_08038DF4(0x14, 0xB8, 0, (u16)(xy.x * 8 + 3), (u16)(pxy->y * 8), 0);
+            sub_08038DF4(0x14, 0xB8, 0, xy.x * 8 + 3, pxy->y * 8, 0);
             break;
         default:
             if ((u8)(b->type - 0x3D) <= 4) {

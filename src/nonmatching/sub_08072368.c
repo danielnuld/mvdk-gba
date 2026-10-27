@@ -1,4 +1,7 @@
-/* NONMATCHING: transcribed from the ROM (all logic done); the ROM keeps e, &e->tr[0], the mask and &t->x25 in stack slots with different register assignment, ours differs from the prologue on (register allocation) */
+/* NONMATCHING: transcribed from the ROM (all logic done); the table index is an s32 local (signed bgt like the ROM).
+   Left: the ROM hoists a 0 into sl before the loop (loop.c moves it; ours rejects it as "not desirable"), so its first
+   `cmd = *p++` test stays at the top instead of jumping to the bottom copy; `*p & 0xFF` stores keep a real ands in the
+   ROM (ours folds it); register allocation (e, &e->tr[0], the mask and &t->x25 in stack slots) differs throughout */
 #include "../sound/snd.h"
 
 struct Vox {
@@ -114,8 +117,11 @@ void sub_08072368(struct Eng *e)
                 cmd = t->x25;
             }
             q = &t->x25;
-            if (gUnk_08B39F1C[t->x18] < 8 && t->x1A != 0)
-                t->x34[gUnk_08B39F1C[t->x18]] = t->x1A;
+            {
+                s32 k = gUnk_08B39F1C[t->x18];
+                if (k < 8 && t->x1A != 0)
+                    t->x34[k] = t->x1A;
+            }
             t->x1A = 0;
             t->x18 = 0;
             t->x14 = 0;
@@ -156,8 +162,11 @@ inst:
                 t->x1A = p[1];
                 t->x1B = p[1] & 0xFF;
                 p += 2;
-                if (gUnk_08B39F1C[t->x18] < 8 && t->x1A == 0)
-                    t->x1A = t->x34[gUnk_08B39F1C[t->x18]];
+                {
+                    s32 k = gUnk_08B39F1C[t->x18];
+                    if (k < 8 && t->x1A == 0)
+                        t->x1A = t->x34[k];
+                }
             } else if (cmd & 0x80) {
                 t->x18 = t->x19;
                 t->x1A = t->x1B;

@@ -1,4 +1,8 @@
-/* NONMATCHING: logic transcribed from the ROM (spawn of typed objects >= 0x32, slot search, special-type inits, hitbox); the ROM keeps x/y/anim/f in stack slots (frame 0x1c) and sb/sl/r8 for slot/descriptor, ours uses a smaller frame and different registers */
+/* NONMATCHING: logic transcribed from the ROM. Matches the ROM's shape for: slot search into a separate j (i = j / i = slot
+   copy), `if (an != -1) { if (d->x0A <= an) return; } else anim = (u32)-(flag & 0x8000000) >> 31;`, &gPlayer[o->x3D]
+   computed before the > 0x13 test, the recursive spawn duplicated per type (0x6C/0xC4, -1 through an s32 prototype),
+   hitbox (o->hitbox, +0x68) per branch. Left: register allocation/frame (ROM 0x1c: anim, x, y on the stack, d in r8,
+   i in sb, a in sl; ours keeps anim in sl, d in r7, frame 0x10) and the i/slot-copy join (ROM mov sb,r6 / mov r6,sb) */
 #include "player.h"
 
 struct AnimFrameHdr {
@@ -88,6 +92,7 @@ u8 sub_08038DF4(u8 slot, u8 type, u16 anim, u16 x, u16 y, u32 f)
     struct ObjAnim *a;
     u8 i;
     s32 an;
+    u8 s0 = slot;
 
     if (type == 1)
         return 0xFF;
@@ -101,39 +106,44 @@ u8 sub_08038DF4(u8 slot, u8 type, u16 anim, u16 x, u16 y, u32 f)
     d = sub_08038D1C(type);
     if (d == 0)
         return 0xFF;
-    i = slot;
     if (slot > 0x13) {
+        u8 j;
+
         if (type == 0xAA || type == 0xA3 || type == 0xB8 || type == 0x9E || type == 0x9F) {
-            i = 0x13;
+            j = 0x13;
             if (gPlayer[0x13].x98 != 0) {
                 for (;;) {
-                    i = i - 1;
-                    if (i == 0)
+                    j = j - 1;
+                    if (j == 0)
                         break;
-                    if (gPlayer[i].x98 == 0)
+                    if (gPlayer[j].x98 == 0)
                         break;
                 }
             }
         } else {
-            i = 1;
+            j = 1;
             if (gPlayer[1].x98 != 0) {
                 for (;;) {
-                    i = i + 1;
-                    if (i > 0x13)
-                        return 0xFF;
-                    if (gPlayer[i].x98 == 0)
+                    j = j + 1;
+                    if (j > 0x13)
+                        break;
+                    if (gPlayer[j].x98 == 0)
                         break;
                 }
             }
         }
+        i = j;
+    } else {
+        i = s0;
     }
     if (i > 0x13)
         return 0xFF;
     an = (s16)anim;
-    if (an == -1) {
-        anim = (gUnk_03001A1C & 0x8000000) != 0;
-    } else if (d->x0A <= an) {
-        return 0xFF;
+    if (an != -1) {
+        if (d->x0A <= an)
+            return 0xFF;
+    } else {
+        anim = (u32)-(gUnk_03001A1C & 0x8000000) >> 31;
     }
     o = &gPlayer[i];
     o->x98 = 1;
@@ -148,10 +158,12 @@ u8 sub_08038DF4(u8 slot, u8 type, u16 anim, u16 x, u16 y, u32 f)
     {
         s32 h;
 
+        struct Player *q = &gPlayer[o->x3D];
+
         if (o->x3D > 0x13) {
             h = 0;
         } else {
-            s16 *hb = (s16 *)gPlayer[o->x3D].x64;
+            s16 *hb = (s16 *)q->x64;
 
             h = (((hb[1] - hb[0]) >> 8) + 7) >> 3;
         }
@@ -272,38 +284,34 @@ u8 sub_08038DF4(u8 slot, u8 type, u16 anim, u16 x, u16 y, u32 f)
     o->x0D = 1;
     gUnk_03001980++;
     if (gUnk_030009C0 == 0xD || gUnk_030009C0 == 5 || gUnk_030009C0 == 2) {
-        u16 t = o->x00;
-        u8 nt;
         u8 r;
 
-        if (t == 0x6C) {
-            x = x + 0xC;
-            nt = 0x73;
-        } else {
-            if (t != 0xC4) {
-                if (t == 0xA3)
-                    gUnk_0300195C = o;
-                else if (t == 0xBF)
-                    sub_0800249C(o);
-                goto hit;
-            }
-            nt = 0xC5;
+        if (o->x00 == 0x6C) {
+            r = ((u8 (*)(u8, u8, s32, u16, u16, u32))sub_08038DF4)(0xFF, 0x73, -1, x + 0xC, y + 0x28, 0);
+            o->x48 = r;
+            gPlayer[r].x48 = o->x3D;
+        } else if (o->x00 == 0xC4) {
+            r = ((u8 (*)(u8, u8, s32, u16, u16, u32))sub_08038DF4)(0xFF, 0xC5, -1, x, y + 0x28, 0);
+            o->x48 = r;
+            gPlayer[r].x48 = o->x3D;
+        } else if (o->x00 == 0xA3) {
+            gUnk_0300195C = o;
+        } else if (o->x00 == 0xBF) {
+            sub_0800249C(o);
         }
-        r = sub_08038DF4(0xFF, nt, 0xFFFF, x, y + 0x28, 0);
-        o->x48 = r;
-        gPlayer[r].x48 = o->x3D;
     }
-hit:
-    {
-        s16 *hb = (s16 *)o->x64;
+    if (o->x00 == 0xA3) {
+        s16 *hb = (s16 *)o->hitbox;
 
-        if (o->x00 == 0xA3) {
-            o->boxLeft = o->x + hb[2] + o->x30 - 0xC00;
-            o->boxRight = o->x + hb[3] + o->x30 + 0xC00;
-        } else {
-            o->boxLeft = o->x + hb[2] + o->x30;
-            o->boxRight = o->x + hb[3] + o->x30;
-        }
+        o->boxLeft = o->x + hb[2] + o->x30 - 0xC00;
+        o->boxRight = o->x + hb[3] + o->x30 + 0xC00;
+        o->boxTop = o->y + hb[0] + o->x32;
+        o->boxBottom = o->y + hb[1] + o->x32;
+    } else {
+        s16 *hb = (s16 *)o->hitbox;
+
+        o->boxLeft = o->x + hb[2] + o->x30;
+        o->boxRight = o->x + hb[3] + o->x30;
         o->boxTop = o->y + hb[0] + o->x32;
         o->boxBottom = o->y + hb[1] + o->x32;
     }

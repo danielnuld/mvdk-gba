@@ -1,4 +1,8 @@
-/* NONMATCHING: DMA fill source is a volatile local (fixes the v/w stack slots), switches as in the ROM (unsigned first one, cases 3/6 second). Left: frame 0x1c vs 0x14 (ROM spills fewer: &gUnk_030001C4 in r8, b in r7 / a in r6 across the main loop, j+1 in r8), case 2/3 still lowered as a range test, loop register assignment */
+/* NONMATCHING: second switch needs explicit `case 4: case 5: break;`, gUnk_0807CA98 is an array of pointers
+   (gUnk_0807CA98[j]->x08), the colour loop copies ptr per row (q = ptr; ptr += 0x20). Left: &gUnk_030001C4 should be a
+   gcse temp in r8 (start) / r5 (after the first loop, reused in default); case 2/3 still lowered as a range test (ROM:
+   cmp #2 beq, cmp #3 bne default); default case CSEs the constant 1 from the xBC test (ROM: movs r6,#1); b computed into
+   r7 directly (ROM: temp then adds r7,r2,#0); main-loop temps (0xFFF mask in sb, i in ip) in other registers */
 #include "global.h"
 
 struct E {
@@ -112,9 +116,11 @@ void sub_0802E888(void)
     p = gUnk_030001C4;
     switch ((u32)p->xBC) {
     case 0:
-        a = (p->xC0 & 3) * 5 + 8;
-        b = (p->xC0 >> 2) * 5 + 1;
-        sub_080281C8(p, a * 8, b * 8, &w, 1);
+        {
+            s32 a0 = (p->xC0 & 3) * 5 + 8;
+            b = (p->xC0 >> 2) * 5 + 1;
+            sub_080281C8(p, a0 * 8, b * 8, &w, 1);
+        }
     case 2:
     case 3:
         sub_0802E780(gUnk_030001C4->xC0, 0);
@@ -122,9 +128,9 @@ void sub_0802E888(void)
     default:
         sub_0802E780(0, 1);
         if (gUnk_030001C4->xBC == 1) {
-            arg = 1;
+            u32 one = 1;
             b = gUnk_030001C4->xB4 * 5 + 4;
-            sub_080281C8(gUnk_030001C4, 8, b * 8, &w, arg);
+            sub_080281C8(gUnk_030001C4, 8, b * 8, &w, one);
             sub_08034CCC((void *)gUnk_0807CA88[gUnk_030001C4->xB4], 0xFFFF8001, 0x8D, -1, 3);
         }
         break;
@@ -134,6 +140,9 @@ void sub_0802E888(void)
     case 3:
         sub_080281C8((u8 *)p + 0x14, gUnk_0807CA90[p->xB4], 0x50, &w, 1);
         sub_08034CCC(gUnk_030001C4->xD4, 0xFFFF8001, 0x3A, -1, 0x12);
+        break;
+    case 4:
+    case 5:
         break;
     case 6:
         sub_080281C8((u8 *)p + 0x14, 0x5C, 0x60, &w, 1);
@@ -165,12 +174,13 @@ void sub_0802E888(void)
             for (m = 0; m <= 2; m++, k++, a += 9)
                 if (gUnk_0807CA94->x1C[j] & (1 << m))
                     sub_080281C8((u8 *)gUnk_030001C4 + k * 0x14, a, b, &w, arg);
-            col = gUnk_0807CA2C[((*gUnk_0807CA98)[j].x08 + 2) * 2];
+            col = gUnk_0807CA2C[(gUnk_0807CA98[j]->x08 + 2) * 2];
         }
         for (i = 0; i <= 3; i++) {
-            for (m = 3; m >= 0; m--, ptr++)
-                *ptr = (*ptr & 0xFFF) | (col << 12);
-            ptr += 0x1C;
+            u16 *q = ptr;
+            ptr += 0x20;
+            for (m = 3; m >= 0; m--, q++)
+                *q = (*q & 0xFFF) | (col << 12);
         }
     }
     sub_0801B4BC();

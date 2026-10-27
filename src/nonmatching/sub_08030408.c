@@ -1,7 +1,8 @@
 /* NONMATCHING: block-scoped e per use (the ROM recomputes it into scratch registers) and the n/base locals for the
- * first and the a <= 1 "- 1" entries (D8 loaded before the multiply) fixed most of it; still different: in the
- * a == 2 loop the ROM has i in r4, &gUnk_03001BC8 in r5 (copied to r6), e kept in r7 with &e->x42 in r1; ours swaps
- * i/&gUnk_03001BC8 and reuses e's register; scratch-register choices in a few oam updates. */
+ * first and the a <= 1 "- 1" entries; one function-scope pe shared by the a == 2 loop and the last arm, and t0 folded
+ * into i (the ROM keeps t0 in i's r4). Still different: register order in the loop (ROM i=r4, i*20=r5,
+ * &gUnk_03001BC8 copy=r6, e=r7; ours i=r7, i*20=r4, copy=r5, e=r6) and in the last arm (t0/t1/table/e), the
+ * D8 base load placed after the multiply in the 0x5F00 entry, scratch registers in a few oam updates. */
 #include "player.h"
 
 struct Ent {
@@ -58,8 +59,8 @@ void sub_08030408(s32 a)
     u16 z;
     u16 *zp;
     s32 i;
-    s32 t0;
     s32 t1;
+    struct Ent *pe;
 
     gUnk_030001D0 = 0;
     gUnk_030001DC = 0;
@@ -131,17 +132,15 @@ void sub_08030408(s32 a)
         (((struct Ent *)(gUnk_030001D0 * 0x48 + (u32)gUnk_030001D8)) - 1)->x38 = gUnk_03001BC8 * 20 + 0x8C;
         gUnk_030001E0 = gUnk_030001D0;
         for (i = 0; i < gUnk_03001BC8; i++) {
-            {
-            struct Ent *e = &gUnk_030001D8[i + gUnk_030001D0];
-            e->x3E = i;
-            sub_0802FCDC(e, 7, -1, gUnk_03001BC8);
-            e->x38 += i * 20;
-            e->oam.x = e->x28 >> 8;
-            e->oam.y = e->x2C >> 8;
-            e->x42 = 1000;
+            pe = &gUnk_030001D8[i + gUnk_030001D0];
+            pe->x3E = i;
+            sub_0802FCDC(pe, 7, -1, gUnk_03001BC8);
+            pe->x38 += i * 20;
+            pe->oam.x = pe->x28 >> 8;
+            pe->oam.y = pe->x2C >> 8;
+            pe->x42 = 1000;
             if (i == 5) {
-                e->x42 = 0x1388;
-            }
+                pe->x42 = 0x1388;
             }
         }
         gUnk_030001D0 += gUnk_03001BC8;
@@ -162,32 +161,32 @@ void sub_08030408(s32 a)
         e->oam.y = e->x2C >> 8;
         }
     } else {
-        t0 = gUnk_080769B0[0];
+        i = gUnk_080769B0[0];
         t1 = gUnk_080769B0[1];
         {
-        struct Ent *e = ((struct Ent *)(gUnk_030001D0 * 0x48 + (u32)gUnk_030001D8));
+        pe = ((struct Ent *)(gUnk_030001D0 * 0x48 + (u32)gUnk_030001D8));
         gUnk_030001D0++;
-        e->x20 = (gUnk_0807CB68[t0].x04 - 0xF0) << 8;
-        e->x24 = gUnk_0807CB68[t0].x06 << 8;
-        sub_0802FCDC(e, t0, 0, 0);
-        e->oam.x = (u16)(e->x28 >> 8);
-        e->oam.y = e->x2C >> 8;
+        pe->x20 = (gUnk_0807CB68[i].x04 - 0xF0) << 8;
+        pe->x24 = gUnk_0807CB68[i].x06 << 8;
+        sub_0802FCDC(pe, i, 0, 0);
+        pe->oam.x = (u16)(pe->x28 >> 8);
+        pe->oam.y = pe->x2C >> 8;
         }
         {
-        struct Ent *e = ((struct Ent *)(gUnk_030001D0 * 0x48 + (u32)gUnk_030001D8));
+        pe = ((struct Ent *)(gUnk_030001D0 * 0x48 + (u32)gUnk_030001D8));
         gUnk_030001D0++;
-        e->x20 = (gUnk_0807CB68[t1].x04 - 0xF0) << 8;
-        e->x24 = gUnk_0807CB68[t1].x06 << 8;
-        sub_0802FCDC(e, t1, 0, 0);
-        e->oam.x = (u16)(e->x28 >> 8);
-        e->oam.y = e->x2C >> 8;
+        pe->x20 = (gUnk_0807CB68[t1].x04 - 0xF0) << 8;
+        pe->x24 = gUnk_0807CB68[t1].x06 << 8;
+        sub_0802FCDC(pe, t1, 0, 0);
+        pe->oam.x = (u16)(pe->x28 >> 8);
+        pe->oam.y = pe->x2C >> 8;
         }
         {
-        struct Ent *e = ((struct Ent *)(gUnk_030001D0 * 0x48 + (u32)gUnk_030001D8));
-        gUnk_030001DC = e;
+        pe = ((struct Ent *)(gUnk_030001D0 * 0x48 + (u32)gUnk_030001D8));
+        gUnk_030001DC = pe;
         gUnk_030001D0++;
-        sub_0802FCDC(e, 0x19, -1, 0);
-        e->x38 = 0x32;
+        sub_0802FCDC(pe, 0x19, -1, 0);
+        pe->x38 = 0x32;
         }
     }
     gUnk_030012F4 = 0;

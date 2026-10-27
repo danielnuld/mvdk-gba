@@ -1,5 +1,3 @@
-/* NONMATCHING: values and order right; ROM keeps a zero in sb and one pointer spilled to [sp,#8]; ours differs in allocation
- * The ROM keeps 0xA0 (both sub_08038DF4 calls) in sl and 0x10A in r8; moving i = 0 to the top: worse (668). */
 #include "gameworld.h"
 
 struct World3 {
@@ -56,10 +54,8 @@ void sub_0806B600(void);
 void sub_08067254(void)
 {
     struct World3 *w;
-    s16 *a, *b, *c, *d;
-    u32 i;
+    u8 i;
     struct Player *q;
-    struct World3 **gp;
 
     gUnk_030006E4 = sub_08034854(0x1B8);
     gUnk_030006E4->ax = 0x20;
@@ -71,39 +67,35 @@ void sub_08067254(void)
     sub_08038DF4(0xD, 0x88, 0, gUnk_030006E4->bx + 0x30, 0xA0, 0);
     gUnk_030006E4->x11e = 0;
     w = gUnk_030006E4;
-    a = &w->ax;
-    b = &w->ay;
-    w->px[0] = (*a + 10) << 8;
-    w->py[0] = (*b - 8) << 8;
-    w->px[1] = (*a + 24) << 8;
-    w->py[1] = *b << 8;
-    w->px[2] = (*a + 22) << 8;
-    w->py[2] = (*b - 7) << 8;
-    w->px[3] = (*a + 36) << 8;
-    w->py[3] = (*b + 1) << 8;
-    w->px[4] = (*a + 34) << 8;
-    w->py[4] = (*b - 6) << 8;
-    w->px[5] = (*a + 48) << 8;
-    w->py[5] = (*b + 2) << 8;
-    w->ex = (*a + 48) << 8;
-    w->ey = (*b - 8) << 8;
-    c = &w->bx;
-    d = &w->by;
-    w->px[6] = (*c - 10) << 8;
-    w->py[6] = (*d - 8) << 8;
-    w->px[7] = (*c - 8) << 8;
-    w->py[7] = *d << 8;
-    w->px[8] = (*c - 22) << 8;
-    w->py[8] = (*d - 7) << 8;
-    w->px[9] = (*c - 20) << 8;
-    w->py[9] = (*d + 1) << 8;
-    w->px[10] = (*c - 34) << 8;
-    w->py[10] = (*d - 6) << 8;
-    w->px[11] = (*c - 32) << 8;
-    w->py[11] = (*d + 2) << 8;
-    w->fx = (*c - 48) << 8;
-    w->fy = (*b - 8) << 8;
-    gUnk_030006E4->x1b6 = sub_0804A244() % 3;
+    w->px[0] = (w->ax + 10) << 8;
+    w->py[0] = (w->ay - 8) << 8;
+    w->px[1] = (w->ax + 24) << 8;
+    w->py[1] = w->ay << 8;
+    w->px[2] = (w->ax + 22) << 8;
+    w->py[2] = (w->ay - 7) << 8;
+    w->px[3] = (w->ax + 36) << 8;
+    w->py[3] = (w->ay + 1) << 8;
+    w->px[4] = (w->ax + 34) << 8;
+    w->py[4] = (w->ay - 6) << 8;
+    w->px[5] = (w->ax + 48) << 8;
+    w->py[5] = (w->ay + 2) << 8;
+    w->ex = (w->ax + 48) << 8;
+    w->ey = (w->ay - 8) << 8;
+    w->px[6] = (w->bx - 10) << 8;
+    w->py[6] = (w->by - 8) << 8;
+    w->px[7] = (w->bx - 8) << 8;
+    w->py[7] = w->by << 8;
+    w->px[8] = (w->bx - 22) << 8;
+    w->py[8] = (w->by - 7) << 8;
+    w->px[9] = (w->bx - 20) << 8;
+    w->py[9] = (w->by + 1) << 8;
+    w->px[10] = (w->bx - 34) << 8;
+    w->py[10] = (w->by - 6) << 8;
+    w->px[11] = (w->bx - 32) << 8;
+    w->py[11] = (w->by + 2) << 8;
+    w->fx = (w->bx - 48) << 8;
+    w->fy = (w->ay - 8) << 8;
+    gUnk_030006E4->x1b6 = (s32)(s32)sub_0804A244() % 3;
     gUnk_030006E4->x110 = 0;
     gUnk_030006E4->x111 = gUnk_08665886[0];
     gUnk_030006E4->x112 = 1;
@@ -118,22 +110,27 @@ void sub_08067254(void)
     i = 0;
     if (gPlayer->x00 == 0x26) {
         gUnk_030006E4->x04 = gPlayer;
-        gp = &gUnk_030006E4;
     } else {
-        do {
-            i = (i + 1) & 0xFF;
-            q = &gPlayer[i];
-        } while (q->x00 != 0x26);
+    loop:
+        i++;
+        {
+            struct Player *g = gPlayer;
+            q = (struct Player *)(i * sizeof(struct Player) + (u32)g);
+        }
+        if (q->x00 != 0x26)
+            goto loop;
         gUnk_030006E4->x04 = q;
-        gp = &gUnk_030006E4;
     }
-    (*gp)->x114 = *(u32 *)(gUnk_08665844 + 4);
-    (*gp)->x118 = gUnk_08665844[0] - 1;
-    (*gp)->x11c = 10;
+    {
+        const u8 *t;
+        gUnk_030006E4->x114 = *(u32 *)((t = gUnk_08665844) + 4);
+        gUnk_030006E4->x118 = t[0] - 1;
+    }
+    gUnk_030006E4->x11c = 10;
     gUnk_03001D60 = 0;
-    (*gp)->x1a8 = 0;
-    (*gp)->x1a4 = 0;
+    gUnk_030006E4->x1a8 = 0;
+    gUnk_030006E4->x1a4 = 0;
     sub_0806B600();
-    (*gp)->x1ac = 0;
-    (*gp)->x1ad = 0;
+    gUnk_030006E4->x1ac = 0;
+    gUnk_030006E4->x1ad = 0;
 }

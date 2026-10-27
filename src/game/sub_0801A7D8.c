@@ -1,4 +1,3 @@
-/* NONMATCHING: LOAD_DESC is now a static inline (d, idx, dst pointer): the tile loads and the six descriptor loads match. Left: the two 7-entry loops and the shared xE tail; ROM keeps each flag in its own stack slot (sp, sp+4) and computes flag*24 after the loop, ours hoists flag*2/flag*8 before it */
 #include "global.h"
 
 struct Ent {
@@ -87,7 +86,7 @@ extern struct Desc gUnk_08078CC4[];
     gUnk_03001930 += (words) / 8;                                         \
     gUnk_0300192C += (words) * 4;
 
-static inline void load_desc(struct Desc *d, u8 idx, u16 *dst)
+static inline void load_desc(struct Desc *d, s32 idx, u16 *dst)
 {
     volatile u32 *dma = (volatile u32 *)0x040000D4;
 
@@ -101,8 +100,8 @@ void sub_0801A7D8(void)
 {
     volatile u32 *dma = (volatile u32 *)0x040000D4;
     struct Cur *c;
-    s32 flag;
     s16 j;
+    volatile s32 flag1, flag2;
 
     DMA3_SET(gUnk_085CD848, 0x06010000 + gUnk_0300192C, 0x84000200);
     c = gUnk_03000094;
@@ -125,16 +124,16 @@ void sub_0801A7D8(void)
     load_desc(&gUnk_080793E4, 0, &gUnk_03000094->x26);
     load_desc(&gUnk_08079444, 0, &gUnk_03000094->x28);
     if (gUnk_03000082 == 2 || gUnk_03000082 == 3 || gUnk_03000082 == 5) {
-        flag = gUnk_03000081 == 1;
+        flag1 = gUnk_03000081 == 1;
         for (j = 0; j <= 6; j++) {
             load_desc(&gUnk_08078C1C[j], (u8)j, &gUnk_03000094->x2A[j]);
         }
-        load_desc(&gUnk_08078CF4[flag], flag, &gUnk_03000094->xE);
+        { s32 f = flag1; load_desc(&gUnk_08078CF4[f], f, &gUnk_03000094->xE); }
     } else {
-        flag = gUnk_03000081 == 6;
+        flag2 = gUnk_03000081 == 6;
         for (j = 0; j <= 6; j++) {
             load_desc(&gUnk_08078B74[j], (u8)j, &gUnk_03000094->x2A[j]);
         }
-        load_desc(&gUnk_08078CC4[flag], flag, &gUnk_03000094->xE);
+        { s32 f = flag2; load_desc(&gUnk_08078CC4[f], f, &gUnk_03000094->xE); }
     }
 }

@@ -1,4 +1,7 @@
-/* NONMATCHING: z fills are separate volatile u16 locals (matches the stores through hoisted pointers); second loop indexes ent[i + 1]. Left: the ROM hoists &z1..&z5 before the first loop with more register pressure (0x01000012 kept in r8, &z4/&z5 spilled, 0x108 not hoisted out of loop 1), and keeps a dead `ldrb x09; subs #1` (k) that ours drops */
+/* NONMATCHING: fill slots are a u16 z[6] array with pointer locals p1..p5 = &z[k] set before the first loop (the
+ * ROM hoists them: frame 0x18, z at sp+0..0xb, volatile found at sp+0xc, p4/p5 spilled at 0x10/0x14, all now as in
+ * the ROM). Left: the ROM loads count before the pointer set-up and compares the reloaded found with it, keeps
+ * 0x01000012 in r8 across calls, and keeps a dead `ldrb x09; subs #1` (k) that ours drops; registers differ. */
 #include "global.h"
 
 struct Ent {
@@ -47,12 +50,8 @@ void sub_08071408(struct Ent *e, s32 d);
 
 void sub_080041B8(struct P *p)
 {
-    volatile u16 z0;
-    volatile u16 z1;
-    volatile u16 z2;
-    volatile u16 z3;
-    volatile u16 z4;
-    volatile u16 z5;
+    u16 z[6];
+    u16 *p1, *p2, *p3, *p4, *p5;
     volatile u32 found = 0;
     u32 i;
     struct Ent *e;
@@ -61,6 +60,11 @@ void sub_080041B8(struct P *p)
 
     sub_08034790((u8 *)p + p->x70, gUnk_08078210, 0);
     i = 0;
+    p1 = &z[1];
+    p2 = &z[2];
+    p3 = &z[3];
+    p4 = &z[4];
+    p5 = &z[5];
     if (found < gUnk_08078210->count) {
         do {
             w = gUnk_08078210;
@@ -72,21 +76,21 @@ void sub_080041B8(struct P *p)
     gUnk_030008C8[1] = gUnk_0300170C / 16;
     gUnk_0300092C = 0;
     gUnk_03000928 = 0;
-    z0 = 0;
-    CpuSet(&z0, gUnk_03000900, 0x01000012);
+    z[0] = 0;
+    CpuSet(z, gUnk_03000900, 0x01000012);
     gUnk_030008EC = -1;
     gUnk_030008D0 = 0;
-    z1 = 0;
-    CpuSet(&z1, gUnk_0807820C + 0x600C, 0x01001000);
-    z2 = 0;
-    CpuSet(&z2, gUnk_0807820C + 0x800C, 0x01001000);
-    z3 = 0;
-    CpuSet(&z3, gUnk_0807820C + 0xA00C, 0x01001000);
+    *p1 = 0;
+    CpuSet(p1, gUnk_0807820C + 0x600C, 0x01001000);
+    *p2 = 0;
+    CpuSet(p2, gUnk_0807820C + 0x800C, 0x01001000);
+    *p3 = 0;
+    CpuSet(p3, gUnk_0807820C + 0xA00C, 0x01001000);
     gUnk_03000000 = gUnk_080B51BC;
-    z4 = 0;
-    CpuSet(&z4, gUnk_03000940, 0x01000012);
-    z5 = 0;
-    CpuSet(&z5, gUnk_03000924, 0x01000002);
+    *p4 = 0;
+    CpuSet(p4, gUnk_03000940, 0x01000012);
+    *p5 = 0;
+    CpuSet(p5, gUnk_03000924, 0x01000002);
     for (i = 0; i < gUnk_08078210->count; i++) {
         e = (struct Ent *)gUnk_08078210->ent[i];
         if (e->x08 != 0) {
