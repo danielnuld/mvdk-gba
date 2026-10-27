@@ -253,3 +253,18 @@ target differs (it prints the differing addresses), often a `return` where the R
 | a symbol address reused across calls into later arms | write the earlier use in both arms of its own if/else |
 | parameters copied to r7/r6 at entry, temps in r0/r1 | the parameters live across a block boundary that emits no code; not reproduced yet (sub_08042580) |
 | a dead `&x` | does not keep a scalar in memory (ADDRESSOF puts it back in a register) |
+| parameters copied to r7/r6 at entry (a block boundary that emits no code) | `asm("" :: "X"(&&L)); L: ;` (address-taken label; tricks.txt); no plain-C boundary survives |
+| `s32 w = 0x140; s32 k = 0x80;` built as `adds w, k, #0xC0` | declare w before k |
+| gcse copy of an address in a run of `(*px)--`/`++` arms | a block-scoped `u16 *px = &global` around the run |
+| a field reload the ROM repeats | `((struct T volatile *)t)->h[i]` |
+| else arm placed between the then arm and the shared code | `if (ok) {A} else { B; goto end; } C; end:` |
+| a symbol address reloaded at each use instead of kept across a call | a function-scope `T **pt = &sym;`, read `(*pt)->f` |
+| an index pseudo tied to its `idx*2` | assign every index through one function-scope `s32 j` (`f(j = y*64 + i)`) |
+| two zero variables merged into one register across `if (c) x--;` | a redundant `r = 0;` inside that if-body |
+| a dead `ldrb; subs #1` | an unused abs-difference block `{ s32 d = e->x09 - 1; if (d < 0) d = -d; }` |
+| a u8 parameter's zero-extension too early | declare it `u32 m_` and copy `u8 m = m_;` (also a priority lever) |
+| `lsrs` from a saved `t = a << 24` | `(u32)t >> 24`; `(t >> 24)` is CSE'd to the `asrs` register |
+| a store whose address is computed before the value | put the value's statement in a statement expression on the right-hand side |
+| a linear `cmp #0 / #2 / #3` chain | an `if`/`goto` chain; a switch gives a tree, `\|\|` a range test |
+| u16 field stores of 0xFFFF/0 compiled as bitfield read-modify-write | `*(s16 *)&f = -1` |
+| greedy do-while searches | score with a register-normalised diff too; the raw count rewards control-flow changes |
