@@ -1,6 +1,5 @@
 # matches that need register asm("rN") pins: accepted, but to be retired (back to src/nonmatching) if pins are dropped.
 # best pin-free drafts: src/nonmatching/<func>.c at commit a16c8d6
-sub_080340A0 core
 sub_0802BCA4 game
 sub_0802BE18 game
 sub_08016654 game

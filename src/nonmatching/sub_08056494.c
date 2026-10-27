@@ -2,7 +2,10 @@
  * where pp dies), the ROM r0. Round 7: r/t fixed by raising l and b's priority with do { } while (0) around their
  * simple-path assignments (34 -> 8). A pointer value w set in each branch (`ldr r0,=sym; ldr rX,[r0]` cross-jumped)
  * gives the ROM's join shape but w then outranks q and r goes to r8 (52+ lines in every wrap combination).
- * Earlier: 'r = l = o->x00' (not l = r) and declaration order searches got it from 74 to 34 diff lines. */
+ * Earlier: 'r = l = o->x00' (not l = r) and declaration order searches got it from 74 to 34 diff lines.
+ * Round 8: pp takes r2 through global.c set_preference ((set *pp (mem pp)) where pp dies; *pp is local-alloc'd to r2
+ * first). The ROM's r0 needs *pp to be a global pseudo (or r2 busy over pp's life). Tried: an s = *pp local (block or
+ * function scope, with do { } while (0)), pp[0], do { } while (0) around q: no change. */
 #include "player.h"
 
 struct Unk08056494 {

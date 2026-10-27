@@ -8,7 +8,7 @@ void sub_080340A0(u32 unused, void *src, void *dst, u32 ctrl)
         u32 word = ctrl & 0x4000000;
         u16 *s16 = src;
         u16 *d16 = dst;
-        register u32 *s32 asm("r4") = src;
+        u32 *s32 = src;
         u32 *d32 = dst;
         u32 i = n;
         do {
@@ -23,10 +23,10 @@ void sub_080340A0(u32 unused, void *src, void *dst, u32 ctrl)
                 else
                     *d16 = *s16;
             }
-            s16++;
+            do { s16++; } while (0);
             d16++;
-            s32++;
-            d32++;
+            do { s32++; } while (0);
+            do { d32++; } while (0);
         } while (--i != 0);
     }
 }
