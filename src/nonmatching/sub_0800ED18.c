@@ -1,6 +1,9 @@
 /* NONMATCHING: dataflow and order follow the ROM (src evaluated before the DMA base); left: register allocation:
  * the ROM gives b1/a1 r6/r7, the base ip, keeps 0x84000080 in sb and rematerializes 0x06010000 and 0x200 per use;
- * ours gives the base r7, 0x06010000 ip and 0x200 sb. */
+ * ours gives the base r7, 0x06010000 ip and 0x200 sb.
+ * Round 10: integer 0x06010000, a u32 ctrl local, do-while(0) (1-5 levels) around dma[2] = ctrl and/or the b1/a1
+ * updates: no gain (best 142 raw but worse normalised: ctrl then loaded at entry, not at its first use as in the ROM).
+ */
 #include "global.h"
 
 #define DMA3_SET(src, dst, ctrl)                        \

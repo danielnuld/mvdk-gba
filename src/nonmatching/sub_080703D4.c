@@ -4,7 +4,10 @@
  * tails differ; ours uses the same scratch register in both. continue/separate-if/s32 slot variants do not change it.
  * Round 9: extern u16 arrays for 0x0300080C/0x03000814 make it worse (93 -> 145: addresses hoisted to high regs);
  * do-while(0) nesting (1/3/5) on each statement and E40 increment variants (+=1, pointer, ++x) do not change it.
- * The tail load is not a reload: -dg shows a gcse-inserted (set r0 (mem .LC0)) then r8 = r0 (local-alloc pseudo). */
+ * The tail load is not a reload: -dg shows a gcse-inserted (set r0 (mem .LC0)) then r8 = r0 (local-alloc pseudo).
+ * Round 10: the spawn arms as a static inline returning 1 on -1 (same code, 93); the two halves still cross-jump to one bl
+ * (the ROM keeps 2 bl, its tails differ only by r0/r1 in the reload).
+ */
 #include "player.h"
 
 extern u8 gUnk_03001994;

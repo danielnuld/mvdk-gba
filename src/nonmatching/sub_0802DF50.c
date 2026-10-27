@@ -1,4 +1,8 @@
-/* NONMATCHING: p reloads now written as direct gUnk_030001C4 accesses (first block matches); remaining (~240 lines) is register allocation in the case 1 key handlers (&p->xB4 in r1 instead of r2, the zero reused from keys & 0x40) and the later cases */
+/* NONMATCHING: p reloads now written as direct gUnk_030001C4 accesses (first block matches); remaining (~240 lines) is register allocation in the case 1 key handlers (&p->xB4 in r1 instead of r2, the zero reused from keys & 0x40) and the later cases
+ * Round 10: normalised diff (registers/stack masked) is only ~44 lines; tried a u16 keys local, --/-= forms and a
+ * s32 *q = &p->xB4 in case 1: no change (keys local worse). Case 0/2: the ROM keeps row (sel & ~3) in r7 and sets a
+ * zero (r5) before the k = row - 1 loop, reused as PLAY's 0 args.
+ */
 #include "global.h"
 extern u16 gKeysPressed;
 

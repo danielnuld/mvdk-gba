@@ -1,14 +1,16 @@
-/* NONMATCHING: spill slots now in ROM order (w, h, w*h, sx, sy, pri, area<<16 at sp+8..0x20: w/h/area declared
- * before sx/sy at function scope), rows is a branch-local copy of obj->x0C taken after o (the ROM adds r6, r2, #0).
- * Left: register allocation - the ROM keeps e in r7, oi in sb, idx in sl, obj in r8 (frame 0x24); ours puts e in r8,
- * oi in sl, obj in sb and spills idx (frame 0x28). */
+/* NONMATCHING: spill slots in ROM order (w, h, w*h, sx, sy, pri, area<<16 at sp+8..0x20). Round 10: s32 oy and
+ * u8 x03 (no extension), (e->x28 >> 8) first in the else arm, o->priority = pri->x1C (the bitfield masks: movs #3
+ * before the load), *tile += / *vram += at the end, do-while(0) around the sv DMA (sv in r3, rows r6 as the ROM),
+ * idx declared last: 238 -> 170. Left: register allocation - the ROM keeps e in r7, oi in sb, idx in sl, obj in r8,
+ * row in ip (frame 0x24); ours puts e in r8, oi in sl, obj in sb and spills idx (frame 0x28). do-while on idx/e/obj
+ * sets, a param copy of e or oi: no help. */
 #include "player.h"
 
 struct Row {
     u8 x00;
     u8 pad_01;
     s8 x02;
-    s8 x03;
+    u8 x03;
     u8 pad_04[4];
     s32 x08;
     struct Row *x0C;
@@ -68,11 +70,11 @@ void sub_0803095C(struct Ent *e, u16 *oi, s16 *tile, u16 *vram)
     s16 area;
     s32 sx;
     s32 sy;
-    s32 idx;
     struct Pri *pri;
     struct Obj *obj;
     struct OamData *o;
     struct Row *row;
+    s32 idx;
 
     sx = gUnk_03001724;
     sy = gUnk_030012F4;
@@ -83,7 +85,7 @@ void sub_0803095C(struct Ent *e, u16 *oi, s16 *tile, u16 *vram)
         u32 packed;
         struct Row *rows;
         u16 sv;
-        u8 oy;
+        s32 oy;
 
         o = &gUnk_03000EA0[*oi];
         rows = obj->x0C;
@@ -97,14 +99,14 @@ void sub_0803095C(struct Ent *e, u16 *oi, s16 *tile, u16 *vram)
             sv = area >> 3;
         DMA3_SET(&e->oam, o, 0x84000002);
         row = &rows->x0C[idx];
-        DMA3_SET(rows->x14 + row->x00 * (s16)sv * 4, 0x06010000 + *vram, (area / 4) | 0x84000000);
+        do { DMA3_SET(rows->x14 + row->x00 * (s16)sv * 4, 0x06010000 + *vram, (area / 4) | 0x84000000); } while (0);
         if (row->x08 & 0x80)
             sub_08041154(*oi);
         if (e->oam.hFlip) {
             s16 x = (e->x28 >> 8) - obj->x0C->x0C[idx].x02;
             o->x = x;
         } else {
-            s16 x = obj->x0C->x0C[idx].x02 + (e->x28 >> 8);
+            s16 x = (e->x28 >> 8) + obj->x0C->x0C[idx].x02;
             o->x = x;
         }
         oy = (e->x2C >> 8) + obj->x0C->x0C[idx].x03;
@@ -116,7 +118,7 @@ void sub_0803095C(struct Ent *e, u16 *oi, s16 *tile, u16 *vram)
         o->x = o->x - (sx - ((obj->x08 - w) >> 1));
         o->y = oy - (sy - ((obj->x09 - h) >> 1));
         o->tileNum = o->tileNum + *tile;
-        o->priority = pri->x1C & 3;
+        o->priority = pri->x1C;
         *oi += 1;
         *tile = (area >> 5) + *tile;
         *vram += area;
@@ -130,8 +132,8 @@ void sub_0803095C(struct Ent *e, u16 *oi, s16 *tile, u16 *vram)
     o->x = o->x - sx;
     o->y = o->y - sy;
     o->tileNum = o->tileNum + *tile;
-    o->priority = pri->x1C & 3;
+    o->priority = pri->x1C;
     *oi += 1;
-    *tile = obj->x04 + *tile;
-    *vram = obj->x02 + *vram;
+    *tile += obj->x04;
+    *vram += obj->x02;
 }
