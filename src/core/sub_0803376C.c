@@ -1,4 +1,3 @@
-/* NONMATCHING: registers only. No a/d locals (d and the compare/stores read the globals, b local): the second half (f r4, &gUnk_03001710 r3) now matches; left: ROM keeps r in r6 and &gUnk_030002B8 in ip (ours swapped) and stores the loaded B8[1] (r3) at gUnk_030002B0[1] = B8[1] where ours reloads it. An a local for that store fixes r/ip but breaks the second half (allocation order of f and the two addresses). */
 #include "global.h"
 
 extern s32 gUnk_030002B8[2];
@@ -12,8 +11,11 @@ u32 sub_0803376C(void)
 {
     u32 r = 0;
     u32 f;
-    s32 d = gUnk_030002B8[1] - gUnk_030002B0[1];
-    s32 b = gUnk_030002B0[1];
+    s32 *pa = gUnk_030002B8;
+    s32 *pb = gUnk_030002B0;
+    s32 a = pa[1];
+    s32 b = pb[1];
+    s32 d = a - b;
     s32 v;
     if (d < 0)
         d = gUnk_030002B0[1] - gUnk_030002B8[1];
@@ -25,7 +27,7 @@ u32 sub_0803376C(void)
             gUnk_030002B0[1] = b + gUnk_030002C8[1];
             goto done;
         }
-        gUnk_030002B0[1] = gUnk_030002B8[1];
+        gUnk_030002B0[1] = a;
     }
     r = 1;
 done:

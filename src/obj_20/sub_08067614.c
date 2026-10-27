@@ -1,8 +1,3 @@
-/* NONMATCHING: 10 diff lines, registers only: desc goes to sl and the zero of 'p->x0F = 0' (an HImode pseudo set
- * at the x99 join, local-alloc'd) to sb; the ROM has them swapped (desc sb, zero sl). The subs[] offset (World2 had
- * subs at 0x14, the ROM's is 0x18) and the sibling forms (chained palette store, &subs[e->x00]) are fixed. With
- * 'u32 type' the allocation matches exactly but the entry lsls/lsrs #0x18 of type disappears; casts at the store
- * move the extension there. Tried: else-arm forms, slot types, statement forms, permuter 600 s. */
 #include "gameworld.h"
 
 struct World2 {
@@ -22,8 +17,10 @@ void sub_08067C30(struct Player *);
 void sub_0806C2F8(struct Player *);
 void sub_0804A424(struct Player *p);
 
-void sub_08067614(struct Player *o, struct Player *p, u8 type, u8 slot, struct Desc *desc)
+void sub_08067614(struct Player *o, struct Player *p, u32 type_, u8 slot, struct Desc *desc_)
 {
+    struct Desc *desc = desc_;
+    u8 type = type_;
     struct AnimEntry *e;
 
     o->xA4 = (u32)sub_08067C30;

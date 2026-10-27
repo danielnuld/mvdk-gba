@@ -1,4 +1,5 @@
-/* NONMATCHING: registers/spills. ROM: pt in r8, size in ip, br in sb, wl in sl, hl spilled to sp+0x24 (frame 0x28); each of the br/bt/bb clamps compares and stores a copy (adds r1, rX, #0) while the original stays live for the centre maths (bt r3, bb r4, cx/cy in r6/r7). Inline min/max helpers do not give the copy */
+/* NONMATCHING: registers/spills. ROM: pt in r8, size in ip, br in sb, wl in sl, hl spilled to sp+0x24 (frame 0x28); each of the br/bt/bb clamps compares and stores a copy (adds r1, rX, #0) while the original stays live for the centre maths (bt r3, bb r4, cx/cy in r6/r7). Inline min/max helpers do not give the copy
+ * Round 7: block-scoped copies (t = bt), compare-assign forms, re-reading box[1], and setmin/setmax inlines (value, pointer, cur-first params) all give the same 88; a volatile hl changes the frame only. */
 #include "global.h"
 
 s32 sub_080022AC(s32 *box, s32 *pt, u16 *size, s32 *out)

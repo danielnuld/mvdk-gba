@@ -3,7 +3,8 @@
  * already loads into f's pseudo, so combine is not the cause), so the code is 2 bytes short and the pool loads shift.
  * Tried: u32/s32 field and variable, no variable (a->x1C at every test), a copy through a block-scoped temp, an inline
  * helper taking the flags, const fields, a bitfield union, a volatile read, `if ((f = a->x1C) < 0)`, a->x1C instead of
- * f in any subset of the later tests, f set at the end of each arm of the else-if chain. */
+ * f in any subset of the later tests, f set at the end of each arm of the else-if chain.
+ * Round 7: the ROM pair "ldr r0; adds r5, r0, #0" is the gcse/PRE shape (load into a temp, copy into the reaching reg); with no f local and EffectCmd.x1C or Effect.x38 typed long/unsigned long (different alias set) PRE does fire but combine folds the copy away. Also tried: f assigned before the else-if chain and again after, an inline getter returning a->x1C, permuter 1500 s (only behaviour-changing outputs). */
 #include "player.h"
 
 struct EffectAnim {

@@ -1,4 +1,5 @@
-/* NONMATCHING: the call is sub_080740C0(..., stored = 0x1000) (one variable for the size and the stored checksum: gives the pooled 0xFF7 bound in r2 and stored in r4). Left: the stored RD16 low byte is loaded straight into r4 (ROM: ldrb r1, then adds r4,r1; orrs) and sum/i take r3/r1 (ROM r1/r3) */
+/* NONMATCHING: the call is sub_080740C0(..., stored = 0x1000) (one variable for the size and the stored checksum: gives the pooled 0xFF7 bound in r2 and stored in r4). Left: the stored RD16 low byte is loaded straight into r4 (ROM: ldrb r1, then adds r4,r1; orrs) and sum/i take r3/r1 (ROM r1/r3)
+ * Round 7: after combine the low byte is in its own pseudo; regmove then retargets that load to stored. Tried: declaration orders, a u16/u32 temp, statement expression, hi | lo order, + instead of |, q[0] | q[1] << 8 (38: ldrb [r0, #1] form), a separate checksum variable, do-while(0) on every statement. */
 #include "global.h"
 
 extern u32 gUnk_03000124;

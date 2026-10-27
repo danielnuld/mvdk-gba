@@ -1,4 +1,5 @@
-/* NONMATCHING: registers only: the pointer reload of *xOut before the 0x1FF mask is "mov r3, r8" (ROM: "mov r0, r8") in all six blocks */
+/* NONMATCHING: registers only: the pointer reload of *xOut before the 0x1FF mask is "mov r3, r8" (ROM: "mov r0, r8") in all six blocks
+ * Round 7: the reload register for *xOut follows reload round-robin (0x1FF is a spilled HImode pseudo, reloaded in r3). Tried: s32 *xOut/*yOut, casts and & 0x1FF on the stored value (worse), a u32 temp, an OamData pointer local. */
 #include "player.h"
 
 struct A {

@@ -1,4 +1,5 @@
-/* NONMATCHING: only the entry differs: the ROM computes isNeg = idx >> 31 into r0 (an output reload) then ip; ours shifts r7 in place (idx dies there, reload reuses it), which shifts the next two reload scratch regs (r2/r1 vs r1/r2) */
+/* NONMATCHING: only the entry differs: the ROM computes isNeg = idx >> 31 into r0 (an output reload) then ip; ours shifts r7 in place (idx dies there, reload reuses it), which shifts the next two reload scratch regs (r2/r1 vs r1/r2)
+ * Round 7: idx dies at the shift, so the output reload reuses r7; "if (idx < 0)" after "isNeg = (u32)idx >> 31" gives the ROM lsrs r0 + mov ip (idx stays live) but then the test is cmp r7 (18 lines). Tried: isNeg u8/s32, idx < 0 forms, statement/assignment-in-if forms, do-while(0), a separate local for e->x3E (58). */
 #include "player.h"
 
 struct Item {

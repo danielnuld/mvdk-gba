@@ -1,4 +1,5 @@
-/* NONMATCHING: control flow and literals match (goto loop, shared return 0 at the end); registers differ: ROM b/e/pr/s/i in r3/r7/r5/r0/r2 and &x4FB in r4 built as 0x4FA literal + 1, ours r4/r5/r7/r2/r3 with a separate 0x4FB literal */
+/* NONMATCHING: control flow and literals match (goto loop, shared return 0 at the end); registers differ: ROM b/e/pr/s/i in r3/r7/r5/r0/r2 and &x4FB in r4 built as 0x4FA literal + 1, ours r4/r5/r7/r2/r3 with a separate 0x4FB literal
+ * Round 7: tried (&b->x4FA)[1], u8 * offsets from b (0x4FA, 0x4FA + 1), a u8 *c = &b->x4FA local: the 0x4FB literal stays separate (74-86). */
 #include "../sound/snd.h"
 
 struct Elem {
