@@ -268,3 +268,11 @@ target differs (it prints the differing addresses), often a `return` where the R
 | a linear `cmp #0 / #2 / #3` chain | an `if`/`goto` chain; a switch gives a tree, `\|\|` a range test |
 | u16 field stores of 0xFFFF/0 compiled as bitfield read-modify-write | `*(s16 *)&f = -1` |
 | greedy do-while searches | score with a register-normalised diff too; the raw count rewards control-flow changes |
+| gcse PRE hoists a loop's `i + 1` above an inner loop | empty `asm("" : "+r"(i))` at the end of the outer body (code-free trick: list it in tricks.txt) |
+| regmove ties a 2-address op's output to its input (ROM shows a copy) | empty `asm("" :: "r"(x))` after the op keeps x live |
+| a value that must be a global pseudo / live past a shift | empty `asm("" :: "r"(x))` in the next block; each one adds a ref (finer priority lever than do-while(0)) |
+| combine folds an `(s8)` extension of a byte load into the `cmp` | `({ asm("" : "=r"(m) : "0"(m)); (s8)m; })` |
+| reload reuses a value the ROM reloads (`mov r1, ip` before `cmp`) | address-taken label between them: `asm("" :: "X"(&&L)); L:` (reload reuse is per basic block) |
+| a block-local pseudo grabs r4 before the globals | address-taken label after its set makes it global; do-while(0) nesting then decides r4 |
+| a giv init in the wrong order in a loop preheader | assign inside the store: `a[i].x = v = expr;` |
+| two global pseudos of equal priority allocated in the wrong order | they go by pseudo number; one `do { } while (0)` around the set flips it |
