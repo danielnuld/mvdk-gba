@@ -1,4 +1,4 @@
-/* NONMATCHING: logic complete, ~90% of the instructions match; differences are register allocation (f/F-ptr/loop bases hoisted differently) and the layout of the slot-found block in the 0x20000 search loop */
+/* NONMATCHING: logic complete. The 0x20000 search is a plain for loop with break (loop.c then moves the found block before the loop, as in the ROM). Left: register allocation and loop-invariant hoisting in the four x63/x69-style tick loops (ROM keeps &gUnk_03000A10 in r6 and recomputes +0x69 / -6 inside the loops, ours hoists them into high registers), the store order *fr then *tm (ROM loads the 0 first), and the tail of the function */
 #include "global.h"
 
 struct HS {
@@ -270,8 +270,8 @@ void sub_0800991C(void)
         i = 0;
         do {
             if ((gUnk_03000A71 >> i) & 1) {
-                u8 *tm = &gUnk_03000A10.x69[i];
                 u8 *fr = &gUnk_03000A10.x63[i];
+                u8 *tm = &gUnk_03000A10.x69[i];
                 if (*tm < gUnk_08587E38[*fr].b) {
                     *tm = *tm + 1;
                 } else {
@@ -288,25 +288,21 @@ void sub_0800991C(void)
     } else if (flags & 2) {
         u8 *np;
         if (gUnk_03001938 & 0x20000) {
-            i = 0;
-            if (i < gUnk_030019AC->x34) {
-                do {
-                    if (gUnk_03000A10.xB4 == i * 30) {
-                        gUnk_03000A10.x61 |= 1 << i;
-                        gUnk_03000A10.x63[i] = 0;
-                        gUnk_03000A10.x69[i] = 0;
-                        sub_08071990(0x92, 8, 0x10, 0x40, 0, 0x80, 0);
-                        break;
-                    }
-                    i = (u16)(i + 1);
-                } while ((s32)i < gUnk_030019AC->x34);
+            for (i = 0; (s32)i < gUnk_030019AC->x34; i = (u16)(i + 1)) {
+                if (gUnk_03000A10.xB4 == i * 30) {
+                    gUnk_03000A10.x61 |= 1 << i;
+                    gUnk_03000A10.x63[i] = 0;
+                    gUnk_03000A10.x69[i] = 0;
+                    sub_08071990(0x92, 8, 0x10, 0x40, 0, 0x80, 0);
+                    break;
+                }
             }
             i = 0;
             if (i < gUnk_03001BA0) {
                 do {
                     if ((gUnk_03000A10.x61 >> i) & 1) {
-                        u8 *tm = &gUnk_03000A10.x69[i];
                         u8 *fr = &gUnk_03000A10.x63[i];
+                        u8 *tm = &gUnk_03000A10.x69[i];
                         if (*tm < gUnk_08587E38[*fr].b) {
                             *tm = *tm + 1;
                         } else {
@@ -360,8 +356,8 @@ void sub_0800991C(void)
             if (i < *np) {
                 do {
                     if ((gUnk_03000A71 >> i) & 1) {
-                        u8 *tm = &gUnk_03000A10.x69[i];
                         u8 *fr = &gUnk_03000A10.x63[i];
+                        u8 *tm = &gUnk_03000A10.x69[i];
                         if (*tm < gUnk_08587E38[*fr].b) {
                             *tm = *tm + 1;
                         } else {
@@ -391,8 +387,8 @@ void sub_0800991C(void)
             i = 0;
             do {
                 if ((gUnk_03000A72 >> i) & 1) {
-                    u8 *tm = &gUnk_03000A10.x75[i];
                     u8 *fr = &gUnk_03000A10.x6F[i];
+                    u8 *tm = &gUnk_03000A10.x75[i];
                     if (*tm < gUnk_08587E38[*fr].b) {
                         *tm = *tm + 1;
                     } else {

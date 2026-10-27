@@ -1,4 +1,4 @@
-/* NONMATCHING: structure now follows the ROM (un-hoisted first loop, n!=1 arm first, *px/*pp updates hoisted by gcc); left: idx in sb (ROM r7) and loop regs rotated, and the ROM saves pos.x before each blit loop guard (gcse PRE) for the pos.x++ */
+/* NONMATCHING: structure follows the ROM (un-hoisted first loop, n!=1 arm first, x = *px loaded straight into x, the 0807820C base added before the index, pos.x saved before each blit and pos.x = saved + 1 after). Left: register allocation, idx in sb (ROM r7) and y left in r3 (ROM copies it to r5, x in r3), so the blit loops rotate registers */
 #include "global.h"
 
 struct Ent { u16 v; s16 pad; s16 x; s16 y; };
@@ -37,10 +37,10 @@ void sub_08005958(s32 idx, u16 **pp, s32 *px, s32 y)
     s32 n2;
     s32 x;
 
-    pos.x = *px;
+    x = *px;
+    pos.x = x;
     pos.y = y;
     n = 0;
-    x = pos.x;
     if (x < 0x40) {
         u16 *q = *pp;
         u32 v;
@@ -50,7 +50,7 @@ void sub_08005958(s32 idx, u16 **pp, s32 *px, s32 y)
         v = *q;
         if (v == 0)
             goto done;
-        e = (struct EntA *)((u8 *)gUnk_0807820C + (v - 1) * 4);
+        { u32 b = (u32)gUnk_0807820C; e = (struct EntA *)(b + (v - 1) * 4); }
         if (e->idx != idx + 1)
             goto done;
         if (e->f0E != x)
@@ -68,13 +68,17 @@ done:
         struct Hdr *h = gUnk_08078210->h[idx + 2];
         u16 *dst = gUnk_0807820C->map;
         s32 i;
-        blit(&pos, h, dst);
-        pos.x++;
+        {
+            s32 ox = pos.x;
+            blit(&pos, h, dst);
+            pos.x = ox + 1;
+        }
         for (i = 1; i < n - 1; i++) {
             struct Hdr *h2 = gUnk_08078210->h[idx + 1];
             u16 *dst2 = gUnk_0807820C->map;
+            s32 ox = pos.x;
             blit(&pos, h2, dst2);
-            pos.x++;
+            pos.x = ox + 1;
         }
         h = gUnk_08078210->h[idx + 3];
         dst = gUnk_0807820C->map;

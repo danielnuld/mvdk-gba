@@ -1,4 +1,4 @@
-/* NONMATCHING: first loop matches (static inline put() taking a Pos pointer). Left (~230 diff lines): the idx/tab compare loads &gUnk_0300092C and &gUnk_08078210 before both derefs in the ROM; register choices of the h[idx] reload and of the second (place) loop (ROM hoists &gUnk_030008C8 into sb before the loop test and reloads gUnk_030008E8 per iteration); rest of the function not yet compared */
+/* NONMATCHING: first loop matches (static inline put() taking a Pos pointer); the final store is gUnk_030008DC->n = h->n (no local). Left: the ROM loads &gUnk_0300092C then &gUnk_08078210 before the derefs (if (gUnk_0300092C < gUnk_08078210->count) gives that, but then CSE merges the second h[idx] load the ROM repeats); register choices in the place loop (ROM hoists &gUnk_030008C8 into sb after loading h->off/h->n, reloads gUnk_030008E8 per iteration) */
 #include "global.h"
 
 struct Ent { u16 v; s16 pad; s16 x; s16 y; };
@@ -78,7 +78,6 @@ void sub_08005FA0(void)
         u32 idx = gUnk_0300092C;
         if (idx < tab->count) {
             struct Hdr *h = tab->h[idx];
-            u32 cnt;
             if ((u32)(gUnk_030008D0 - 2) < 2) {
                 struct Pos *pp = &gUnk_030008C8;
                 struct Hdr *o = *(struct Hdr * volatile *)&tab->h[idx];
@@ -96,8 +95,7 @@ void sub_08005FA0(void)
             if (gUnk_030008D0 == 1 || gUnk_030008D0 == 3)
                 sub_08001FD8(&gUnk_030008C8, gUnk_0300092C);
             place(h, &gUnk_030008C8);
-            cnt = h->n;
-            gUnk_030008DC->n = cnt;
+            gUnk_030008DC->n = h->n;
         } else {
             if (gUnk_030008D0 == 2 && gUnk_030008EC >= 0) {
                 s32 w = sub_08040D94(gUnk_030008EC);
