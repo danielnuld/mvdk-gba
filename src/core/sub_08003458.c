@@ -1,5 +1,3 @@
-/* NONMATCHING: registers only; ROM keeps top>>8 in ip plus a dead copy in r7 (r6,r4,r5 for left,right,bottom)
- * Round 7: no locals (shifts in the loop headers, 22 lines but the shifts move after the ifs), params shifted in place (30), top>>8 recomputed in the for: the ip reaching reg + dead r7 copy never appears. */
 #include "player.h"
 
 struct ActList {
@@ -23,14 +21,17 @@ void sub_08003458(s32 left, s32 top, s32 right, s32 bottom)
     s32 buf1[2];
     s32 buf2;
     struct Tile *t;
-    s32 l = left >> 8;
-    s32 tp = top >> 8;
-    s32 r = right >> 8;
-    s32 b = bottom >> 8;
+    s32 st[2];
+    s32 en[2];
+
+    st[0] = left >> 8;
+    st[1] = top >> 8;
+    en[0] = right >> 8;
+    en[1] = bottom >> 8;
 
     if (!(((struct ActList *)gUnk_030019AC->x84)->xC & 0x1000000) && gUnk_030019AC->x32 >= 0) {
-        for (xs[1] = tp; xs[1] < b; xs[1] += 8) {
-            for (xs[0] = l; xs[0] < r; xs[0] += 8) {
+        for (xs[1] = st[1]; xs[1] < en[1]; xs[1] += 8) {
+            for (xs[0] = st[0]; xs[0] < en[0]; xs[0] += 8) {
                 t = sub_08002390(xs, buf1, &buf2);
                 if (t != 0) {
                     if ((u8)(t->type - 0x44) > 7) {

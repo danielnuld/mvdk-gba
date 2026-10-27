@@ -1,6 +1,3 @@
-/* NONMATCHING: same insns, but ROM hoists the 0/1/4 constants of the voice setup before the (a & 4) load and keeps its two setup tails apart; n/found zero reg differs
- * Tried: x00 written 1 | (b | ...), x08/x0C store order swapped, a goto into one shared tail (301 lines); the setup + call + return as a static inline taking (v, def, flags, c, d, e, f): 216 lines, worse.
- * Round 7: constants as variables (z = 0; o = 1;) set at the head of each setup arm, function- or block-scoped: 188 lines. */
 #include "../sound/snd.h"
 
 extern struct SndDef gUnk_08B3A4E0[];
@@ -19,7 +16,6 @@ s32 sub_08071990(u32 id, u8 a, u8 b, u8 c, u8 d, u32 e, s32 f)
     struct SndV *v;
     u32 pr;
     u32 i;
-    u32 h;
 
     if (b > 0xF)
         b = def->x12;
@@ -66,17 +62,23 @@ s32 sub_08071990(u32 id, u8 a, u8 b, u8 c, u8 d, u32 e, s32 f)
             return -1;
         v = sel;
         v->x10 = def;
-        v->x00 = b | (a & 4) | 1;
-        v->x01 = c;
-        v->x02 = d;
-        v->x03 = e;
-        v->x08 = 0;
-        v->x0C = (f << 14) >> 14;
-        h = gUnk_03001F10->x0C;
-        v->x04 = h & 0x7FFFFFFF;
-        gUnk_03001F10->x0C = h + 1;
-        sub_080738D4(PLAYER, v - gUnk_03001F10->v);
-        return v->x04;
+        {
+            u32 z = 0;
+            u8 o = 1;
+            v->x00 = b | (a & 4) | o;
+            v->x01 = c;
+            v->x02 = d;
+            v->x03 = e;
+            v->x08 = z;
+            v->x0C = (f << 14) >> 14;
+            {
+                u32 h = gUnk_03001F10->x0C;
+                v->x04 = h & 0x7FFFFFFF;
+                gUnk_03001F10->x0C = h + 1;
+            }
+            sub_080738D4(PLAYER, v - gUnk_03001F10->v);
+            return v->x04;
+        }
     } else {
         for (i = 0; i < n; i++, vp++) {
             if (vp->x00 & 3) {
@@ -95,16 +97,22 @@ s32 sub_08071990(u32 id, u8 a, u8 b, u8 c, u8 d, u32 e, s32 f)
             return -1;
         v = sel;
         v->x10 = def;
-        v->x00 = b | a | 1;
-        v->x01 = c;
-        v->x02 = d;
-        v->x03 = e;
-        v->x08 = 0;
-        v->x0C = (f << 14) >> 14;
-        h = gUnk_03001F10->x0C;
-        v->x04 = h & 0x7FFFFFFF;
-        gUnk_03001F10->x0C = h + 1;
-        sub_080738D4(PLAYER, v - gUnk_03001F10->v);
-        return v->x04;
+        {
+            u32 z = 0;
+            u8 o = 1;
+            v->x00 = b | a | o;
+            v->x01 = c;
+            v->x02 = d;
+            v->x03 = e;
+            v->x08 = z;
+            v->x0C = (f << 14) >> 14;
+            {
+                u32 h = gUnk_03001F10->x0C;
+                v->x04 = h & 0x7FFFFFFF;
+                gUnk_03001F10->x0C = h + 1;
+            }
+            sub_080738D4(PLAYER, v - gUnk_03001F10->v);
+            return v->x04;
+        }
     }
 }

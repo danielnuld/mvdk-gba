@@ -1,4 +1,4 @@
-/* NONMATCHING: index now computed before the table load (inline GetTile, i used directly); remaining: x/y/k land in r5/r6/r4 instead of r4/r5/r6 and y << 6 is emitted after the x extension */
+/* NONMATCHING: 102 -> 78. Round 9: yy/ii s32 copies of y/i in the loop body, with the GetTile statement in 6 nested do-while(0) and xy[0] = ii in 2, give y/i/k the ROM registers (r5/r4/r6; k had the top priority before). Remaining: y << 6 is emitted after the i extension (ROM: right after the y extension; tried row temps, inline params, (ii = i) inside the index), &gUnk_0807820C is kept in r7 across sub_08002160 in the 0x28 arm (ROM reloads it), xy[0] store placed before the k loads, and the inner 0x29 loop loads the table pointer before h->x02 instead of after. */
 #include "global.h"
 
 struct Ent {
@@ -53,14 +53,17 @@ void sub_0802C31C(void)
     s16 y = (gUnk_030009E0 + 2) >> 3;
 
     for (i = 0; i < n; i++) {
-        u32 v = GetTile(y * 64 + i);
+        s32 yy = y, ii = i;
+        u32 v;
+
+        do { do { do { do { do { do { v = GetTile(yy * 64 + ii); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0);
 
         if (v != 0) {
             u32 k = gUnk_0807820C->e[v - 1].k;
             struct Gfx *g = gUnk_08078210;
             if (g->e[k - 1]->x04 == 0x28) {
-                xy[0] = i;
-                xy[1] = y - g->e[k]->x02 + 1;
+                do { do { xy[0] = ii; } while (0); } while (0);
+                xy[1] = yy - g->e[k]->x02 + 1;
                 sub_08002160(xy);
                 sub_080063E4(xy, k, gUnk_0807820C->c);
                 gUnk_030009EC = 1;

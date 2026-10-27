@@ -1,0 +1,47 @@
+#include "global.h"
+
+extern u32 gUnk_03000124;
+extern u16 gUnk_0300012A;
+extern u16 gUnk_03000128;
+extern u8 gUnk_02032FF8[];
+
+void sub_080740C0(u16, u32, u32, u32);
+
+#define RD16(a) (*(u8 *)(a) | (*(u8 *)((a) + 1) << 8))
+
+u32 sub_0802A0A8(void)
+{
+    u8 *p = gUnk_02032FF8;
+    u8 *buf;
+    u16 sum;
+    u16 i;
+    u32 stored;
+    u32 v;
+
+    if (gUnk_03000124 == 0)
+        return 0;
+    if (gUnk_0300012A == 0xFFFF)
+        return 0;
+    sub_080740C0(gUnk_0300012A, 0, 0x02032000, stored = 0x1000);
+    if (p[0] == 0x44 && p[1] == 0x4B) {
+        if (RD16(0x02032FFA) == stored) {
+            {
+                u32 lo = *(u8 *)0x02032FFE, hi = *(u8 *)0x02032FFF << 8;
+                do { stored = lo | hi; } while (0);
+            }
+            do { do { do { do { sum = 0; } while (0); } while (0); } while (0); } while (0);
+            buf = (u8 *)0x02032000;
+            for (i = 0; i <= 0xFF7; i++) {
+                v = buf[i] + 1;
+                sum = sum + (i + v);
+            }
+            do { do { do { do { if (stored != sum) return 0; } while (0); } while (0); } while (0); } while (0);
+            {
+                u16 t = RD16(0x02032FFC);
+                gUnk_03000128 = t;
+                return 1;
+            }
+        }
+    }
+    return 0;
+}

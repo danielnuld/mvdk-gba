@@ -1,4 +1,3 @@
-/* NONMATCHING: registers only; ROM keeps the first table pointer in r2 and a short-lived &gUnk_03000B58 in r1, ours shares the address in r4 across the calls, and the DISPCNT store swaps r0/r1 */
 #include "global.h"
 
 struct Arg {
@@ -59,7 +58,6 @@ void sub_08037050(void)
 {
     struct Arg a;
     u16 z;
-    const u32 *tbl;
     s32 id;
     u32 r;
 
@@ -70,12 +68,13 @@ void sub_08037050(void)
     gUnk_03000BE0 = 0;
     a.a = 0;
     a.b = 0;
-    if (gUnk_03000B80 == 0 || gUnk_03000B80 == 4)
-        tbl = gUnk_080A86A4;
-    else
-        tbl = gUnk_080A86BC;
-    a.c = tbl[gUnk_03000B58];
-    a.d = tbl[gUnk_03000B58];
+    if (gUnk_03000B80 == 0 || gUnk_03000B80 == 4) {
+        a.c = gUnk_080A86A4[gUnk_03000B58];
+        a.d = gUnk_080A86A4[gUnk_03000B58];
+    } else {
+        a.c = gUnk_080A86BC[gUnk_03000B58];
+        a.d = gUnk_080A86BC[gUnk_03000B58];
+    }
     sub_08032F24(&a, 3);
     sub_08037230();
     *(u16 *)0x04000000 = 0x1840;

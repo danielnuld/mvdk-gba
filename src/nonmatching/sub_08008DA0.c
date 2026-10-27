@@ -1,5 +1,9 @@
 /* NONMATCHING: struct-typed gUnk_03000A10 gives the ROM reload of *e and "t * u * 2" its unfolded second polynomial; left: the ROM
-   loads &gUnk_03000A10 into r8 and adds 0x9C/0x82 per iteration (ours: sym+0x9C literal), o spilled to the stack, (u*2)*t operand order in the first */
+   loads &gUnk_03000A10 into r8 and adds 0x9C/0x82 per iteration (ours: sym+0x9C literal), o spilled to the stack, (u*2)*t operand order in the first.
+   Round 9: `i = 0; if (i < n) { b = &gUnk_03000A10; do { s32 *p; s32 *e; u32 o = i << 2; p = b->x9C; e = (s32 *)(o + (u32)p); ...
+   } while (++i < n); }` gives the ROM base register (loaded after the entry test, +0x9C in the loop, lsls/base/adds order:
+   b and p as pointer locals stop the symbol+0x9C fold) but 128 lines: the x82 address comes after u (ROM: before, spilled)
+   and registers shift; a q = &b->x82[i] pointer first: 154+; polynomial operand rewrites, do-while(0) on B6C/1A1C/k: no gain */
 #include "global.h"
 
 struct Cnt {

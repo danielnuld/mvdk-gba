@@ -1,4 +1,3 @@
-/* NONMATCHING: written from the ROM (the file held only this note before). Layout and instructions match; registers differ: the box-pointer giv (&q->boxLeft, also used for q->x84 as [r2, #0x18]) is r3 instead of r2, which shifts the block temps (r1/r2/r3) in all four type cases. Tried: local decl orders, an explicit Box pointer per case or as a second loop pointer. */
 #include "player.h"
 
 struct Box {
@@ -41,9 +40,8 @@ u8 sub_08052A64(struct Player *p)
     if (r == 0) {
         struct Player *q;
 
-        for (q = &gPlayer[1], i = 1; i < 20; q++, i++) {
-            if (q->x98 == 0)
-                continue;
+        for (q = &gPlayer[1], i = 1; i < 20; i++, q++) {
+            do { do { if (q->x98 == 0) goto next; } while (0); } while (0);
             if (q->x00 == 0x7C) {
                 if (((struct ActionList *)q->x84)->x0C & 0x4000) {
                     s32 l, t, b, rt; l = q->boxLeft; rt = q->boxRight; t = q->boxTop; b = q->boxBottom;
@@ -72,10 +70,13 @@ u8 sub_08052A64(struct Player *p)
                 if (((struct ActionList *)q->x84)->x0C & 0x400) {
                     s32 l, t, b, rt; l = q->boxLeft; rt = q->boxRight; t = q->boxTop; b = q->boxBottom;
 
-                    if (box.right > l && box.left < rt && box.top + 0x100 < b && box.bottom + 0x100 > t)
-                        return 0;
+                    do { do { do {
+                        if (box.right > l && box.left < rt && box.top + 0x100 < b && box.bottom + 0x100 > t)
+                            return 0;
+                    } while (0); } while (0); } while (0);
                 }
             }
+        next:;
         }
         gUnk_03001924 = -1;
         sub_0804A644(p, 0x10, p->x40, gUnk_030003AD, gUnk_080B77F4);

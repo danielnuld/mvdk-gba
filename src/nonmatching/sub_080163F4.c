@@ -1,4 +1,6 @@
-/* NONMATCHING: 0xF order (k before the stored 0xF) and the r5-zero reuse in the (1,5,0) branch now match; left: the c>1 branch needs two zero pseudos (r5 for the 0x80/BD8 stores, ip for the call args) but cse2/gcse merges z into r, so every later register shifts (r4/r5/r6 vs ROM r6/r5/r4) */
+/* NONMATCHING: 0xF order (k before the stored 0xF) and the r5-zero reuse in the (1,5,0) branch now match; left: the c>1 branch needs two zero pseudos (r5 for the 0x80/BD8 stores, ip for the call args) but cse2/gcse merges z into r, so every later register shifts (r4/r5/r6 vs ROM r6/r5/r4).
+   Round 9 (all unchanged at 104): the stores written `= r` with z for the args, z = 0 moved just before / into the call,
+   a dead z-- or r-- after the call, z or r typed u8/u16/s32, do-while(0) on z = 0 */
 #include "global.h"
 #include "gba.h"
 
