@@ -171,7 +171,7 @@ target differs (it prints the differing addresses), often a `return` where the R
 | a dead copy of a u8 parameter in r7, tests on the zero-extended register | `switch (a)` (but it emits a decision tree, not a compare chain) |
 | an argument register still live into the next `bl` | check the callee's real prototype: it may take that value |
 | `*(u8 *)p = x \| 0xFF` stored as a constant | the front end folds it (all ones in u8); an s8 store gives -1, which cannot share a 0xFF register |
-| a value or constant in the wrong register, nothing else works | `register T x asm("rN")` matches but is not accepted (drafts that only match with it stay in src/nonmatching): find a pin-free form |
+| a value or constant in the wrong register, nothing else works | last resort: `register T x asm("rN")` (not on temps or hoisted values: pinning stops the hoisting); every pinned match is listed in tools/agents/pinned.txt, to be retired if pins are dropped |
 | gcse temp order (`.LCn` hash) | an unused `static inline` storing to k extern globals shifts every `.LCn` by k (repeats every 10); compiled, not emitted |
 | `check.py` OK but `make compare` fails by the pool size | the function's size in symbols.txt must include its final literal pool |
 | a loop with the test at the top and `b` back at the bottom, nothing hoisted | a goto loop: `L: if (c) { ...; goto L; }`; the loop optimiser does not see it |

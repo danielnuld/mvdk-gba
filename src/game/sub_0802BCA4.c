@@ -1,4 +1,3 @@
-/* NONMATCHING: matches only with register asm("rN") pins (kept below); needs a pin-free form The pin is r3 = 0x68 set at entry for the header-size compare (cmp r1, r3; bls). Pin-free tries, all folded to cmp #0x68 (same in the twin sub_0802BE18): the inline taking n as u32/s32 parameter (also modified inside), u32/const/static/static const/register locals, n < x (gives mov r0,#0x68; cmp r0,r1; bcs, not at entry), sizeof/offsetof/pointer-difference forms. */
 #include "global.h"
 
 struct Pkg {
