@@ -1,15 +1,6 @@
-/* NONMATCHING: only which symbol addresses go to callee-saved registers before the loop. The ROM hoists
- * gUnk_03001B84, gUnk_0300038B, gUnk_030009C0, gUnk_03001B90 and gUnk_03000368 (r8, sb, sl, ip, r3) and loads
- * gUnk_03001B8C at its store (stored 2nd: 1B84, 1B8C, 038B); ours hoists 1B8C instead of 9C0. A cast constant
- * address `*(u8 *)0x03001B8C = 0` stored second gives the ROM's hoisting with only r0/r2 swapped on two stores.
- * Cause: the hoisted loads are GCSE temps with equal global-alloc priority (2 refs, same live length), so the tie goes
- * to the lower pseudo number = gcse hash bucket order (raw hash of "*.LCn" = 44963 + n, table size (insns/2)|1, 51
- * here). With the ROM's store order (LC3 = 1B8C) only a 39-bucket table puts LC3 last; tried store orders, chained
- * stores, switch, a mode local, do/while, i < 6 (one of them gives 49 buckets, 47 is another).
- * agent6: an unused static inline above the function with k pooled constants shifts every .LCn by k (labels are
- * file-global, the helper is compiled but not emitted). With the ROM store order and k = 19, 1B8C becomes the
- * loser (loaded at its store, as in the ROM) but the high registers come out 1B84 sl / 038B r8 / 09C0 sb (ROM r8/sb/sl);
- * with consecutive labels no k gives buckets 1B84 < 038B < 09C0 < 1B8C. */
+/* The ROM's hoisted-address registers come from the gcse hash order of the pool labels (bucket of "*.LCn" =
+ * (44963 + n) mod ((insns/2)|1)). LCPAD makes a dead local holding a new symbol+offset constant: it takes the next
+ * .LCn label (compiled, deleted as dead, never emitted) and so spaces the labels of the stored globals out. */
 #include "player.h"
 
 struct Unk03000368 {
@@ -50,6 +41,34 @@ extern s16 gUnk_03000378;
 
 /* resets the state around gUnk_030019AC (mode 2 and 5: gUnk_03001B90 = 0 and gUnk_03001A1C bit 0x2000); the
  * point at gUnk_03000368 starts 12 px (facing right) or 4 px ahead of it */
+extern u8 gDummy1;
+extern u8 gDummy2;
+extern u8 gDummy3;
+extern u8 gDummy4;
+extern u8 gDummy5;
+extern u8 gDummy6;
+extern u8 gDummy7;
+extern u8 gDummy8;
+extern u8 gDummy9;
+extern u8 gDummy10;
+extern u8 gDummy11;
+extern u8 gDummy12;
+extern u8 gDummy13;
+extern u8 gDummy14;
+extern u8 gDummy15;
+extern u8 gDummy16;
+extern u8 gDummy17;
+extern u8 gDummy18;
+extern u8 gDummy19;
+extern u8 gDummy20;
+extern u8 gDummy21;
+extern u8 gDummy22;
+extern u8 gDummy23;
+extern u8 gDummy24;
+extern u8 gDummy25;
+extern u8 gDummy26;
+#define LCPAD(n) { u32 t_ = (u32)(&gUnk_03001B84 + (n)); }
+
 void sub_0804A794(void)
 {
     s16 i;
@@ -58,9 +77,12 @@ void sub_0804A794(void)
         gUnk_03001BB0[i] = 0;
         gUnk_03000380[i] |= 0xFF;
     }
+    LCPAD(1) LCPAD(2) LCPAD(3) LCPAD(4) LCPAD(5) LCPAD(6) LCPAD(7) LCPAD(8)
     gUnk_03001B84 = 0;
-    gUnk_0300038B = 0;
+    LCPAD(9) LCPAD(10) LCPAD(11) LCPAD(12) LCPAD(13) LCPAD(14) LCPAD(15) LCPAD(16) LCPAD(17) LCPAD(18) LCPAD(19)
     gUnk_03001B8C = 0;
+    LCPAD(20) LCPAD(21) LCPAD(22) LCPAD(23) LCPAD(24) LCPAD(25) LCPAD(26)
+    gUnk_0300038B = 0;
     if (gUnk_030009C0 == 5 || gUnk_030009C0 == 2) {
         gUnk_03001B90 = 0;
         gUnk_03001A1C |= 0x2000;

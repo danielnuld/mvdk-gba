@@ -1,0 +1,5 @@
+# matches that rely on code-free compiler tricks (dead code / unused inlines that only renumber gcse temps or .LCn
+# pool labels): accepted, listed here in case they have to be retired like pinned.txt
+sub_0806D1AC obj_19   unused static inline storing to dummy externs gLcPad0..8
+sub_08013A48 game     dead `if (k != a1) { asm(""); ... }` branch (gcse table size)
+sub_0804A794 actions  26 dead `{ u32 t_ = (u32)(&gUnk_03001B84 + n); }` statements (.LCn order)

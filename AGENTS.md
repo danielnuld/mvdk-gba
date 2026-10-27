@@ -6,11 +6,12 @@ at the end is the newest and most useful).
 
 ## State (2026-10-26)
 
-- 1750/1831 functions (95.58 %), 87.99 % of bytes (after round 8). `python3 tools/progress.py` prints it.
+- 1752/1831 functions (95.69 %), 88.12 % of bytes (round 8 fully merged). `python3 tools/progress.py` prints it.
 - ~80 drafts left in `src/nonmatching/<func>.c`, each with a `/* NONMATCHING: ... */` note: what still differs and
   what was already tried. Read the note before working on one; don't repeat failed attempts.
 - `tools/agents/nmdiff.txt`: diff size of every draft, smallest first (regenerate with `tools/agents/nmdiff.sh`).
-- **Next: `tools/agents/round8.txt`**, in order: the 4 pinned matches (make them pin-free), then the 31 smallest drafts.
+- Rounds 3-8 done (see `git log`). **Next:** regenerate `tools/agents/nmdiff.txt` and work the drafts smallest first;
+  the 3 pinned functions (pinned.txt) resisted every pin-free form tried (CSE folds the constant).
 
 ## Environment
 
@@ -49,24 +50,23 @@ repo and re-run build.sh to sync. Tools (WSL, repo root):
   no mention of Claude, Codex, OpenAI or any AI in commits, PRs or code comments.
 - `register T x asm("rN")` pins: last resort only. Every pinned match must be listed in `tools/agents/pinned.txt`
   (to be retired if pins are dropped); `git grep -l 'asm("r' -- src ':!src/nonmatching'` must equal that list.
-  An unused `static inline` that only shifts gcse's `.LCn` numbering is accepted (sub_0806D1AC).
+  Code-free renumbering tricks (unused inline, dead branch, dead `&sym + n` statements) are accepted but listed in
+  `tools/agents/tricks.txt`.
 - Never commit `baserom.gba` or anything extracted from it.
 - A function's size in symbols.txt must include its final literal pool (check.py OK but compare fails otherwise).
 - Long builds: run them in the foreground; the machine is short on memory.
 - New patterns learned → add rows to the Phase 5 table of docs/agbcc.md.
 
-## Round 8 in flight
+## Merging a parallel round
 
-Round 8 was started with 6 parallel agents, one per line of `tools/agents/round8p.txt`, each in `/root/agentN`. If
-their work is not merged yet (check `git log` for "round 8" commits), merge each agent in the foreground:
+With agents in `/root/agentN` (one per line N of a round list), merge each one in the foreground and commit:
 
 ```
-wsl.exe -d Ubuntu -u root -e bash /mnt/d/mvdk-gba/tools/agents/mergesome.sh /mnt/d/mvdk-gba/tools/agents/round8p.txt N
+wsl.exe -d Ubuntu -u root -e bash /mnt/d/mvdk-gba/tools/agents/mergesome.sh /mnt/d/mvdk-gba/tools/agents/<list> N
 ```
 
-then commit. merge2.sh never overwrites an existing matched file, so for the 4 pinned functions (first entry of lines
-1-4) copy the agent's `src/<group>/<func>.c` by hand if it no longer contains `asm("r`, rebuild, and remove it from
-`tools/agents/pinned.txt`. Lines 1-6 still unmerged after that are simply the next work.
+merge2.sh never overwrites an existing matched file: an agent's pin-free version of a pinned function must be copied
+by hand (then remove it from pinned.txt). Check an agent's claimed match exists and passes check.py before trusting it.
 
 ## Parallel workflow (optional)
 

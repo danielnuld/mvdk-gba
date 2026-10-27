@@ -237,3 +237,6 @@ target differs (it prints the differing addresses), often a `return` where the R
 | which operand a 2-address OR is tied to | regmove (`-dN`) ties the result to an input that dies there; a `static inline` wrapping `*d = v \| k` changes it |
 | `x = (*pp)->f` gives pp the register of `*pp` | set_preference in global alloc |
 | a constant folded into `cmp #K` that the ROM keeps in a register (`movs r3,#0x68` at entry) | CSE folds it (follow-jumps, cost 0 under 256); no pin-free form found yet (sub_0802BCA4/BE18) |
+| pool-label (`.LCn`) gaps between stores | a dead `{ u32 t_ = (u32)(&sym + n); }` takes the next label and emits nothing (sub_0804A794; listed in tools/agents/tricks.txt) |
+| `add rX, sp, #4` hoisted by gcse | the call and read in a `static inline` with its own `u8 buf[4]`, plus `volatile` on the earlier fill word |
+| pool order of a chained store | `A = B = 0` puts B's pool word first |
