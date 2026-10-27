@@ -1,4 +1,3 @@
-/* NONMATCHING: one register: the 0x8000 mask of the first test gets r3 instead of r1 (later copied to ip); everything else matches. The table is struct Tbl with 4-byte entries at +0xC; indexed loops (not pointer walks) gave the rest. */
 #include "global.h"
 
 struct Ent {
@@ -31,8 +30,11 @@ s32 sub_08001CE0(s32 *src, s32 id, s32 limit)
                     n++;
             }
         } else {
+            s32 w;
+
+            do w = id + 1; while (0);
             for (i = 0; i < 0x1000; i++) {
-                if (gUnk_0807820C->e[i].id == id + 1)
+                if (gUnk_0807820C->e[i].id == w)
                     n++;
             }
         }

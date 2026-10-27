@@ -1,4 +1,5 @@
-/* NONMATCHING: stack slots only: the four spilled PRE temps (flag<<24, id*8, x<<16, y<<16) land in a different slot order; it follows their gcse hash (table size = insns/2|1), ROM needs ~60 fewer insns at gcse (S=239) */
+/* NONMATCHING: stack slots only: the four spilled PRE temps (flag<<24, id*8, x<<16, y<<16) land in a different slot order; it follows their gcse hash (table size = insns/2|1), ROM needs ~60 fewer insns at gcse (S=239)
+ * Round 7: 1..40 asm("") before the first if (S 271..279) and dead initialised locals: slot order unchanged, so S alone is not the knob. */
 #include "global.h"
 
 struct Slot {

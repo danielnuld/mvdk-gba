@@ -1,6 +1,7 @@
 /* NONMATCHING: the three 'ldr r1,[r5,#0x20]; asrs r0,r1,#8' loads come out as 'ldr r0; asrs r0,r0'; registers
  * only (local-alloc gives the load pseudo r0 here). Tried: no xs, xs = o->x then (xs >> 8), u32/s16/u8 xs, two
- * variables, block-scoped xs/x, a switch, o->x00 in a u16/u32 local, an inline returning o->x >> 8, / 256, one variable for o->x00 and the shifted x, compare forms ((xs = ..) ==, (x = o->x) >> 8, u32 casts). */
+ * variables, block-scoped xs/x, a switch, o->x00 in a u16/u32 local, an inline returning o->x >> 8, / 256, one variable for o->x00 and the shifted x, compare forms ((xs = ..) ==, (x = o->x) >> 8, u32 casts).
+ * Round 7: do-while around the shift / load, xs = o->x with (xs >> 8) at function scope, an s32 inline compare: still tied to r0. */
 #include "player.h"
 
 struct Mario {

@@ -1,4 +1,5 @@
-/* NONMATCHING: only the high regs of two loop-hoisted addresses are swapped (ROM &B90 in sb, &D78 in r8; ours r8/sb): both have 3 refs, &B90 lives 70 insns and &D78 74 in the -dg dump so &B90 is allocated first. The else arms as one block ending in return 0 and the (i * sizeof + base) entity pointer fixed the layout and the add order */
+/* NONMATCHING: only the high regs of two loop-hoisted addresses are swapped (ROM &B90 in sb, &D78 in r8; ours r8/sb): both have 3 refs, &B90 lives 70 insns and &D78 74 in the -dg dump so &B90 is allocated first. The else arms as one block ending in return 0 and the (i * sizeof + base) entity pointer fixed the layout and the add order
+ * Round 7: do { } while (0) around the ex load, the hit-branch D78 stores, the abs test; block-scoped integer base for e; 1..9-global unused static inline (.LCn shift): no change or worse. */
 #include "player.h"
 
 struct Ent {

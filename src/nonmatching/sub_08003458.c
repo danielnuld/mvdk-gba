@@ -1,4 +1,5 @@
-/* NONMATCHING: registers only; ROM keeps top>>8 in ip plus a dead copy in r7 (r6,r4,r5 for left,right,bottom) */
+/* NONMATCHING: registers only; ROM keeps top>>8 in ip plus a dead copy in r7 (r6,r4,r5 for left,right,bottom)
+ * Round 7: no locals (shifts in the loop headers, 22 lines but the shifts move after the ifs), params shifted in place (30), top>>8 recomputed in the for: the ip reaching reg + dead r7 copy never appears. */
 #include "player.h"
 
 struct ActList {
