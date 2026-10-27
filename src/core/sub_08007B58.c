@@ -1,5 +1,3 @@
-/* NONMATCHING: layout now matches (0x15 call block before the f&8 body, ldrb+ldrsb of B80). Left: ROM keeps both "bl sub_0802D468; movs r0,#0x1e; b call" tails of the c==4/c==5 arms (ours cross-jumps them), and registers: f in r2 (ours r3), &gUnk_030019A0 in r4/r3 (ours r5)
- * Round 7: arms calling sub_080070E8(0x1e, 1) directly then goto end (one or both): the two sub_0802D468 tails still cross-jump (63-65 lines). */
 #include "global.h"
 
 struct S90 {
@@ -77,7 +75,6 @@ void sub_08007B58(void)
     struct S90 *p;
     u32 f;
     u32 v;
-    u32 *q;
     u8 m;
 
     sub_08029C20();
@@ -118,11 +115,14 @@ void sub_08007B58(void)
                     sub_080148A4(0x10, 1);
             }
             sub_080070E8(0x14, 1);
-            q = &gUnk_030019A0;
-            f = gUnk_03000B90.x20;
-            a = f & 0xf;
+            {
+            u32 *q = &gUnk_030019A0;
+            u32 g = gUnk_03000B90.x20;
+            a = g & 0xf;
             v = (gUnk_03000B90.x12 << 8) | 0x10000000;
             *q |= a | v;
+            f = g;
+            }
             gUnk_03000B74++;
             gUnk_03000BD0 = 0;
             if (f & 4) {
@@ -137,10 +137,12 @@ void sub_08007B58(void)
     }
     if ((f & 1) != 0) {
         sub_080070E8(0x15, 1);
-        q = &gUnk_030019A0;
+        {
+        u32 *q = &gUnk_030019A0;
         a = p->x20 & 0xf;
         v = (p->x12 << 8) | 0x10000000;
         *q |= a | v;
+        }
         gUnk_03000B74++;
         gUnk_03000BD0 = 0;
         goto end;
@@ -157,7 +159,7 @@ void sub_08007B58(void)
         gUnk_03000B80 = 1;
         gUnk_03000B58 = gUnk_03000B74 = 0;
         gUnk_03000BD0 = 0;
-        sub_0802D468(3, 0x3e, 1, 8);
+        ((s32 (*)())sub_0802D468)(3, 0x3e, 1, 8);
         a = 0x1e;
         goto call;
     } else if (gUnk_03000B80 == 5) {

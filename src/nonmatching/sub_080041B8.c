@@ -1,7 +1,9 @@
-/* NONMATCHING: fill slots are a u16 z[6] array with pointer locals p1..p5 = &z[k] set before the first loop (the
- * ROM hoists them: frame 0x18, z at sp+0..0xb, volatile found at sp+0xc, p4/p5 spilled at 0x10/0x14, all now as in
- * the ROM). Left: the ROM loads count before the pointer set-up and compares the reloaded found with it, keeps
- * 0x01000012 in r8 across calls, and keeps a dead `ldrb x09; subs #1` (k) that ours drops; registers differ. */
+/* NONMATCHING: fill slots are a u16 z[6] array with pointer locals p1..p5 = &z[k] set before the first loop (frame,
+ * z, volatile found at sp+0xc and p4/p5 spills all as in the ROM). Round 9 (130 -> 120): count read into c before the
+ * pointer set-up, pw = &gUnk_08078210 (after the src argument) kept in r4 across the call, relocation loop as a goto
+ * loop with a t temp (0x108 rematerialised in the loop, not hoisted). Left: first-loop counter in r5 (ROM r3); second
+ * loop: ROM keeps i and i+1 in separate registers (r2/r5, `adds r2, r5, #0` at the end; an n = i + 1 variable did not
+ * split them) and a dead `ldrb x09; subs #1` that ours drops (empty switch/if on k, volatile tried); registers differ. */
 #include "global.h"
 
 struct Ent {
@@ -57,20 +59,31 @@ void sub_080041B8(struct P *p)
     struct Ent *e;
     struct W1 *w;
     u32 k;
+    u32 c;
+    struct W1 **pw;
 
-    sub_08034790((u8 *)p + p->x70, gUnk_08078210, 0);
+    {
+        u8 *src = (u8 *)p + p->x70;
+        pw = &gUnk_08078210;
+        sub_08034790(src, *pw, 0);
+    }
     i = 0;
+    c = (*pw)->count;
     p1 = &z[1];
     p2 = &z[2];
     p3 = &z[3];
     p4 = &z[4];
     p5 = &z[5];
-    if (found < gUnk_08078210->count) {
-        do {
-            w = gUnk_08078210;
-            w->ent[i] = (u32)w + (w->ent[i] + 0x108);
-            i++;
-        } while (i < w->count);
+    if (found < c) {
+    loop:
+        w = *pw;
+        {
+            u32 t = w->ent[i] + 0x108;
+            w->ent[i] = (u32)w + t;
+        }
+        i++;
+        if (i < w->count)
+            goto loop;
     }
     gUnk_030008C8[0] = gUnk_03001720 / 16;
     gUnk_030008C8[1] = gUnk_0300170C / 16;

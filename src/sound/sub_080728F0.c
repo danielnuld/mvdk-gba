@@ -1,6 +1,4 @@
-/* NONMATCHING: the shared tail as a static inline Play() keeps the two arms separate as in the ROM (no cross-jump). Left: register allocation in the n!=0 arm: gcse hoists the pool addresses (F10, F28, EFC, 820, table) above the k%3 loop; the ROM keeps F10/F28/table in sb/sl/r6 and o+0x2D in r7 and reloads 820, ours keeps 820 in sl and spills o+0x2D to the stack
- * Round 7: goto loop, for loop, do-while around the call or the &o->x2D pointer: no improvement. */
-#include "../sound/snd.h"
+#include "snd.h"
 
 struct Obj {
     u8 pad00[0x1A];
@@ -29,6 +27,12 @@ static inline void Play(struct Obj *o, u32 a, u32 c)
     *p = save;
 }
 
+static inline void Sub(s32 *arr, u32 n, u32 m)
+{
+    arr[1] = arr[0] - gUnk_08B39FC4[n >> 4];
+    arr[2] = arr[0] - gUnk_08B39FC4[n & m];
+}
+
 void sub_080728F0(struct Obj *o, u32 a, u32 c)
 {
     u32 n = o->x1A;
@@ -42,8 +46,7 @@ void sub_080728F0(struct Obj *o, u32 a, u32 c)
         while (k > 2)
             k -= 3;
         arr[0] = o->x28;
-        arr[1] = arr[0] - gUnk_08B39FC4[n >> 4];
-        arr[2] = arr[0] - gUnk_08B39FC4[n & 0xF];
+        Sub(arr, n, 0xF);
         o->x26 = arr[k];
         if (o->x26 < 0x28)
             o->x26 = 0x28;
