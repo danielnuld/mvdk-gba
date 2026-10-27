@@ -1,0 +1,48 @@
+#include "../lib2/snd.h"
+
+void sub_08073E1C(void);
+
+void sub_08073CE8(u16 *data, s32 a, s32 b)
+{
+    s32 hi;
+    s32 lo;
+    s32 i;
+    s32 j;
+    vu16 *wave;
+    u16 *q;
+    struct S *sp;
+
+    sub_08073E1C();
+    gUnk_03000840.idx = 0;
+    gUnk_03000840.delay = data[0x14];
+    gUnk_03000840.song = (struct SSong *)data;
+    hi = a >> 4;
+    if (hi > 7)
+        hi = 7;
+    lo = hi;
+    if (b <= 0x3F)
+        lo = (lo * b) >> 6;
+    else if (b > 0x40)
+        hi = (hi * (0x80 - b)) >> 6;
+    gUnk_03000840.x02 = (hi << 4) | lo;
+    *(vu16 *)0x04000070 = 0x60;
+    i = 0;
+    sp = &gUnk_03000840;
+    q = data + 0x10;
+    do {
+        wave = (vu16 *)0x04000090;
+        j = i + 8;
+        for (; i < j; i++)
+            *wave++ = data[i];
+        *(vu16 *)0x04000070 = 0x20;
+    } while (i <= 15);
+    *(vu16 *)0x04000070 = 0xA0;
+    for (i = 0; i < 3; i++) {
+        s32 v;
+        gUnk_03000840.ch[i].cur = v = q[i] << 9;
+        gUnk_03000840.ch[i].tgt = v;
+    }
+    REG_SOUNDCNT_L &= 0xFF00;
+    REG_SOUNDCNT_L |= sp->x02;
+    sp->state = 2;
+}

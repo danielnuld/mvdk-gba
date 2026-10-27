@@ -1,36 +1,27 @@
 /* NONMATCHING: registers only (ROM keeps y0 in a dead r7 and spills the &pt alias in r3 across the call; we keep it in r6)
  * Round 4: for-loop forms and an if-guarded do-while with p set inside: same allocation (alias in r6/r7); the permuter only cheats (early return).. Round 7: if (y0 < y1), the alias p block-scoped inside the guard (puts mov sp after the test as in the ROM but in r7: y0 never gets its own r7 pseudo)
- * Round 8: extra later uses of y0 (`pt[1] = y0;` before `pt[1] = y1`, `y0 = y1`, a y local, `return y0 == y0`) leave the code unchanged; the ROM's r7 copy must be live across the loops at global-alloc time (uses removed later, by combine or copy propagation), so the callee-saved regs run out and p lands in r3. */
+ * Round 8: extra later uses of y0 (`pt[1] = y0;` before `pt[1] = y1`, `y0 = y1`, a y local, `return y0 == y0`) leave the code unchanged; the ROM's r7 copy must be live across the loops at global-alloc time (uses removed later, by combine or copy propagation), so the callee-saved regs run out and p lands in r3.
+ * Round 11: `for (pt[1] = y = y0; y < y1; y = pt[1] += 8)` with plain for loops gives 21 lines: mov sp copy after the guard,
+ * x0 r6 / x1 r4 as in the ROM; left: no r7 copy of y0, so y1 takes r7 and the sp copy r5 instead of a spill. y0 needs a
+ * high-priority global pseudo (beats y1 and the LO_REGS-only sp copy, which then spills): asm("" :: "r"(y0)) x3 after the
+ * loop does that (15 lines) but then the first str/cmp use r7, not r1. */
 #include "global.h"
 
 u8 *sub_08002390();
-
 u32 sub_080067F0(s32 x0, s32 y0, s32 x1, s32 y1)
 {
-    s32 pt[2];
-    s32 a[2];
-    s32 b;
-    s32 c;
-    s32 *p = pt;
-    u8 *o;
-
-    pt[1] = y0;
-    if (pt[1] < y1) do {
-        pt[0] = x0;
-        while (pt[0] < x1) {
+    s32 pt[2]; s32 a[2]; s32 b; s32 c; u8 *o;
+    s32 y;
+    for (pt[1] = y = y0; y < y1; y = (pt[1] += 8)) {
+        for (pt[0] = x0; pt[0] < x1; pt[0] += 8) {
             o = sub_08002390(pt, a, &b);
-            if (o == 0 || o[4] != 8)
-                return 0;
-            pt[0] += 8;
+            if (o == 0 || o[4] != 8) return 0;
         }
-    } while ((p[1] += 8) < y1);
-    pt[1] = y1;
-    pt[0] = x0;
-    while (pt[0] < x1) {
+    }
+    pt[1] = y = y1;
+    for (pt[0] = x0; pt[0] < x1; pt[0] += 8) {
         o = sub_08002390(pt, a, &c);
-        if (o == 0 || o[4] != 8)
-            return 0;
-        pt[0] += 8;
+        if (o == 0 || o[4] != 8) return 0;
     }
     return 1;
 }

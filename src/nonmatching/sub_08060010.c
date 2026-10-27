@@ -4,7 +4,10 @@
  * adds r0,r7,r4 (ROM: after), and the DE address that follows goes to r0 (ROM r1). Tried: pointer locals for C0[id]/DE,
  * statement expressions, do-while(0) around the store, u32 k: no better.
  * Round 8: plain store / k = 0x3C inside the call (10), u8/s16 k or do-while around the store (8), pointer q set before or
- * after k, do-while around q or k, DE read as !x, (s16), (u16), via (u8 *)+6: no better. */
+ * after k, do-while around q or k, DE read as !x, (s16), (u16), via (u8 *)+6: no better.
+ * Round 11: volatile gUnk_030005DE (both reads): no change. -dl: in the else block the DE address (reg 100) has REG_DEAD at the
+ * ldrh, so local-alloc gives it the ldrh output reg r0; the ROM r1 means it is not dead there (a longer-lived/PRE pseudo).
+ */
 #include "player.h"
 
 struct Anim {

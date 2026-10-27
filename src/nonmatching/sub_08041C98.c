@@ -4,7 +4,8 @@
  * Tried: u32/s32 field and variable, no variable (a->x1C at every test), a copy through a block-scoped temp, an inline
  * helper taking the flags, const fields, a bitfield union, a volatile read, `if ((f = a->x1C) < 0)`, a->x1C instead of
  * f in any subset of the later tests, f set at the end of each arm of the else-if chain.
- * Round 7: the ROM pair "ldr r0; adds r5, r0, #0" is the gcse/PRE shape (load into a temp, copy into the reaching reg); with no f local and EffectCmd.x1C or Effect.x38 typed long/unsigned long (different alias set) PRE does fire but combine folds the copy away. Also tried: f assigned before the else-if chain and again after, an inline getter returning a->x1C, permuter 1500 s (only behaviour-changing outputs). */
+ * Round 7: the ROM pair "ldr r0; adds r5, r0, #0" is the gcse/PRE shape (load into a temp, copy into the reaching reg); with no f local and EffectCmd.x1C or Effect.x38 typed long/unsigned long (different alias set) PRE does fire but combine folds the copy away. Also tried: f assigned before the else-if chain and again after, an inline getter returning a->x1C, permuter 1500 s (only behaviour-changing outputs).
+ * Round 11: do-while(0) around f = a->x1C or its first test, a volatile read into a block temp then f = t, the parameter itself reused as f (s32 aa, a = (struct EffectCmd *)aa): all 6 (combine still folds the temp). */
 #include "player.h"
 
 struct EffectAnim {

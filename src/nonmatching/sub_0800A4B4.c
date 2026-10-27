@@ -5,7 +5,8 @@
  * third if-chains (`mov rX, r8` for i and the `ldr rX, =gUnk_030009D0` reloads) are rotated by one: the ROM loads the
  * B90 word through r2 in the second chain. Reading it as ((u8 *)gUnk_03000B90)[0x20] fixes the second chain (diff 20)
  * but is ldrb and a different pool word. Tried: volatile / aliased extern / statement-expression reads of
- * gUnk_03000B90[8], the tail duplicated into each arm (worse). */
+ * gUnk_03000B90[8], the tail duplicated into each arm (worse).
+ * Round 11: `!= 0` / `!i` / `if (A30[i])` forms of the chain tests: no change (32); B90 read as a byte in the n test or the third chain: 150/58. */
 #include "player.h"
 
 struct HS {

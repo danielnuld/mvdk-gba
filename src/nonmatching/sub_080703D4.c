@@ -7,6 +7,8 @@
  * The tail load is not a reload: -dg shows a gcse-inserted (set r0 (mem .LC0)) then r8 = r0 (local-alloc pseudo).
  * Round 10: the spawn arms as a static inline returning 1 on -1 (same code, 93); the two halves still cross-jump to one bl
  * (the ROM keeps 2 bl, its tails differ only by r0/r1 in the reload).
+ * Round 11: calling through an s32-returning cast in one half splits the bl (80 raw) but its post-call tail still jumps
+ * into the other half; not kept.
  */
 #include "player.h"
 

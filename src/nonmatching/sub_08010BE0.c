@@ -4,7 +4,9 @@
  * Left: h (ROM r6) and &v2 (ROM r5) swapped; ours sets a2's r8 copy after the sp+4 store (ROM before); in mode 1 the
  * x20&2 arm and the b < v1 test use h's register where the ROM uses b (sl), and the else arm b where the ROM uses h
  * (`b` written in the else arm: 214). Tried: swapping a/a2 roles (64-68), b/h swaps in the mode-1 arms,
- * &gUnk_08078900[...] for c, declaration orders, greedy do-while on every statement. */
+ * &gUnk_08078900[...] for c, declaration orders, greedy do-while on every statement.
+ * Round 11: a switch on mode (200); b/h swaps in the mode-1 arms and its b < v1 test: 50 (CSE canonicalises them anyway).
+ */
 #include "global.h"
 
 struct Ctx {

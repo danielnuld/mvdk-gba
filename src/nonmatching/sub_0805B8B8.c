@@ -3,7 +3,8 @@
  * the pool (ROM: sb; using a8 there instead is worse, every combination tried), the -1 branch keeps i*2 in r4 without the
  * ROM's adds r4, r2, #0 copy, and the final a8[i] = 0 reuses the known-0 r5 instead of movs r0, #0.
  * With globals only, loop.c refuses to hoist A8 (-dL: insn 50 savings 2, life 4; 13*2*4 < 173 insns), so the ROM's
- * hoisted sb probably came from more separate A8 loads or a longer life. */
+ * hoisted sb probably came from more separate A8 loads or a longer life.
+ * Round 11: a8 = gUnk_030004A8 inside the loop body is never hoisted (149 when used everywhere, 79 otherwise); all-global with a plain for/do loop: 77; a8 in the first branch or the -1 branch ++: 62/77. */
 #include "player.h"
 
 extern u8 gUnk_030019B0;

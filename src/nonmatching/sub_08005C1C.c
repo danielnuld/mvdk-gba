@@ -1,7 +1,8 @@
 /* NONMATCHING: registers only (128 diff lines, was 152). Round 10: do { } while (0) around the whole goto-loop body
  * gives the ROM's y copy (adds r5, r3) and loop registers; 2 levels around h = h[idx + 8] lift idx into a low
  * register. Left: ROM idx r7 / y r5 / 0x1f r6 / first dst base sl, ours idx r5 / y r6 / 0x1f r7 / r8, and n << 1 is
- * stored after idx + 0xC (ROM: first). No effect: do-while on h[idx + 0xC], h[idx + 4], h[idx], pos.x/pos.y. */
+ * stored after idx + 0xC (ROM: first). No effect: do-while on h[idx + 0xC], h[idx + 4], h[idx], pos.x/pos.y.
+ * Round 11: idx_/y_ parameter copies, do-while(0) on n = 0 and on the final *px/*pp updates: no change (128). */
 #include "global.h"
 
 struct Ent { u16 v; s16 pad; s16 x; s16 y; };
