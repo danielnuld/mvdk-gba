@@ -5,3 +5,8 @@ sub_08013A48 game     dead `if (k != a1) { asm(""); ... }` branch (gcse table si
 sub_0804A794 actions  26 dead `{ u32 t_ = (u32)(&gUnk_03001B84 + n); }` statements (.LCn order)
 sub_080334C4 core     extern aliases `gB0b`/`gC8b` declared with asm("gUnk_030002B0"/"gUnk_030002C8") labels (separate pool words)
 sub_08042580 actions  address-taken label `asm("" :: "X"(&&L)); L: ;` (code-free basic-block boundary)
+sub_080734F8 lib2     empty `asm("" : "+r"(i))` in the outer loop body (kills i so gcse PRE cannot hoist the latch i + 1)
+sub_0804F8A8 obj_07   empty `asm("" :: "r"(id))` after the first OR (keeps id live so regmove copies it instead of tying)
+sub_080660C4 obj_1c   empty `asm("" :: "r"(x))` at the top of each match arm (load lives past the shift: ldr r1; asrs r0,r1)
+sub_0802A648 game     two empty `asm("" :: "r"(d2))` and two `asm("" :: "r"(j))` in the inner loop (register priority only)
+sub_08021534 game     empty `asm("" : "=r"(m) : "0"(m))` (hides the zero-extension from combine; code-free)

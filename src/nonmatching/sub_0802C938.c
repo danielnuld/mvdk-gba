@@ -1,4 +1,4 @@
-/* NONMATCHING: loop shape, hoisted 0 (r7) and &gUnk_03000DA0 (r6) now match (s32 i shifted in place, z and d set in the body). Left: the s16 index (i >> 16) is block-local, so local-alloc gives it r4 before global alloc places i; ROM has i in r4, index in r5 (and r/address temps in r1/r2 after the call). Tried round 9: do-while(0) on i (up to 3 levels), a separate t = i << 16 (gets r4 with do-while but i then lands in r2), (s16)i at one use, an &&label to split the block (deleted) */
+/* NONMATCHING: 20 diff lines (was 30) with an address-taken label (tricks.txt form) after j = i >> 16: j becomes a global pseudo, and 5 nested do { } while (0) around the i updates raise i above j, so i r4 / j r5 as in the ROM. Left: the label makes the -1 argument (movs r2,#1; rsbs) move to the top of the body, z=0/d swap r6/r7, r/temps r0/r1 after the call. Without the label j is block-local and local-alloc gives it r4 first. Round 11: separate t = i (copy) then t <<= 16 with do-while on the increment gives t r4 / j r5 but the sum (t + 0x10000) is tied to t by local-alloc combine_regs, so i conflicts with r4 and lands in r2. Earlier (round 9): do-while(0) on i (up to 3 levels), a separate t = i << 16 (gets r4 with do-while but i then lands in r2), (s16)i at one use. u16 i with (s16) casts: i not shifted in place (adds r1, r5, #1). */
 #include "player.h"
 
 struct Pos {
@@ -25,9 +25,12 @@ void sub_0802C938(void)
         u32 z = 0;
         u8 r;
         struct Player **d = gUnk_03000DA0;
-        i <<= 16;
-        r = sub_08038DF4(0xFF, 0xAB, -1, (gUnk_03000D78[i >> 16].x >> 8) + 0xC, gUnk_030009E0 - 8, z);
-        d[i >> 16] = &gPlayer[r];
-        i = (u32)(i + 0x10000) >> 16;
+        s32 j;
+        do { do { do { do { do { i <<= 16; } while (0); } while (0); } while (0); } while (0); } while (0);
+        j = i >> 16;
+        asm("" :: "X"(&&L)); L: ;
+        r = sub_08038DF4(0xFF, 0xAB, -1, (gUnk_03000D78[j].x >> 8) + 0xC, gUnk_030009E0 - 8, z);
+        d[j] = &gPlayer[r];
+        do { do { do { do { do { i = (u32)(i + 0x10000) >> 16; } while (0); } while (0); } while (0); } while (0); } while (0);
     }
 }

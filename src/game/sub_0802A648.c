@@ -1,8 +1,5 @@
-/* NONMATCHING: registers only: d2 lands in ip/r3 and the masked tile in r7, ROM has d2 in r7 and the tile in ip (via r3 mask).
- * -dg: tile (save & 0x3FF, 9 refs / live 63) outranks d2 (14 refs / live 132) so d2 gets ip. Tried: d2 at function or
- * outer-loop scope, reusing dma, a DMA3 macro (worse), a tile local, tileNum = save.
- * Round 7: do { } while (0) around d2[0] = ... fixes d2/tile (ip) but swaps i/j and the 082E4C44 temp (38 lines); every 1- and 2-statement do-while combination on top: none below 22.
- * Round 8: dma[1] = (u32)gUnk_06010000 + *p2 (the pool word is that symbol): still 22. */
+/* Two empty asm uses each of d2 and j in the inner loop (code-free; listed in tools/agents/tricks.txt) raise their
+ * global-alloc priority above the hoisted save & 0x3FF, which then gets ip as in the ROM. */
 #include "player.h"
 
 extern u8 gUnk_03000131;
@@ -38,6 +35,10 @@ void sub_0802A648(u16 *idx, u16 *p1, u16 *p2)
             d2[1] = (u32)&gUnk_03000EA0[*idx];
             d2[2] = 0x84000002;
             d2[2];
+            asm("" :: "r"(d2));
+            asm("" :: "r"(d2));
+            asm("" :: "r"(j));
+            asm("" :: "r"(j));
             gUnk_03000EA0[*idx].tileNum = save & 0x3FF;
             gUnk_03000EA0[*idx].x = (j << 5) + sx;
             gUnk_03000EA0[*idx].y = (i << 5) + sy;

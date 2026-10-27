@@ -7,7 +7,9 @@
  * Round 8 (-dg): d (pseudo 50) is allocated before m->x (51, prefers r0/r1) with equal priority, so d avoids r1. No d
  * (expression repeated): d fixed but t/const swap (8); with that, t do-while (12), t/m swap or shared with check 1
  * (16-42), const as a local or inline param (8). On d: d = m->x; d -= t (24), d declared first or at function scope,
- * (*g)->x, one use of d replaced by the expression, d reassigned in the else arm (6-26): no gain. */
+ * (*g)->x, one use of d replaced by the expression, d reassigned in the else arm (6-26): no gain.
+ * Round 11 (-dg): allocno order 50 (d) before 51 (m->x) is a regno tie at equal priority.  lifts 51 first: d gets r1, but then t (47) takes r2 and the -0x800 reload goes to r3 (t/const swap, 8).
+ * The ROM needs t to skip r2 with d in r1; d inside a statement expression (20), else-arm do-while (8-12): no gain. */
 #include "player.h"
 
 struct AnimEntry;
