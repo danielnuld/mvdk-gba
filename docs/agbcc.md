@@ -226,3 +226,14 @@ target differs (it prints the differing addresses), often a `return` where the R
 | ROM constants given as numbers (`0x06010000`, data tables) | use the extern symbols; it can fix registers far from the constant |
 | a sibling's `static inline` | may match a whole function outright: check matched callers before tuning registers |
 | `fulldiff.py \| grep -c` prints 0 | also when the file fails to compile: confirm with check.py |
+| a register swap: one value set in both arms of an if/else, used right after the join | write the shared tail in each arm with literal constants (no join variable); jump2 merges the tails after reload |
+| `bhi; b ret0; b ret1` trampoline | `if (c) goto ret0; goto ret1;` with a `ret0:` label on the final `return 0` |
+| a temp in the register of an existing variable | reuse that variable for the temp (`i = p[1] >> 11; ... i = t[i] & 0x7f`) |
+| a `cmp #1` sign extension | survives only if the byte variable is assigned more than once (`(m = (s8)m) == 1`) |
+| the default call placed after the shared call | `else goto dflt; call(v); return; dflt: call(8);` |
+| `(s8)a == (s8)b` with b a u32 parameter | gives the `lsls #24` compare pair |
+| `ldrsb` of a field stored to an s8 global | an `s32 t = cur->x00; g = t;` temp; a direct store gives `ldrb` |
+| gcse PRE temps' stack-slot order | hash-bucket order, (k + regno + shift) mod S, S = n_insns/2\|1 at gcse: a dead branch only gcse sees (`k = a1;` on every path, `if (k != a1) { asm(""); ... }`) changes S and emits nothing (sub_08013A48) |
+| which operand a 2-address OR is tied to | regmove (`-dN`) ties the result to an input that dies there; a `static inline` wrapping `*d = v \| k` changes it |
+| `x = (*pp)->f` gives pp the register of `*pp` | set_preference in global alloc |
+| a constant folded into `cmp #K` that the ROM keeps in a register (`movs r3,#0x68` at entry) | CSE folds it (follow-jumps, cost 0 under 256); no pin-free form found yet (sub_0802BCA4/BE18) |

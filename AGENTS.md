@@ -6,8 +6,8 @@ at the end is the newest and most useful).
 
 ## State (2026-10-26)
 
-- 1742/1831 functions (95.14 %), 86.50 % of bytes. `python3 tools/progress.py` prints it.
-- 88 drafts left in `src/nonmatching/<func>.c`, each with a `/* NONMATCHING: ... */` note: what still differs and
+- 1750/1831 functions (95.58 %), 87.99 % of bytes (after round 8). `python3 tools/progress.py` prints it.
+- ~80 drafts left in `src/nonmatching/<func>.c`, each with a `/* NONMATCHING: ... */` note: what still differs and
   what was already tried. Read the note before working on one; don't repeat failed attempts.
 - `tools/agents/nmdiff.txt`: diff size of every draft, smallest first (regenerate with `tools/agents/nmdiff.sh`).
 - **Next: `tools/agents/round8.txt`**, in order: the 4 pinned matches (make them pin-free), then the 31 smallest drafts.
