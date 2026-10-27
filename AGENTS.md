@@ -22,7 +22,8 @@ wsl.exe -d Ubuntu -u root -e bash -c 'cd /root/mvdk-gba-build && python3 tools/c
 ```
 
 To try variants, keep scratch copies in `/root/scratch/` (not inside `/root/mvdk-gba-build`: build.sh's
-`rsync --delete` wipes anything not in the repo) and pass their path to check.py; or edit the draft in the Windows
+`rsync --delete` wipes anything not in the repo) and pass their path to check.py (drafts with a relative `#include "../x/y.h"` only compile from their own
+directory); or edit the draft in the Windows
 repo and re-run build.sh to sync. Tools (WSL, repo root):
 
 - `python3 tools/show.py <func>`: ROM asm, literal pool, Ghidra draft.
