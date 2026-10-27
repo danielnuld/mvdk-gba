@@ -1,5 +1,8 @@
 /* NONMATCHING: only the high regs of two loop-hoisted addresses are swapped (ROM &B90 in sb, &D78 in r8; ours r8/sb): both have 3 refs, &B90 lives 70 insns and &D78 74 in the -dg dump so &B90 is allocated first. The else arms as one block ending in return 0 and the (i * sizeof + base) entity pointer fixed the layout and the add order
- * Round 7: do { } while (0) around the ex load, the hit-branch D78 stores, the abs test; block-scoped integer base for e; 1..9-global unused static inline (.LCn shift): no change or worse. */
+ * Round 7: do { } while (0) around the ex load, the hit-branch D78 stores, the abs test; block-scoped integer base for e; 1..9-global unused static inline (.LCn shift): no change or worse.
+ * Round 8: do { } while (0) (1-3 levels) around the e computation, with or without an integer base: 96-128 (r5-r7 and
+ * the push change); block-scoped integer base alone 29; sel = &gUnk_03000B90 local (35), a struct Ent **pd local (122-142),
+ * sizeof * i or (s32)i * 24 (10). The permuter fails on this file (pycparser output: "conversion to non-scalar type"). */
 #include "player.h"
 
 struct Ent {

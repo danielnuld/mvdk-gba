@@ -3,7 +3,11 @@
  * the first two loads removes the GCSE copy; block-scoped m/t per check with a goto to the hit code gives the ROM's
  * register classes; g's set wrapped in 6 nested do { } while (0) raises its priority above the t's (3 refs / 34 insns
  * vs 3 / 6) so g gets r2. Tried: an mx local (d then right, t/const swapped: 8), d set inside the condition (14),
- * d in the first check too (38). */
+ * d in the first check too (38).
+ * Round 8 (-dg): d (pseudo 50) is allocated before m->x (51, prefers r0/r1) with equal priority, so d avoids r1. No d
+ * (expression repeated): d fixed but t/const swap (8); with that, t do-while (12), t/m swap or shared with check 1
+ * (16-42), const as a local or inline param (8). On d: d = m->x; d -= t (24), d declared first or at function scope,
+ * (*g)->x, one use of d replaced by the expression, d reassigned in the else arm (6-26): no gain. */
 #include "player.h"
 
 struct AnimEntry;
