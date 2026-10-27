@@ -1,4 +1,4 @@
-/* NONMATCHING: logic right; ROM keeps b/e in r3/r7 with p in r6 and idx in r1, ours spills e to ip and p to r8 (register allocation) */
+/* NONMATCHING: control flow and literals match (goto loop, shared return 0 at the end); registers differ: ROM b/e/pr/s/i in r3/r7/r5/r0/r2 and &x4FB in r4 built as 0x4FA literal + 1, ours r4/r5/r7/r2/r3 with a separate 0x4FB literal */
 #include "../sound/snd.h"
 
 struct Elem {
@@ -18,52 +18,49 @@ struct Eng {
 
 u32 sub_080722A8(struct Eng *b, struct Elem *e)
 {
-    u8 pr = e->x1D;
-    s32 idx = -1;
+    s32 pr = e->x1D;
     struct Elem **p = b->slots;
+    s32 idx = -1;
+    struct Elem *s;
+    s32 i;
 
     if (b->x4FA <= b->x4FB) {
         idx = e - b->el;
         if (p[idx] == (struct Elem *)1)
             return 0;
     } else {
-        s32 i = 0;
-
+        i = 0;
         if (i < b->x4FB) {
-            struct Elem *s = b->slots[0];
-
+            s = b->slots[i];
             if (s == 0) {
                 idx = 0;
-            } else {
-                do {
-                    if (s != (struct Elem *)1 && s->x1D < pr) {
-                        pr = s->x1D;
-                        idx = i;
-                    }
-                    i++;
-                    if (i >= b->x4FB)
-                        break;
-                    s = p[i];
-                    if (s == 0) {
-                        idx = i;
-                        break;
-                    }
-                } while (1);
+                goto store;
             }
-            goto store;
+        loop:
+            if (s != (struct Elem *)1 && s->x1D < pr) {
+                pr = s->x1D;
+                idx = i;
+            }
+            i++;
+            if (i >= b->x4FB)
+                goto check;
+            s = p[i];
+            if (s != 0)
+                goto loop;
+            idx = i;
         }
     }
-    if (idx < 0)
-        return 0;
+check:
+    if (idx >= 0) {
+        struct Elem **q;
 store:
-    {
-        struct Elem **q = &p[idx];
-        struct Elem *s = *q;
-
+        q = &p[idx];
+        s = *q;
         if (s != 0)
             s->x1D &= ~1;
         *q = e;
         e->x1D |= 1;
+        return 1;
     }
-    return 1;
+    return 0;
 }

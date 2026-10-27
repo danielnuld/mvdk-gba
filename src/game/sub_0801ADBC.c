@@ -1,4 +1,3 @@
-/* NONMATCHING: only the first loop differs: ROM keeps the i<=6 test at the loop top (b back, buf address recomputed with add r3,sp,#4); we rotate it and hoist the buf address into r5 */
 #include "global.h"
 
 struct Cur {
@@ -68,10 +67,14 @@ void sub_0801A5FC(void);
 void sub_080181BC(void);
 void sub_0801B174(void);
 
+static inline u8 Probe(u8 b, u8 i, u8 *p)
+{
+    return sub_0800FE2C(1, b, i, p);
+}
+
 void sub_0801ADBC(void)
 {
-    u32 v;
-    u32 b32;
+    volatile u32 v;
     u8 i;
     s8 j;
     struct Cur *cur;
@@ -107,14 +110,13 @@ void sub_0801ADBC(void)
         sub_08017944();
         sub_08017ABC(gUnk_03000080, gUnk_03000BD4);
         if (gUnk_03000081 <= 6) {
+            u8 b32[4];
             i = 0;
-            while (i <= 6) {
-                if (sub_0800FE2C(1, (u8)(gUnk_03000081 - 1), i, (u8 *)&b32)) {
-                    sub_08018418(&gUnk_08078DE4[i], 0xB);
-                    i++;
-                    continue;
-                }
-                break;
+        loop:
+            if (i <= 6 && Probe(gUnk_03000081 - 1, i, b32)) {
+                sub_08018418(&gUnk_08078DE4[i], 0xB);
+                i++;
+                goto loop;
             }
             if (i >= 3 && i <= 5)
                 sub_08018418(&gUnk_08078DE4[i], 0xB);

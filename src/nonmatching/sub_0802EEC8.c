@@ -1,4 +1,4 @@
-/* NONMATCHING: register allocation: i takes the zero reg r2 of the two stores (ROM: separate movs r4,#0, &gUnk in ip, cnt r7, id r6). Reusing i as the second loop's counter (for (i++; i < cnt; i++)) gives i r4 and the ROM's first half, but then the second loop uses r4 not a separate r3 and &gUnk gets r5 not ip */
+/* NONMATCHING: the search loop is for (i = 0; i < cnt - 1 && x4C[i] != id; i++); (gives the ROM loop shape). With i reused as the second loop counter the first half matches; left: the second loop counter shares r4 with i (ROM: separate j in r3, adds r3,r4,#1) and &gUnk_0807CA94 gets r3/r5 copies instead of ip. A separate j instead makes i take the zero register r2 of the two stores */
 #include "global.h"
 
 struct Gd {
@@ -20,13 +20,12 @@ void sub_0802EEC8(s32 id)
 
     gUnk_0807CA94->h4[id] = 0;
     gUnk_0807CA94->x1C[id] = 0;
-    for (i = 0; i < cnt - 1; i++) {
-        if (gUnk_0807CA94->x4C[i] == id) break;
-    }
+    for (i = 0; i < cnt - 1 && gUnk_0807CA94->x4C[i] != id; i++)
+        ;
     gUnk_0807CA94->x66 &= ~(1 << gUnk_0807CA94->x58[i]);
-    for (j = i + 1; j < cnt; j++) {
-        gUnk_0807CA94->x4C[j - 1] = gUnk_0807CA94->x4C[j];
-        gUnk_0807CA94->x58[j - 1] = gUnk_0807CA94->x58[j];
+    for (i++; i < cnt; i++) {
+        gUnk_0807CA94->x4C[i - 1] = gUnk_0807CA94->x4C[i];
+        gUnk_0807CA94->x58[i - 1] = gUnk_0807CA94->x58[i];
     }
     gUnk_0807CA94->x64 &= ~(1 << id);
     gUnk_0807CA94->cnt--;

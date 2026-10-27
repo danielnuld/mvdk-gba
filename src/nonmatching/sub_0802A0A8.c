@@ -1,4 +1,4 @@
-/* NONMATCHING: the loop bound 0xFF7 is a loop-hoisted REG_EQUIV pseudo; greg gives it r4 (dead 0x1000 arg reg) and reload turns it into subs r4,#9, while ROM gives stored r4 and loads 0xFF7 from the pool into r2. Declaration order, stored type, loop forms do not change it. */
+/* NONMATCHING: the call is sub_080740C0(..., stored = 0x1000) (one variable for the size and the stored checksum: gives the pooled 0xFF7 bound in r2 and stored in r4). Left: the stored RD16 low byte is loaded straight into r4 (ROM: ldrb r1, then adds r4,r1; orrs) and sum/i take r3/r1 (ROM r1/r3) */
 #include "global.h"
 
 extern u32 gUnk_03000124;
@@ -23,18 +23,19 @@ u32 sub_0802A0A8(void)
         return 0;
     if (gUnk_0300012A == 0xFFFF)
         return 0;
-    sub_080740C0(gUnk_0300012A, 0, 0x02032000, 0x1000);
+    sub_080740C0(gUnk_0300012A, 0, 0x02032000, stored = 0x1000);
     if (p[0] == 0x44 && p[1] == 0x4B) {
-        if (RD16(0x02032FFA) == 0x1000) {
+        if (RD16(0x02032FFA) == stored) {
             stored = RD16(0x02032FFE);
             sum = 0;
             buf = (u8 *)0x02032000;
             for (i = 0; i <= 0xFF7; i++) {
                 v = buf[i] + 1;
-                sum = sum + (v + i);
+                sum = sum + (i + v);
             }
             if (stored == sum) {
-                gUnk_03000128 = RD16(0x02032FFC);
+                u16 t = RD16(0x02032FFC);
+                gUnk_03000128 = t;
                 return 1;
             }
         }

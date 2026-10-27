@@ -1,32 +1,31 @@
-/* NONMATCHING: matches only with register asm("rN") pins (kept below); needs a pin-free form */
+/* NONMATCHING: pin-free form, one difference left: the counter copy (adds r5, r0, #0) comes before the sw/d32 copies (ROM: after them). Declaring i after d32 (ROM order) makes i outrank sw in global alloc (sw r5, i r4); declaring it earlier lengthens its life so sw gets r4 as in the ROM, but moves the copy */
 #include "global.h"
 
-void sub_080340A0(u32 unused, void *src, void *dst, u32 ctrl)
+void sub_080340A0(u32 unused, u16 * src, u16 * dst, u32 ctrl)
 {
     u32 n = ctrl & 0xFFFF;
     if (n) {
         u32 fill = ctrl & 0x1000000;
         u32 word = ctrl & 0x4000000;
-        u16 *s16 = src;
-        u16 *d16 = dst;
-        register u32 *s32 asm("r4") = src;
-        u32 *d32 = dst;
+        u16 *sh = (void *)src;
         u32 i = n;
+        u32 *sw = src;
+        u32 *d32 = (void *)dst;
         do {
             if (fill) {
                 if (word)
                     *d32 = *(u32 *)src;
                 else
-                    *d16 = *(u16 *)src;
+                    *dst = *(u16 *)src;
             } else {
                 if (word)
-                    *d32 = *s32;
+                    *d32 = *sw;
                 else
-                    *d16 = *s16;
+                    *dst = *sh;
             }
-            s16++;
-            d16++;
-            s32++;
+            sh++;
+            dst++;
+            sw++;
             d32++;
         } while (--i != 0);
     }
