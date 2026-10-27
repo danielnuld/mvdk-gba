@@ -57,6 +57,11 @@ repo and re-run build.sh to sync. Tools (WSL, repo root):
 - Long builds: run them in the foreground; the machine is short on memory.
 - New patterns learned → add rows to the Phase 5 table of docs/agbcc.md.
 
+## Round 9 in flight
+
+Round 9 (`tools/agents/round9.txt`, drafts with 40-130 diff lines) was started with 6 agents in `/root/agentN`. If
+`git log` has no "round 9: agent N" commit for some N, merge that agent as below, check its matches with check.py, commit.
+
 ## Merging a parallel round
 
 With agents in `/root/agentN` (one per line N of a round list), merge each one in the foreground and commit:
