@@ -7,7 +7,11 @@
  * Left: (1) bit lives in r8 in the ROM, r5 here (one mov r8 short, so the pools shift by 2); (2) the cnt loop: the ROM
  * has a u16 i (lsls/lsrs 16 increment), recomputes i * 9 each pass and keeps the entry test as `cmp i, cnt`; a u16 i
  * here folds the entry test to cnt != 0, a u32 i keeps it but strength-reduces i * 9 (and (u16) increments on a u32 i
- * change the frame). */
+ * change the frame). Round 10: the ROM stores cnt with a word str (u32 cnt: no code change alone); with u32 cnt a u16 i
+ * (function or block scope, for or goto loop) gives the ROM loop (cmp i, cnt kept, i * 9 recomputed, record byte in
+ * r8) but spills the sp+0x50 rec pointer of the else arm (frame 0xc4) and shifts registers everywhere (~1480 lines);
+ * bit's r8 looks like a reload eviction (ROM uses r5 as the reload register throughout); do-while on bit, u8/s32 bit,
+ * fl2 forms: no change. */
 #include "global.h"
 
 struct Ent {

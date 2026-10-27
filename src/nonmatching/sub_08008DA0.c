@@ -1,9 +1,10 @@
-/* NONMATCHING: struct-typed gUnk_03000A10 gives the ROM reload of *e and "t * u * 2" its unfolded second polynomial; left: the ROM
-   loads &gUnk_03000A10 into r8 and adds 0x9C/0x82 per iteration (ours: sym+0x9C literal), o spilled to the stack, (u*2)*t operand order in the first.
-   Round 9: `i = 0; if (i < n) { b = &gUnk_03000A10; do { s32 *p; s32 *e; u32 o = i << 2; p = b->x9C; e = (s32 *)(o + (u32)p); ...
-   } while (++i < n); }` gives the ROM base register (loaded after the entry test, +0x9C in the loop, lsls/base/adds order:
-   b and p as pointer locals stop the symbol+0x9C fold) but 128 lines: the x82 address comes after u (ROM: before, spilled)
-   and registers shift; a q = &b->x82[i] pointer first: 154+; polynomial operand rewrites, do-while(0) on B6C/1A1C/k: no gain */
+/* NONMATCHING: 122 -> 100 (round 10). Round 9's base-pointer form (b = &gUnk_03000A10 after the entry test, i << 2 +
+ * b->x9C) plus the first polynomial in a statement expression `b->x82[i] = ({ u = 0x100 - t; ... });` puts the x82
+ * address before u as in the ROM (a separate `u = ...;` statement computes u first; a static inline bezier helper too);
+ * do-while(0) on k = 0x60 (1), i = 0 (20) and that store (1) fix k/i/0x100 registers.
+ * Left: the address sum is base + (i << 1) (ROM (i << 1) + base, spilled to sp); every explicit (i << 1) + (u32)x82 form
+ * is worse (138-150); the second polynomial comes out as (t * u) << 1 (ROM (u << 1) * t; `u * 2 * t` folds to
+ * (t + 0x100) * u); gUnk_03001A1C is not hoisted into sl, gUnk_03000B6C sits in r8 instead of r7. */
 #include "global.h"
 
 struct Cnt {
@@ -29,27 +30,35 @@ void sub_08008DA0(void)
     u8 i;
     s32 k;
     s32 t, u;
+    struct Bar *b;
 
-    k = 0x60;
-    for (i = 0; i < gUnk_030019AC->x34; i++) {
-        s32 *e = &gUnk_03000A10.x9C[i];
-        if (*e <= 0x100) {
-            t = *e;
-            u = 0x100 - t;
-            gUnk_03000A10.x82[i] = (u * u * k + u * 2 * t * 0x97 + t * t * 0x97) >> 16;
-            t = *e;
-            u = 0x100 - t;
-            gUnk_03000A9E[i] = ((u * u + t * u * 2) * 16 + t * t) >> 16;
-            *e += 3;
-            if (*e > 0x100) {
-                if (i == 5)
-                    gUnk_03000B6C += 0x1388;
-                else
-                    gUnk_03000B6C += 1000;
-                if (i == gUnk_030019AC->x34 - 1)
-                    gUnk_03001A1C |= 0x4300;
+    do { k = 0x60; } while (0);
+    do { do { do { do { do { do { do { do { do { do { do { do { do { do { do { do { do { do { do { do { i = 0; } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0);
+    if (i < gUnk_030019AC->x34) {
+        b = &gUnk_03000A10;
+        do {
+            s32 *p;
+            s32 *e;
+            u32 o = i << 2;
+            p = b->x9C;
+            e = (s32 *)(o + (u32)p);
+            if (*e <= 0x100) {
+                t = *e;
+                do { b->x82[i] = ({ u = 0x100 - t; (u * u * k + u * 2 * t * 0x97 + t * t * 0x97) >> 16; }); } while (0);
+                t = *e;
+                u = 0x100 - t;
+                gUnk_03000A9E[i] = ((u * u + t * u * 2) * 16 + t * t) >> 16;
+                *e += 3;
+                if (*e > 0x100) {
+                    if (i == 5)
+                        gUnk_03000B6C += 0x1388;
+                    else
+                        gUnk_03000B6C += 1000;
+                    if (i == gUnk_030019AC->x34 - 1)
+                        gUnk_03001A1C |= 0x4300;
+                }
             }
-        }
-        k -= 13;
+            k -= 13;
+        } while (++i < gUnk_030019AC->x34);
     }
 }

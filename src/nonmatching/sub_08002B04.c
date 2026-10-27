@@ -4,7 +4,10 @@
  * Remaining: the right/bottom param copies (adds r5,r2 / r6,r3) are emitted at entry instead of after the org stores,
  * sub_08002390 gets the hoisted r7 instead of a fresh sp+0x18 (also with t set after the call), and the tile[1]
  * sum lands in r1 instead of r0 (the ROM reloads org[1] into r4). A struct Box by-value parameter gave the ROM
- * entry stores but scrambled the registers (107). */
+ * entry stores but scrambled the registers (107).
+ * Round 10 (no gain): loop bounds R = right; B = bottom; set after the org stores give the ROM's late adds r5,r2 /
+ * r6,r3 copies but org then gets r5/r6 instead of being spilled (74; R/B do-while grids 79-127, greedy 74); the
+ * sub_08002390 call through a static inline wrapper; exit-block forms (tile[1], out[], t[0], volatile reads: 68-105). */
 #include "global.h"
 
 u16 *sub_08002390(s32 *point, s32 *tile, s32 *index);

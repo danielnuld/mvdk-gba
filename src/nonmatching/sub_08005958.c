@@ -1,4 +1,4 @@
-/* NONMATCHING: structure follows the ROM (un-hoisted first loop, n!=1 arm first, x = *px loaded straight into x, the 0807820C base added before the index, pos.x saved before each blit and pos.x = saved + 1 after). Left: register allocation, idx in sb (ROM r7) and y left in r3 (ROM copies it to r5, x in r3), so the blit loops rotate registers */
+/* NONMATCHING: structure follows the ROM (un-hoisted first loop, n!=1 arm first, x = *px loaded straight into x, the 0807820C base added before the index, pos.x saved before each blit and pos.x = saved + 1 after). Round 10 (210 -> 194): 4 nested do { } while (0) around the idx test put idx in a low register (r5; ROM r7, ours was sb). Left: y keeps its r3 preference (ROM copies y to r5 and loads x into r3; ours x in r4), so the blit loops rotate registers; PRE temp stack slots in another order. Tried: wrapping the x/y tests, x++, pos stores, blit calls (1-16 levels), pos.y in the compare, a y_ parameter copy, the matched sibling sub_08003EBC's put()/XY/u8* forms (268): worse or no change. */
 #include "global.h"
 
 struct Ent { u16 v; s16 pad; s16 x; s16 y; };
@@ -48,20 +48,15 @@ void sub_08005958(s32 idx, u16 **pp, s32 *px, s32 y)
 
     loop:
         v = *q;
-        if (v == 0)
-            goto done;
+        if (v == 0) goto done;
         { u32 b = (u32)gUnk_0807820C; e = (struct EntA *)(b + (v - 1) * 4); }
-        if (e->idx != idx + 1)
-            goto done;
-        if (e->f0E != x)
-            goto done;
-        if (e->f0F != y)
-            goto done;
+        do { do { do { do { if (e->idx != idx + 1) goto done; } while (0); } while (0); } while (0); } while (0);
+        if (e->f0E != x) goto done;
+        if (e->f0F != y) goto done;
         q++;
         n++;
         x++;
-        if (x < 0x40)
-            goto loop;
+        if (x < 0x40) goto loop;
     }
 done:
     if (n != 1) {

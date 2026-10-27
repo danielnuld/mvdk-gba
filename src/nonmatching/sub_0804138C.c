@@ -1,8 +1,9 @@
-/* NONMATCHING: register allocation only. The ROM keeps type in r7, anim in r6, slot in r8 and the table address in r3;
- * ours swaps type/anim (r6/r7) and puts slot in r5, the table in r8 (and the OAM template words load in the other
- * order). Control flow, the slot search and both table searches match.
- * Tried (no better): all 120 declaration orders, one search loop with `if (anim == -1)` inside, a break-style slot
- * search, e walked in the slot search, e without initializer. */
+/* NONMATCHING: 284 -> 224 (36 -> 8 lines with registers normalised; round 10). do { } while (0) on the statements
+ * below (greedy, scored on raw + register-normalised diff: raw-only greedy reaches 148 by reshaping the search loops)
+ * gives the ROM's anim (r6), slot (r8), 0x5C (r2) and slot-loop code. Left: type is r4 (ROM r7), the table address
+ * r7 (ROM r3), type << 16 r3 (ROM r5), the &gUnk_03000330 loop copy r5 (ROM r4), which shifts the later temps.
+ * Earlier: all 120 declaration orders, one search loop with `if (anim == -1)` inside, a break-style slot search, e
+ * walked in the slot search, e without initializer; a tbl local, chained zero stores: no change. */
 #include "player.h"
 
 /* an effect (gUnk_03000330: 5 of them, 0x5C bytes each) */
@@ -74,7 +75,7 @@ u8 sub_0804138C(u8 type, s16 anim, u16 x, u16 y)
     for (slot = 0; slot < 5 && gUnk_03000330[slot].x58 != 0; slot++)
         ;
     if (anim == -1) {
-        t = gUnk_08707E30;
+        do { t = gUnk_08707E30; } while (0);
         for (i = 0; i < 19; i++, t++) {
             if (t->x04 == type) {
                 type = i;
@@ -83,7 +84,7 @@ u8 sub_0804138C(u8 type, s16 anim, u16 x, u16 y)
             }
         }
     } else {
-        t = gUnk_08707E30;
+        do { t = gUnk_08707E30; } while (0);
         for (i = 0; i < 19; i++, t++) {
             if (t->x04 == type) {
                 type = i;
@@ -98,18 +99,18 @@ u8 sub_0804138C(u8 type, s16 anim, u16 x, u16 y)
     e = &gUnk_03000330[slot];
     e->x58 = 1;
     e->x59 = 1;
-    e->x5A = 0;
-    t = &gUnk_08707E30[type];
-    a = &t->x00[anim];
+    do { do { do { do { do { do { do { do { do { do { do { do { do { do { do { do { do { do { do { do { e->x5A = 0; } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0);
+    do { do { do { do { do { do { do { do { do { t = &gUnk_08707E30[type]; } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0);
+    do { do { do { a = &t->x00[anim]; } while (0); } while (0); } while (0);
     e->x2D = slot;
-    e->x00 = type;
-    e->x04 = anim;
-    e->x06 = t->x0A;
+    do { e->x00 = type; } while (0);
+    do { do { do { do { do { do { do { do { do { do { do { do { do { do { do { do { do { do { do { do { e->x04 = anim; } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0);
+    do { e->x06 = t->x0A; } while (0);
     e->x18 = x << 8;
     e->x1C = y << 8;
     e->x10 = e->x20 = x << 8;
     e->x14 = e->x24 = y << 8;
-    e->oam = *a->x08;
+    do { do { do { e->oam = *a->x08; } while (0); } while (0); } while (0);
     e->oam.paletteNum = t->x06;
     e->oam.x = e->x18 >> 8;
     e->oam.y = e->x1C >> 8;

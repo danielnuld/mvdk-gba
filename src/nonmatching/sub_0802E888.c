@@ -1,8 +1,11 @@
-/* NONMATCHING: second switch needs explicit `case 4: case 5: break;`, gUnk_0807CA98 is an array of pointers
-   (gUnk_0807CA98[j]->x08), the colour loop copies ptr per row (q = ptr; ptr += 0x20). Left: &gUnk_030001C4 should be a
-   gcse temp in r8 (start) / r5 (after the first loop, reused in default); case 2/3 still lowered as a range test (ROM:
-   cmp #2 beq, cmp #3 bne default); default case CSEs the constant 1 from the xBC test (ROM: movs r6,#1); b computed into
-   r7 directly (ROM: temp then adds r7,r2,#0); main-loop temps (0xFFF mask in sb, i in ip) in other registers */
+/* NONMATCHING: 178 -> 160 (round 10). The first switch is a goto chain (`if (xBC == 0) goto a0; if (xBC == 2) goto c;
+   if (xBC != 3) goto d; goto c;`): gives the ROM's linear cmp #0/#2/#3 tests (a switch makes a range test or a tree,
+   a split `case 2: ... case 3: ...` a balanced tree, `||` a subs/cmp range); the function-scope a holds the case-0 x
+   and the default case's 1 flag (ROM movs r6,#1, no CSE with the xBC == 1 test).
+   Left: &gUnk_030001C4 at the start should be a gcse temp in r8 (ours r6); case 0's a is r6 (ROM a block temp in r1)
+   but a block-scoped a0 with a = 1 only in default is worse (174); b computed straight into r7 (ROM temp, then a dead
+   `adds r7, r2, #0` copy: in the ROM a/b stay live through the colour loop, so its 0xFFF mask is in sb and i in ip);
+   colour-loop next row pointer (ROM r5 + mov sl at the bottom: `ptr += 0x20` after the m loop gives that, 162). */
 #include "global.h"
 
 struct E {
@@ -114,27 +117,31 @@ void sub_0802E888(void)
     for (o = 0, i = 8; i >= 0; o += 0x14, i--)
         sub_08028128((u8 *)gUnk_030001C4 + o);
     p = gUnk_030001C4;
-    switch ((u32)p->xBC) {
-    case 0:
+    if (p->xBC == 0)
+        goto a0;
+    if (p->xBC == 2)
+        goto c;
+    if (p->xBC != 3)
+        goto d;
+    goto c;
+  a0:
         {
-            s32 a0 = (p->xC0 & 3) * 5 + 8;
+            a = (p->xC0 & 3) * 5 + 8;
             b = (p->xC0 >> 2) * 5 + 1;
-            sub_080281C8(p, a0 * 8, b * 8, &w, 1);
+            sub_080281C8(p, a * 8, b * 8, &w, 1);
         }
-    case 2:
-    case 3:
+  c:
         sub_0802E780(gUnk_030001C4->xC0, 0);
-        break;
-    default:
+    goto e;
+  d:
         sub_0802E780(0, 1);
         if (gUnk_030001C4->xBC == 1) {
-            u32 one = 1;
+            a = 1;
             b = gUnk_030001C4->xB4 * 5 + 4;
-            sub_080281C8(gUnk_030001C4, 8, b * 8, &w, one);
+            sub_080281C8(gUnk_030001C4, 8, b * 8, &w, a);
             sub_08034CCC((void *)gUnk_0807CA88[gUnk_030001C4->xB4], 0xFFFF8001, 0x8D, -1, 3);
         }
-        break;
-    }
+  e:
     p = gUnk_030001C4;
     switch (p->xBC) {
     case 3:

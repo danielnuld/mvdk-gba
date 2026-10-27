@@ -1,9 +1,11 @@
 /* NONMATCHING: fill slots are a u16 z[6] array with pointer locals p1..p5 = &z[k] set before the first loop (frame,
  * z, volatile found at sp+0xc and p4/p5 spills all as in the ROM). Round 9 (130 -> 120): count read into c before the
- * pointer set-up, pw = &gUnk_08078210 (after the src argument) kept in r4 across the call, relocation loop as a goto
- * loop with a t temp (0x108 rematerialised in the loop, not hoisted). Left: first-loop counter in r5 (ROM r3); second
- * loop: ROM keeps i and i+1 in separate registers (r2/r5, `adds r2, r5, #0` at the end; an n = i + 1 variable did not
- * split them) and a dead `ldrb x09; subs #1` that ours drops (empty switch/if on k, volatile tried); registers differ. */
+ * pointer set-up, pw = &gUnk_08078210 kept in r4 across the call, relocation loop as a goto loop. Round 10 (120 -> 62):
+ * the dead `ldrb x09; subs #1` is an unused abs-difference block (row 86); the second loop is a block-scoped u32 j in
+ * `if (j < n) do {...} while (++j < n);` (gives the separate i / i+1 registers and r6 copy); the 0x108 as a
+ * function-scope `off` set at the top gives i=r3, pw=r4 as in the ROM. Left: ROM rematerialises 0x108 in the loop
+ * (r5, a reload reg: the pseudo is unallocated), ours keeps `off` in r5 for its whole life, so reload temps differ
+ * (r5 vs r0/r6). Real loops (for/do-while) strength-reduce the first loop; off used in loop 2: worse. */
 #include "global.h"
 
 struct Ent {
@@ -60,8 +62,10 @@ void sub_080041B8(struct P *p)
     struct W1 *w;
     u32 k;
     u32 c;
+    u32 off;
     struct W1 **pw;
 
+    off = 0x108;
     {
         u8 *src = (u8 *)p + p->x70;
         pw = &gUnk_08078210;
@@ -78,7 +82,7 @@ void sub_080041B8(struct P *p)
     loop:
         w = *pw;
         {
-            u32 t = w->ent[i] + 0x108;
+            u32 t = w->ent[i] + off;
             w->ent[i] = (u32)w + t;
         }
         i++;
@@ -104,23 +108,27 @@ void sub_080041B8(struct P *p)
     CpuSet(p4, gUnk_03000940, 0x01000012);
     *p5 = 0;
     CpuSet(p5, gUnk_03000924, 0x01000002);
-    for (i = 0; i < gUnk_08078210->count; i++) {
-        e = (struct Ent *)gUnk_08078210->ent[i];
+    {
+    u32 j;
+    j = 0;
+    if (j < gUnk_08078210->count) do {
+        e = (struct Ent *)gUnk_08078210->ent[j];
         if (e->x08 != 0) {
-            k = e->x09 - 1;
+            { s32 d = e->x09 - 1; if (d < 0) d = -d; }
             if (e->type == 0x23)
-                sub_0802BB20(e, gUnk_08078210->ent[i + 1] - (u32)e);
+                sub_0802BB20(e, gUnk_08078210->ent[j + 1] - (u32)e);
             if (e->type == 0x2B)
-                sub_0802D0BC(e, gUnk_08078210->ent[i + 1] - (u32)e);
+                sub_0802D0BC(e, gUnk_08078210->ent[j + 1] - (u32)e);
             if (e->type == 0x25)
-                sub_08031070(e, gUnk_08078210->ent[i + 1] - (u32)e);
+                sub_08031070(e, gUnk_08078210->ent[j + 1] - (u32)e);
         }
         if ((u8)(e->type - 0x42) < 2 || e->type == 0x4C)
-            sub_080310D4(e, gUnk_08078210->ent[i + 1] - (u32)e);
+            sub_080310D4(e, gUnk_08078210->ent[j + 1] - (u32)e);
         if ((u8)(e->type - 0x3D) < 5 && found == 0) {
-            sub_08071408(e, gUnk_08078210->ent[i + 1] - (u32)e);
+            sub_08071408(e, gUnk_08078210->ent[j + 1] - (u32)e);
             found = 1;
         }
+    } while (++j < gUnk_08078210->count);
     }
     *(s32 *)(gUnk_0807820C + 0xC00C) = (((gUnk_03001720 + 0xFF) >> 8) << 5) * (((gUnk_0300170C + 0xFF) >> 8) << 5);
     gUnk_030008E8 = (gUnk_03001720 + 0xFF) >> 8;

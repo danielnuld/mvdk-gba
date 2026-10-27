@@ -1,4 +1,10 @@
-/* NONMATCHING: register allocation only. ROM: h (pseudo 27, b's copy) in r6 above flag (r7), a in r8, &v1 in sb; ours ranks flag > a > &v1 > h by global-alloc priority (h 5 refs / 80 insns). h must stay s32 (signed bge vs v1) */
+/* NONMATCHING: 214 -> 50 (round 10). do { } while (0) around the x80F8 store and the flag set, `h = b;` as the first
+ * statement (ROM: mov r6, sl right at entry), plus a second copy `u32 a2 = a;` used only in the mode-1 else arm (the ROM
+ * keeps a in r8 and a spilled copy at sp+4) fix most registers.
+ * Left: h (ROM r6) and &v2 (ROM r5) swapped; ours sets a2's r8 copy after the sp+4 store (ROM before); in mode 1 the
+ * x20&2 arm and the b < v1 test use h's register where the ROM uses b (sl), and the else arm b where the ROM uses h
+ * (`b` written in the else arm: 214). Tried: swapping a/a2 roles (64-68), b/h swaps in the mode-1 arms,
+ * &gUnk_08078900[...] for c, declaration orders, greedy do-while on every statement. */
 #include "global.h"
 
 struct Ctx {
@@ -35,9 +41,13 @@ void sub_08010BE0(u8 a, u8 b)
     s8 v0;
     s8 v1;
     s8 v2;
-    struct Ctx *c = gUnk_08078900 + *gUnk_080788F4;
+    struct Ctx *c;
     u32 flag;
-    s32 h = b;
+    s32 h;
+    u32 a2 = a;
+
+    h = b;
+    c = gUnk_08078900 + *gUnk_080788F4;
 
     if (gUnk_03000BB4 != 0) {
         sub_0802F1D4();
@@ -45,8 +55,8 @@ void sub_08010BE0(u8 a, u8 b)
         sub_0802A164();
         return;
     }
-    *gUnk_080788F8 &= ~1;
-    flag = (u8)(c->x31B & 0x80);
+    do { *gUnk_080788F8 &= ~1; } while (0);
+    do { flag = (u8)(c->x31B & 0x80); } while (0);
     if (flag == 0) {
         s32 mode;
 
@@ -85,7 +95,7 @@ void sub_08010BE0(u8 a, u8 b)
                 else
                     c->x02 = c->x01;
             } else {
-                c->x01 = (a << 4) | h;
+                c->x01 = (a2 << 4) | h;
                 c->x02 = h | (gUnk_03000B58 << 4);
             }
             c->x03 = 1;
