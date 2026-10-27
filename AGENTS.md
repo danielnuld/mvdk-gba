@@ -6,11 +6,11 @@ at the end is the newest and most useful).
 
 ## State (2026-10-26)
 
-- 1752/1831 functions (95.69 %), 88.12 % of bytes (round 8 fully merged). `python3 tools/progress.py` prints it.
+- 1769/1831 functions (96.61 %), 89.61 % of bytes (round 9 fully merged). `python3 tools/progress.py` prints it.
 - ~80 drafts left in `src/nonmatching/<func>.c`, each with a `/* NONMATCHING: ... */` note: what still differs and
   what was already tried. Read the note before working on one; don't repeat failed attempts.
 - `tools/agents/nmdiff.txt`: diff size of every draft, smallest first (regenerate with `tools/agents/nmdiff.sh`).
-- Rounds 3-8 done (see `git log`). **Next:** regenerate `tools/agents/nmdiff.txt` and work the drafts smallest first;
+- Rounds 3-9 done (see `git log`). **Next:** regenerate `tools/agents/nmdiff.txt` and work the drafts smallest first;
   the 3 pinned functions (pinned.txt) resisted every pin-free form tried (CSE folds the constant).
 
 ## Environment
@@ -56,11 +56,6 @@ repo and re-run build.sh to sync. Tools (WSL, repo root):
 - A function's size in symbols.txt must include its final literal pool (check.py OK but compare fails otherwise).
 - Long builds: run them in the foreground; the machine is short on memory.
 - New patterns learned → add rows to the Phase 5 table of docs/agbcc.md.
-
-## Round 9 in flight
-
-Round 9 (`tools/agents/round9.txt`, drafts with 40-130 diff lines) was started with 6 agents in `/root/agentN`. If
-`git log` has no "round 9: agent N" commit for some N, merge that agent as below, check its matches with check.py, commit.
 
 ## Merging a parallel round
 

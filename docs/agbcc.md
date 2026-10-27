@@ -240,3 +240,16 @@ target differs (it prints the differing addresses), often a `return` where the R
 | pool-label (`.LCn`) gaps between stores | a dead `{ u32 t_ = (u32)(&sym + n); }` takes the next label and emits nothing (sub_0804A794; listed in tools/agents/tricks.txt) |
 | `add rX, sp, #4` hoisted by gcse | the call and read in a `static inline` with its own `u8 buf[4]`, plus `volatile` on the earlier fill word |
 | pool order of a chained store | `A = B = 0` puts B's pool word first |
+| two identical "call; movs; b" tails the ROM keeps apart | call through a value-returning cast in one arm (`((s32 (*)())f)(...)`): call_value differs from call, jump2 can't merge |
+| a constant pseudo set early (`movs r2,#0xf` long before its `ands`) | pass the constant as a `static inline` parameter |
+| a constant kept in a callee-saved register across a re-test | repeat the whole if-chain inside the `else`; cross-jumping merges the bodies back |
+| `base + i*4` kept as `lsls; adds` in a loop (not strength-reduced) | `(i << 2)` in a `for` loop with `i++` in the header; a do-while with `i++` in the body becomes a pointer step |
+| `do { } while (0)` on a `static inline` call | the weight reaches the inline's locals (3 levels in sub_0804E364); deep nesting (20+) lifts a value above a DImode pair |
+| four box values spilled after the address-taken arrays | two `s32 st[2], en[2]` arrays (not address-taken: DImode pairs; a dead half shows as an unused register copy); `box[4]` lands at sp+0 |
+| one symbol loaded from 2-3 separate pool words, nothing shared | the source used different constants with that value: aliased externs (`extern s32 b[] asm("gUnk_X")`, tricks.txt) |
+| `adds rX, rLo, #0; orrs` copy kept | `lo = ...; hi = ...; do { x = lo \| hi; } while (0);` (regmove never scans back past a loop note) |
+| a 1 for `\| o` loaded early into a register | `u8 o = 1;` (a u32 is rewritten as a byte constant at the OR) |
+| `mov r0, sl; adds #0x30; adds rD, rIdx, r0` in a loop | a block-scoped `T *p = h->field; p[i]` with `h` a pointer local |
+| a symbol address reused across calls into later arms | write the earlier use in both arms of its own if/else |
+| parameters copied to r7/r6 at entry, temps in r0/r1 | the parameters live across a block boundary that emits no code; not reproduced yet (sub_08042580) |
+| a dead `&x` | does not keep a scalar in memory (ADDRESSOF puts it back in a register) |
