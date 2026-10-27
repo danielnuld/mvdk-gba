@@ -1,3 +1,4 @@
+/* NONMATCHING: matches only with register asm("rN") pins (kept below); needs a pin-free form */
 #include "global.h"
 struct Map { s32 head; u8 pad[0x4008]; u16 l0[0x1000]; };
 struct E { u32 x:8; u32 y:8; u32 n:8; u32 dir:4; };

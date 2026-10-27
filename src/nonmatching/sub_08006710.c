@@ -1,3 +1,4 @@
+/* NONMATCHING: matches only with register asm("rN") pins (kept below); needs a pin-free form */
 #include "global.h"
 
 extern u32 gUnk_0807820C;

@@ -1,3 +1,4 @@
+/* NONMATCHING: matches only with register asm("rN") pins (kept below); needs a pin-free form */
 #include "global.h"
 #include "gba.h"
 
