@@ -211,3 +211,18 @@ target differs (it prints the differing addresses), often a `return` where the R
 | the outer loop not rotated after a hand-written test-at-top loop | drop the assignment from the condition (`while (s != end && *s)`, not `(c = *s)`) |
 | unwanted fold of `yy + K - k - C` | three statements: `h = yy + K; h -= k; h -= C;` |
 | fulldiff count misleading on big functions | compare with registers and stack offsets normalised; a wrong signedness can lower the raw count while the code gets worse |
+| two values swapped between registers, or a constant avoiding r1/r2 | `do { ... } while (0)` around one set or use of the variable that should win (each level adds a weighted ref; up to 6 nested levels were needed); it removed several `register asm` pins |
+| two values the ROM keeps apart share one register in ours | give the second its own narrow local (`u8 snd = c ? 0x14 : 8;`) instead of reassigning a dying parameter |
+| a fresh `movs rX,#0` before a store where ours reuses a zero register | a variable set once at the top with a dead `id--` after its use (`id++` is wrong: CSE reuses its 1) |
+| parameters stored to `[sp,#4]`/`[sp,#8]` at entry and reloaded | they are one struct passed by value |
+| a 5th (stack) parameter in the wrong high register | copy it into a local at the top (`struct Desc *desc = desc_;`); a u8 parameter extended too early: declare it `u32 t_` and `u8 t = t_;` after |
+| both array addresses loaded before both values | pointer locals: `s32 *pa = A, *pb = B; a = pa[1]; b = pb[1];` |
+| a failing `&&` arm jumping past `movs rX,#0` into a shared call | nest the ifs and write the else call in each branch |
+| a flag in a low register copied to a high one at the join | `{ u8 t = 0; if (c) t = 1; flag = t; }` |
+| `lsls; adds K<<24; lsrs` for `(u8)(x + K)` | declare x `s8` |
+| a global pointer that should stay loaded inside the loop is hoisted | compute the index first (`{ u8 j = i - start; e = &g[j]; }`): the shorter life is below loop.c's threshold |
+| a CSE'd address spilled, shifting reload's round-robin | write that read as another symbol plus offset (`((u16 *)&gUnk_030005D8)[3]`) |
+| `_call_via_rN` with the pointer in the wrong register | check the function pointer's real prototype (it may take an argument already in r1) |
+| ROM constants given as numbers (`0x06010000`, data tables) | use the extern symbols; it can fix registers far from the constant |
+| a sibling's `static inline` | may match a whole function outright: check matched callers before tuning registers |
+| `fulldiff.py \| grep -c` prints 0 | also when the file fails to compile: confirm with check.py |
