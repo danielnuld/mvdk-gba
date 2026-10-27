@@ -55,6 +55,19 @@ repo and re-run build.sh to sync. Tools (WSL, repo root):
 - Long builds: run them in the foreground; the machine is short on memory.
 - New patterns learned → add rows to the Phase 5 table of docs/agbcc.md.
 
+## Round 8 in flight
+
+Round 8 was started with 6 parallel agents, one per line of `tools/agents/round8p.txt`, each in `/root/agentN`. If
+their work is not merged yet (check `git log` for "round 8" commits), merge each agent in the foreground:
+
+```
+wsl.exe -d Ubuntu -u root -e bash /mnt/d/mvdk-gba/tools/agents/mergesome.sh /mnt/d/mvdk-gba/tools/agents/round8p.txt N
+```
+
+then commit. merge2.sh never overwrites an existing matched file, so for the 4 pinned functions (first entry of lines
+1-4) copy the agent's `src/<group>/<func>.c` by hand if it no longer contains `asm("r`, rebuild, and remove it from
+`tools/agents/pinned.txt`. Lines 1-6 still unmerged after that are simply the next work.
+
 ## Parallel workflow (optional)
 
 tools/agents/README.md describes the multi-agent rounds used so far (copies in `/root/agentN`, `mergesome.sh` /
