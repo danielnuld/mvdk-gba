@@ -1,4 +1,3 @@
-/* NONMATCHING: registers only now (p[1] clamp layout fixed: if (t <= 0) / else if / else, (y + 0xA0) then -= e); ROM gives the D38 address r4 and x,y r5,r6 (ours x,y r4,r5, D38 r6, so p/trio r6/r3 vs ROM r3/r4) and loads the table address before the index shift */
 #include "global.h"
 
 struct Obj {
@@ -38,13 +37,16 @@ void sub_080084A4(void)
 {
     s32 x = (s16)gUnk_030012A0 >> 1;
     s32 y = (s16)gUnk_03001710 >> 1;
-    u16 *p;
     s32 t;
     u16 e;
 
     if (gUnk_03000D38 != 0x5A) {
-        x += *(s16 *)((u32)gUnk_0807C118 + gUnk_03000D38 * 4);
-        y += *(s16 *)((u32)gUnk_0807C118 + 2 + gUnk_03000D38 * 4);
+        {
+            u32 b = (u32)gUnk_0807C118;
+            x += *(s16 *)(gUnk_03000D38 * 4 + b);
+            b += 2;
+            y += *(s16 *)(gUnk_03000D38 * 4 + b);
+        }
         gUnk_03000D38 += 1;
         if (gUnk_03000D38 == 0x5A)
             gUnk_030019A0 &= 0xDFFFFFFF;
@@ -57,13 +59,13 @@ void sub_080084A4(void)
         if ((y >> 1) + 0xA0 >= gUnk_0300170C)
             y = gUnk_0300170C - 0xA0;
     }
-    p = gUnk_03001730;
-    p[2] = x;
-    p[3] = y;
+
+    gUnk_03001730[2] = x;
+    gUnk_03001730[3] = y;
     x += gUnk_030012A4;
-    p[0] = ((x * gUnk_03000E70.o0->x22) >> 8) + gUnk_03000E70.o0->x08;
-    p[4] = ((x * gUnk_03000E70.o8->x22) >> 8) + gUnk_03000E70.o8->x08 - gUnk_03001C48;
-    p[6] = ((x * gUnk_03000E70.oC->x22) >> 8) + gUnk_03000E70.oC->x08;
+    gUnk_03001730[0] = ((x * gUnk_03000E70.o0->x22) >> 8) + gUnk_03000E70.o0->x08;
+    gUnk_03001730[4] = ((x * gUnk_03000E70.o8->x22) >> 8) + gUnk_03000E70.o8->x08 - gUnk_03001C48;
+    gUnk_03001730[6] = ((x * gUnk_03000E70.oC->x22) >> 8) + gUnk_03000E70.oC->x08;
     t = (s16)(y - ((e = gUnk_030009E0) - 0xA0));
     if (t <= 0)
         t = 0;
@@ -71,8 +73,8 @@ void sub_080084A4(void)
         t = 0xA0;
     else
         t = y + 0xA0, t -= e;
-    p[1] = t;
+    gUnk_03001730[1] = t;
     y += gUnk_030012EC;
-    p[5] = ((y * gUnk_03000E70.o8->x24) >> 8) + (gUnk_03000E70.o8->x0C - 0x38) + gUnk_03001C40;
-    p[7] = ((y * gUnk_03000E70.oC->x24) >> 8) + gUnk_03000E70.oC->x0C;
+    gUnk_03001730[5] = ((y * gUnk_03000E70.o8->x24) >> 8) + (gUnk_03000E70.o8->x0C - 0x38) + gUnk_03001C40;
+    gUnk_03001730[7] = ((y * gUnk_03000E70.oC->x24) >> 8) + gUnk_03000E70.oC->x0C;
 }

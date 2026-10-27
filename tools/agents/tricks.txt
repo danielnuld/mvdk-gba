@@ -3,3 +3,4 @@
 sub_0806D1AC obj_19   unused static inline storing to dummy externs gLcPad0..8
 sub_08013A48 game     dead `if (k != a1) { asm(""); ... }` branch (gcse table size)
 sub_0804A794 actions  26 dead `{ u32 t_ = (u32)(&gUnk_03001B84 + n); }` statements (.LCn order)
+sub_080334C4 core     extern aliases `gB0b`/`gC8b` declared with asm("gUnk_030002B0"/"gUnk_030002C8") labels (separate pool words)

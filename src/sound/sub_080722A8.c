@@ -1,6 +1,4 @@
-/* NONMATCHING: control flow and literals match (goto loop, shared return 0 at the end); registers differ: ROM b/e/pr/s/i in r3/r7/r5/r0/r2 and &x4FB in r4 built as 0x4FA literal + 1, ours r4/r5/r7/r2/r3 with a separate 0x4FB literal
- * Round 7: tried (&b->x4FA)[1], u8 * offsets from b (0x4FA, 0x4FA + 1), a u8 *c = &b->x4FA local: the 0x4FB literal stays separate (74-86). */
-#include "../sound/snd.h"
+#include "snd.h"
 
 struct Elem {
     u8 pad00[0x1D];
@@ -34,31 +32,32 @@ u32 sub_080722A8(struct Eng *b, struct Elem *e)
         if (i < b->x4FB) {
             s = b->slots[i];
             if (s == 0) {
-                idx = 0;
+                do { idx = 0; } while (0);
                 goto store;
             }
         loop:
             if (s != (struct Elem *)1 && s->x1D < pr) {
-                pr = s->x1D;
+                do { pr = s->x1D; } while (0);
                 idx = i;
             }
             i++;
             if (i >= b->x4FB)
                 goto check;
-            s = p[i];
+            do { s = p[i]; } while (0);
             if (s != 0)
                 goto loop;
-            idx = i;
+            do { idx = i; } while (0);
         }
     }
 check:
     if (idx >= 0) {
         struct Elem **q;
+        struct Elem *o;
 store:
-        q = &p[idx];
-        s = *q;
-        if (s != 0)
-            s->x1D &= ~1;
+        q = (struct Elem **)(idx * 4 + (u32)p);
+        o = *q;
+        if (o != 0)
+            o->x1D &= ~1;
         *q = e;
         e->x1D |= 1;
         return 1;
