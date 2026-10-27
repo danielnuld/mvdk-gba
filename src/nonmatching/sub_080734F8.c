@@ -1,4 +1,4 @@
-/* NONMATCHING: logic complete, registers differ only (ROM: i in r5, c in r4, zeros in ip/r8; ours i in r4, c in r5, zeros in r6/r7) */
+/* NONMATCHING: logic complete; gcse PRE hoists the outer `i + 1` above the inner clear loop ("PRE/HOIST: end of bb 1" in -dG), so i is bumped before the clear and gets r4 instead of r5; the ROM increments at the loop end. do/while, s32 j, a separate counter for the 7..0 loop, &p->t[i] and an inline clear all get the same hoist */
 #include "../lib2/mus.h"
 
 void sub_080735D0(struct Mus *);

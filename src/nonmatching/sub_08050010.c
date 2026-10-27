@@ -1,7 +1,9 @@
 /* NONMATCHING: register allocation only in the X half: tx in r1 / v in r2 / d in r3 (ROM: r2 / r3 / r1), and the
  * Y half's constants land in other scratch registers; the code shape and every instruction kind match.
  * .greg: tx (11 refs / 28), v (9 / 26) are allocated before d (6 / 15); the ROM order needs d first. All 120
- * declaration orders compile identically; ternary/if forms of tx, the clamp and d do not help. */
+ * declaration orders compile identically; ternary/if forms of tx, the clamp and d do not help.
+ * global.c priority floor_log2(refs)*refs/live: tx 3*11/28, v 3*9/26, d 2*6/15; d first needs >= 8 refs (or live < 10).
+ * Abs as inline/macro/if, and reusing d for the 0x300/0x100 step, do not raise it (the step reuse gets its own pseudo). */
 #include "player.h"
 
 extern u32 gUnk_030019A0;

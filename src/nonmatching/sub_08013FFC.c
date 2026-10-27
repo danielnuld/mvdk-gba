@@ -1,4 +1,4 @@
-/* NONMATCHING: two arrays (s8 a[6]; s8 b[6];) give the ROM prologue and memcpy set-up; left: ROM keeps &b in sl (copied from the memcpy-arg reg after the call) and reloads gUnk_08078900 from the pool every iteration; ours rematerialises sp+0x10 in the loop and hoists the pool load. Variant tried: p = b after the memcpy. */
+/* NONMATCHING: 10 diff lines. s8 t[2][8] plus a loop-body copy s8 *b = t[1] give the ROM frame, the r4/sl copy of &t[1] and every register. Left: (1) ROM sets sl = r4 before the loop entry test, ours in the loop preheader after it (it is loop.c-hoisted here); (2) ROM keeps the &gUnk_08078900 pool load in the loop (ldr r1 before the multiply); ours hoists it (loop.c: threshold*savings*life >= insn_count, life 9) and reload rematerialises it after the multiply. A function-scope b set before the loop gets REG_EQUIV fp+8 and is folded away. */
 #include "global.h"
 
 struct Ent {
@@ -30,23 +30,25 @@ static inline u8 Usable(struct Ent *e, u8 k)
 
 void sub_08013FFC(u8 start)
 {
-    s8 buf[16];
+    s8 t[2][8];
     u8 i;
     s32 k;
     struct Ent *e;
-    s8 *b = buf + 8;
 
-    memcpy(buf, gUnk_080763DC, 6);
-    memcpy(b, gUnk_080763E2, 6);
+    memcpy(t[0], gUnk_080763DC, 6);
+    memcpy(t[1], gUnk_080763E2, 6);
     for (i = start; i <= 8; i++) {
         e = &gUnk_08078900[(u8)(i - start)];
         k = i - start;
+        {
+        s8 *b = t[1];
+
 
         if (Usable(e, k)) {
             if (i == gUnk_03000058)
-                sub_0801369C(gUnk_080787D8, gUnk_03000052, 0, buf[k], *(s16 *)((u8 *)gUnk_08078628 + k * 8), *(s16 *)((u8 *)gUnk_08078628 + 4 + k * 8));
+                sub_0801369C(gUnk_080787D8, gUnk_03000052, 0, t[0][k], *(s16 *)((u8 *)gUnk_08078628 + k * 8), *(s16 *)((u8 *)gUnk_08078628 + 4 + k * 8));
             else
-                sub_0801369C(gUnk_080787D8, gUnk_03000052, 0, b[k], *(s16 *)((u8 *)gUnk_08078628 + k * 8), *(s16 *)((u8 *)gUnk_08078628 + 4 + k * 8));
+                sub_0801369C(gUnk_080787D8, gUnk_03000052, 0, b[k], *(s16 *)((u8 *)gUnk_08078628 + k * 8), *(s16 *)((u8 *)gUnk_08078628 + 4 + k * 8)); }
         }
     }
 }

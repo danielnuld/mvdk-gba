@@ -1,4 +1,3 @@
-/* NONMATCHING: matches only with register asm("rN") pins (kept below); needs a pin-free form */
 #include "player.h"
 
 struct ActList {
@@ -31,7 +30,7 @@ void sub_08031A64(u32 a, s32 x, s32 y);
 void sub_0804138C(u32 type, s32 dir, u16 x, u16 y);
 void sub_08039B64(u32 a);
 u8 sub_08038DF4(u32, u32, u32, u32, u32, u32);
-void sub_0804106C(void);
+void sub_0804106C(s32);
 
 u8 sub_08061AD0(struct Player *o)
 {
@@ -82,14 +81,9 @@ u8 sub_08061AD0(struct Player *o)
                 y = p->y;
                 sub_08039B64(p->x3D);
                 i = sub_08038DF4(0xFF, 0xC1, 0, 0, 0, 0);
-                {
-                    struct Player *g = gPlayer;
-                    register struct Player *r asm("r1") = (struct Player *)(i * sizeof(struct Player) + (u32)g);
-                    register s32 k asm("r2") = -0x800;
-                    r->x = x + k;
-                    r->y = y + k;
-                }
-                sub_0804106C();
+                gPlayer[i].x = x - 0x800;
+                gPlayer[i].y = y - 0x800;
+                sub_0804106C(i);
             } else {
                 o->x4C = -1;
                 o->x5C &= 0xFFFFFF00;

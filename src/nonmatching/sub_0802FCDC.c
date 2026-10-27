@@ -1,4 +1,4 @@
-/* NONMATCHING: register allocation (ROM copies neg into r7 and keeps isNeg in ip; d lives in r2) */
+/* NONMATCHING: only the entry differs: the ROM computes isNeg = idx >> 31 into r0 (an output reload) then ip; ours shifts r7 in place (idx dies there, reload reuses it), which shifts the next two reload scratch regs (r2/r1 vs r1/r2) */
 #include "player.h"
 
 struct Item {
@@ -63,7 +63,7 @@ struct Ent {
 
 extern u8 gUnk_03001BC8;
 extern s32 gUnk_030001CC;
-extern struct B gUnk_0807D1F0[];
+extern struct B gUnk_0807D1F0[][2][6];
 extern struct Entry gUnk_0807CB68[];
 extern s8 gUnk_03000DD4;
 
@@ -71,14 +71,14 @@ void sub_08071990(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f, u32 g);
 void sub_08031A64(s32 a, s32 b, s32 c);
 void sub_0802FC24(s32 a, s32 b);
 
-void sub_0802FCDC(struct Ent *e, s32 kind, s32 neg, s32 cnt)
+void sub_0802FCDC(struct Ent *e, s32 kind, s32 idx, s32 cnt)
 {
     u32 isNeg;
     s32 w;
-    s32 idx;
+
     struct Entry *t;
 
-    isNeg = (u32)neg >> 31;
+    isNeg = (u32)idx >> 31;
 
     if (isNeg) e->x3C = 0;
     idx = e->x3E;
@@ -86,11 +86,10 @@ void sub_0802FCDC(struct Ent *e, s32 kind, s32 neg, s32 cnt)
     else cnt = e->x40;
     e->x28 = e->x20;
     e->x2C = e->x24;
-    w = 0;
     e->x30 = 0;
     e->x34 = 0;
     if (kind == 0x35) {
-        struct B *b = (struct B *)(gUnk_03001BC8 * 0x180 + (gUnk_030001CC * 0xC0 + (u32)gUnk_0807D1F0) + idx * 0x20);
+        struct B *b = &gUnk_0807D1F0[gUnk_03001BC8][gUnk_030001CC][idx];
 
         kind = b->x4[e->x3C];
         if (!isNeg) e->x3C++;
@@ -110,6 +109,7 @@ void sub_0802FCDC(struct Ent *e, s32 kind, s32 neg, s32 cnt)
             return;
         }
     }
+    w = 0;
     if (!(t->x16 & 0xF0)) {
         s32 n;
 
@@ -140,11 +140,11 @@ void sub_0802FCDC(struct Ent *e, s32 kind, s32 neg, s32 cnt)
         s32 d;
 
         if (t->x0D != 0) {
-            v = ((0xF0 - cnt * t->x0D) >> 1) + idx * t->x0D + t->x04;
+            v = ((0xF0 - cnt * t->x0D) >> 1) + idx * t->x0D; v += t->x04;
         } else {
             v = t->x04;
         }
-        d = (v << 8) - e->x28;
+        v <<= 8; d = v - e->x28;
         d >>= t->x1E;
         e->x20 = e->x28 + d;
         if (w != 0 && !(t->x16 & 0x400)) {

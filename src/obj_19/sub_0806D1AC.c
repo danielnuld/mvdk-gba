@@ -1,4 +1,3 @@
-/* NONMATCHING: all the code and lower registers match now (620 -> 120 diff lines: xA0 test as if (S.xA0 != 0) {beep part} else {press part}, PRESS_SND as a bare if, which also fixed the a/b r7/r6 swap). Left: the gcse reaching registers of &gUnk_03001D70 and &gUnk_03001E20 swap r8/sb (ROM: ST=r8, S=sb). Both get global priority 0 (huge live length), so the lower pseudo wins r8; the pseudos are made in hash-bucket order, and the hash of the pool loads follows the .LC label order (S is .LC0, ST .LC1, hash 57/58 of 347). Pointer locals for S/ST: worse */
 #include "player.h"
 
 struct S {
@@ -72,6 +71,17 @@ extern u8 gUnk_082F22BC[];
 #define BEEP() sub_08071990(0x66, 8, 0x10, 0x40, 0, 0x80, 0)
 #define PRESS_SND(a) if ((a) && !(gUnk_03001938 & 0x800)) sub_08071990(0x17, 8, 0x10, 0x40, 0, 0x80, 0)
 
+/* never emitted: shifts the .LCn labels so gcse numbers &gUnk_03001E20 before &gUnk_03001D70 (r8/sb) */
+extern u32 gLcPad0;
+extern u32 gLcPad1;
+extern u32 gLcPad2;
+extern u32 gLcPad3;
+extern u32 gLcPad4;
+extern u32 gLcPad5;
+extern u32 gLcPad6;
+extern u32 gLcPad7;
+extern u32 gLcPad8;
+static inline void lc_pad(void) { gLcPad0 = 0; gLcPad1 = 0; gLcPad2 = 0; gLcPad3 = 0; gLcPad4 = 0; gLcPad5 = 0; gLcPad6 = 0; gLcPad7 = 0; gLcPad8 = 0; }
 void sub_0806D1AC(u16 a, u16 b)
 {
     if (S.x9C != 0xFFFF) {
@@ -135,7 +145,7 @@ void sub_0806D1AC(u16 a, u16 b)
             else { PRESS_SND(a & 2); S.x7C = S.a[12]; S.x80 = (u32)gUnk_082F22BC; }
         } else { S.x7C = S.a[11]; S.x80 = (u32)gUnk_082F2210; }
     }
-    if (S.xA0 != 0 || ST[2] == 2 || ST[3] == 2 || ST[0] == 2 || ST[1] == 2 || ST[4] == 2 || ST[5] == 2) {
+    if (S.xA0 != 0 || ST[2] == 2 || ST[3] == 2 || ST[0] == 2 || ST[4] == 2 || ST[5] == 2) {
         if (S.x9E == 0) BEEP();
         S.x9E++;
         if (S.x9E > 9) S.x9E = 0;

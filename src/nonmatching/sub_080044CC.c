@@ -1,4 +1,4 @@
-/* NONMATCHING: the four box values must be stack spills at sp+0x14 (xs at sp+0); we get registers or arrays at the wrong slots */
+/* NONMATCHING: the four box values must be reload spills at sp+0x14..0x20 (xs at sp+0, buf1 sp+8, buf2 sp+0x10); ROM global alloc gives them no register (x30/x32 sit in r6/r5 in block 0, r7 is the reload reg), ours puts left/right/bottom in r7/r6/r5 and x30 in ip. xs[1] used directly (ROM keeps sp in r4) is closer than a yp = &xs[1] pointer. A s32 box[4] array lands at sp+0 */
 #include "global.h"
 
 struct HB {
@@ -34,14 +34,14 @@ u8 sub_080044CC(struct Obj44 *o)
     s32 left, top, right, bottom;
     struct Tile *t;
     u32 ty;
-    s32 *yp = &xs[1];
+    s32 *yp;
 
     left = (o->x + o->hb->left + o->x30) >> 8;
     top = (o->y + o->hb->top + o->x32) >> 8;
     right = (o->x + o->hb->right + o->x30) >> 8;
     bottom = (o->y + o->hb->bottom + o->x32) >> 8;
-    *yp = top;
-    for (; *yp < bottom; *yp += 8) {
+    xs[1] = top;
+    for (; xs[1] < bottom; xs[1] += 8) {
         for (xs[0] = left; xs[0] < right; xs[0] += 8) {
             t = sub_08002390(xs, buf1, &buf2);
             ty = t->type;

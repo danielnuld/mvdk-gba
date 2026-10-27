@@ -1,4 +1,4 @@
-/* NONMATCHING: logic complete, registers differ only (ROM: zero in ip, tbl in r8, S+4 in sb, S in r5) */
+/* NONMATCHING: logic complete, registers differ only (ROM: zero in ip, tbl in r8, S+4 in sb, c in r4, S in r5; ours zero r7, tbl ip, S+4 r8, c r3). Writing the clear once (goto) stops the 0 being hoisted; dropping the c/hw locals is worse */
 #include "../lib2/snd.h"
 
 void sub_08073B90(void)
@@ -29,7 +29,7 @@ void sub_08073B90(void)
                 }
             }
             hw = &gUnk_08B3A4AC[i];
-            *hw->p1 = (hw->mask & *hw->p1) | (c->cur >> 9);
+            *hw->p1 = (*hw->p1 & hw->mask) | (c->cur >> 9);
         }
         if (gUnk_03000840.delay != 0) {
             gUnk_03000840.delay--;

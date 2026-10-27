@@ -1,4 +1,4 @@
-/* NONMATCHING: register priority. The 0x30/0x34 slots are reload spill slots of the x,y params (an org[2] copy is kept in a DImode register, so drop it and use x,y). ROM: right r5, bottom r6, &point in r8, best sb, out sl, x/y spilled; ours spills best instead. Two idx slots (0x20, 0x2C) suggest the probe is a static inline with its own idx local */
+/* NONMATCHING: register priority. The 0x30/0x34 slots are reload spill slots of the x,y params (an org[2] copy is kept in a DImode register, so drop it and use x,y). ROM: right r5, bottom r6, &point in r8, best sb, out sl, x/y spilled; ours spills best instead. Two idx slots (0x20, 0x2C) suggest the probe is a static inline with its own idx local. agent5: with org[2] kept, global alloc gives the DImode org (20 refs/139, size 2) top priority so it takes r5:r6; the ROM must rank it below right/bottom (then no lo pair is left and it spills to 0x30/0x34). An address-taken org (s32 *op = org) lands at sp+0x10 whatever the declaration order */
 #include "global.h"
 
 u16 *sub_08002390(s32 *point, s32 *tile, s32 *index);

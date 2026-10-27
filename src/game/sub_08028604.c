@@ -1,4 +1,3 @@
-/* NONMATCHING: registers only: the ROM keeps the +5 digit offset in a hoisted register (r8/r5) per loop */
 #include "global.h"
 
 struct Spr {
@@ -31,16 +30,25 @@ void sub_080064D4(u32 *pos, struct Spr *spr, u8 *dst, s32 n);
 
 #define GFX(id) (gUnk_08078210->tab[id])
 
+static inline void digits(u32 px, u32 py, s32 n)
+{
+    u32 pos[2];
+    s32 k;
+    k = 5; pos[0] = px; pos[1] = py;
+    do {
+        struct Spr *spr; s32 d = k + n % 10; spr = GFX(d);
+        pos[0] -= spr->w;
+        sub_080064D4(pos, spr, gUnk_030000FC->x120, 5);
+        n /= 10;
+    } while (n > 0);
+}
+
 void sub_08028604(void)
 {
     struct G *g;
     s32 id;
     s32 sel;
-    s32 n;
-    struct Spr *spr;
     u32 pos[2];
-    u32 pos2[2];
-    u32 pos3[2];
 
     id = gUnk_08079D20[gUnk_030000FC->x1138];
     g = gUnk_030000FC;
@@ -54,22 +62,5 @@ void sub_08028604(void)
             id += 0x19;
         sub_080064D4(pos, GFX(id), g->x920, 5);
     }
-    n = gUnk_030000FC->x1130;
-    pos2[0] = 0x17;
-    pos2[1] = 9;
-    do {
-        spr = GFX(n % 10 + 5);
-        pos2[0] -= spr->w;
-        sub_080064D4(pos2, spr, gUnk_030000FC->x120, 5);
-        n /= 10;
-    } while (n > 0);
-    n = gUnk_030000FC->x1132;
-    pos3[0] = 0x17;
-    pos3[1] = 0xd;
-    do {
-        spr = GFX(n % 10 + 5);
-        pos3[0] -= spr->w;
-        sub_080064D4(pos3, spr, gUnk_030000FC->x120, 5);
-        n /= 10;
-    } while (n > 0);
+    digits(0x17, 9, gUnk_030000FC->x1130); digits(0x17, 0xd, gUnk_030000FC->x1132);
 }

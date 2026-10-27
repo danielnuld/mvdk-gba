@@ -1,4 +1,3 @@
-/* NONMATCHING: registers/order only: ROM adds the 0x108 table offset as a shared register constant after the index, keeps BE4 addr in r7 and r8=0; we fold differently */
 #include "player.h"
 
 struct Pair {
@@ -61,7 +60,6 @@ u8 sub_08034004(void);
 void sub_0801B88C(void);
 void sub_08008238(void);
 
-
 void sub_0801B64C(void)
 {
     struct Pair s;
@@ -76,13 +74,16 @@ void sub_0801B64C(void)
         *(u16 *)0x04000000 = 0x1740;
     s.a = 0;
     s.b = 0xD;
-    sub_080064D4(&s, *(u32 *)(gUnk_030000A4 + (gUnk_0807956C[gUnk_03000BE4] * 4 + 0x108)),
+    sub_080064D4(&s, ((struct G *)gUnk_030000A4)->t[gUnk_0807956C[gUnk_03000BE4]],
                  gUnk_0886CFCC.x48, 5);
     s.a = 0x16;
     s.b = 0;
-    sub_080064D4(&s, *(u32 *)(gUnk_030000A4 + ((gUnk_08079698[gUnk_03000BE8] + 3) * 4 + 0x108)),
+    sub_080064D4(&s, ((struct G *)gUnk_030000A4)->t[gUnk_08079698[gUnk_03000BE8] + 3],
                  gUnk_0886CFCC.x48, 5);
-    gUnk_03000BE4 = gUnk_03000BE4 < 299 ? gUnk_03000BE4 + 1 : 0;
+    if (gUnk_03000BE4 < 299)
+        gUnk_03000BE4++;
+    else
+        gUnk_03000BE4 = 0;
     gUnk_03000BE8 = gUnk_03000BE8 < 0xD1 ? gUnk_03000BE8 + 1 : 0;
     if (gUnk_03000BE0 > 0x500) {
         if ((u8)gUnk_03000B64 > 7)
@@ -101,17 +102,18 @@ void sub_0801B64C(void)
         }
         b = (u8)gUnk_03000B64 + 1;
         gUnk_03000B64 = b;
-        v = 0;
         if ((s8)b < 8)
             v = b;
+        else
+            v = 0;
         gUnk_03000B64 = v;
     }
     if (gUnk_03000C28 == 0 && sub_080721A8(gUnk_030000B0) != 0) {
         if (sub_08034004()) {
             if (!(gKeysPressed & 2)) {
-                v = gKeysHeld & 2;
-                if (v == 0) {
-                    sub_08071990(0x23, 8, 0x10, 0x40, v, 0x80, v);
+                u32 k = gKeysHeld & 2;
+                if (k == 0) {
+                    sub_08071990(0x23, 8, 0x10, 0x40, k, 0x80, k);
                     sub_080070E8(3, 1);
                     gUnk_03000BD0 = 1;
                 }

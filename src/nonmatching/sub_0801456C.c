@@ -1,4 +1,4 @@
-/* NONMATCHING: registers only. Hoisted loop invariants get different priorities: ROM arm 2 gives r8=054, sb=0820, sl=1 (and hoists 0820 before 054), arm 1 sl=0820, sb=054 with 1 rematerialized; ours ranks 1 above 0820. Prototype types and a table pointer local do not fix it. */
+/* NONMATCHING: registers only. Hoisted loop invariants get different priorities: ROM arm 2 gives r8=054, sb=0820, sl=1 (and hoists 0820 before 054), arm 1 sl=0820, sb=054 with 1 rematerialized; ours ranks 1 above 0820. Prototype types and a table pointer local do not fix it. Detail (-dL/-dg): loop.c hoists 0850, 054, 0868, 0820 and (2nd loop pass) the constant 1; in arm 1 const 1 (7 refs, live 196) beats 0820 (7 refs, live 198) for the last high reg, ROM gives it to 0820. ROM hoisting 0820 before 054 means 0820 is referenced before gUnk_03000054 in the loop body RTL. s32 v, (1 ^ v), prototype types, a static inline per loop: no help. */
 #include "global.h"
 
 struct Slot {
