@@ -174,3 +174,22 @@ target differs (it prints the differing addresses), often a `return` where the R
 | a value or constant in the wrong register, nothing else works | `register T x asm("rN")` matches but is not accepted (drafts that only match with it stay in src/nonmatching): find a pin-free form |
 | gcse temp order (`.LCn` hash) | an unused `static inline` storing to k extern globals shifts every `.LCn` by k (repeats every 10); compiled, not emitted |
 | `check.py` OK but `make compare` fails by the pool size | the function's size in symbols.txt must include its final literal pool |
+| a loop with the test at the top and `b` back at the bottom, nothing hoisted | a goto loop: `L: if (c) { ...; goto L; }`; the loop optimiser does not see it |
+| two pseudos in each other's registers, nearly equal priority (`floor_log2(refs)*refs/live_length`, ties to the lower register) | wrap the uses of the one that should win in `do { ... } while (0)`: the loop depth weights its refs, the code does not change; or a cast at one use (`(u16)v--`) |
+| a 1-use constant (-1) or the `asrs` of a sign-extension left inside a loop | loop.c moves it only if `threshold*savings*life >= insn_count` (threshold 13 with a call, -3 per hoist): more insns in the loop (`x1C[i]`, `i` counting up) keep it inside (`-dL`) |
+| an outer `i++` moved above an inner loop | gcse PRE (`-dG`), not loop.c |
+| a loop pointer kept as a register copy of `sp+k` | a block-scoped copy inside the loop body; a pointer set before the loop gets a REG_EQUIV and folds back |
+| struct-array giv initialised after the loop's entry test | `{ struct L *l = t->x00; f(&l->o[i]); }` inside the body |
+| `add rX, sp, #k` for a call argument ahead of the simple ones | pass it through a `static inline` wrapper parameter |
+| an arg-register copy (`mov sb, r1`) after earlier computations | copy the parameter into a local once (`u8 *dst = out;`); a parameter given a new value in one branch: reassign the parameter |
+| `ldr rX,=A; b join` / `ldr rX,=B` before one shared call | call in both arms and repeat the next statement after each call; a ternary argument hoists one literal above the `cmp` |
+| `cmp #0x12; blt` instead of `cmp #0x11; ble` | compare against a local `s32 lim = 0x12` |
+| `adds rD, rSrc, #0; ands rD, rConst` | narrow the AND: `u8 m = x & K` |
+| `mov r0, r8; strh` reusing a known 0 for a wrap | `if (x < K) x++; else x = 0;` (a ternary gives `movs #0`) |
+| hoisted constant registers before a loop (`movs r0,#5; mov r8,r0`) | a block-scoped `s32 k; ... k = 5;` before the loop; an inline's constant args become pseudos in parameter order |
+| `adds rT, n, #3; adds rE, rT, len` | `end = n; end += 3 + len;` |
+| a u16 search loop, first test peeled, test at the bottom | `for (i = 0; i < n && a[i] != x; i++);` |
+| a size constant whose register is then reused | one variable assigned in the call (`f(..., v = 0x1000)`), then `v = ...` |
+| `ldr base; movs rK,#0x84; lsls; adds base,rK` | a struct-field array: `((struct G *)ptr)->t[i]` |
+| stack slots of address-taken scalars | in the order each address is first taken during expansion (volatile ones at declaration); plain scalars beat `u16 *` locals pointing at them |
+| a matched sibling exists | read it first: it often has the exact forms; and diff the whole function before blaming register allocation (an extra `\|\|` test is easy to miss) |
