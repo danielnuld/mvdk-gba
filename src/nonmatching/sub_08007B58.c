@@ -1,4 +1,5 @@
-/* NONMATCHING: layout now matches (0x15 call block before the f&8 body, ldrb+ldrsb of B80). Left: ROM keeps both "bl sub_0802D468; movs r0,#0x1e; b call" tails of the c==4/c==5 arms (ours cross-jumps them), and registers: f in r2 (ours r3), &gUnk_030019A0 in r4/r3 (ours r5) */
+/* NONMATCHING: layout now matches (0x15 call block before the f&8 body, ldrb+ldrsb of B80). Left: ROM keeps both "bl sub_0802D468; movs r0,#0x1e; b call" tails of the c==4/c==5 arms (ours cross-jumps them), and registers: f in r2 (ours r3), &gUnk_030019A0 in r4/r3 (ours r5)
+ * Round 7: arms calling sub_080070E8(0x1e, 1) directly then goto end (one or both): the two sub_0802D468 tails still cross-jump (63-65 lines). */
 #include "global.h"
 
 struct S90 {

@@ -1,4 +1,8 @@
-/* NONMATCHING: only the scratch regs of the three `mov rX, sb` in the id-compare chain differ (r2..r4 vs r1..r3). Cause found: reload round-robin (reload1.c last_spill_reg). Our last reload before the chain is the gUnk_030005DE address in the else block (ldr r1, insn 1555: that pseudo is shared with the first if and spilled), so the chain starts at r2; in the ROM that ldr r1 cannot have been a reload (a block-local pseudo), the last reload being the `ldr r6` of the first if. Decl orders, chained/separate tx/ty stores, switch for id: no change */
+/* NONMATCHING: 8 diff lines (was 12). The else block reads gUnk_030005DE as ((u16 *)&gUnk_030005D8)[3] (same pool word):
+ * CSE no longer shares the first if's address pseudo, so no reload there and the id-compare chain gets r1..r3 as in the ROM.
+ * `{ s32 k = 0x3C; C0[id] = k; }` gives the ROM's registers for that store. Left: movs r1,#0x3c is scheduled before
+ * adds r0,r7,r4 (ROM: after), and the DE address that follows goes to r0 (ROM r1). Tried: pointer locals for C0[id]/DE,
+ * statement expressions, do-while(0) around the store, u32 k: no better. */
 #include "player.h"
 
 struct Anim {
@@ -54,8 +58,12 @@ void sub_08060010(struct Player *o)
         ty = gUnk_030005B0[id];
         gUnk_030005C0[id]--;
     } else {
-        gUnk_030005C0[id] = 0x3C;
-        if (gUnk_030005DE == 0
+        {
+            s32 k = 0x3C;
+
+            gUnk_030005C0[id] = k;
+        }
+        if (((u16 *)&gUnk_030005D8)[3] == 0
             && ((gUnk_030005CC == 1 && id == 0) || (gUnk_030005CC == 2 && id == 1)
                 || (gUnk_030005CC == 3 && id == 2))) {
             tx = gUnk_030005A0[id] = gUnk_030005D8;

@@ -1,5 +1,6 @@
 /* NONMATCHING: same insns, but ROM hoists the 0/1/4 constants of the voice setup before the (a & 4) load and keeps its two setup tails apart; n/found zero reg differs
- * Tried: x00 written 1 | (b | ...), x08/x0C store order swapped, a goto into one shared tail (301 lines); the setup + call + return as a static inline taking (v, def, flags, c, d, e, f): 216 lines, worse. */
+ * Tried: x00 written 1 | (b | ...), x08/x0C store order swapped, a goto into one shared tail (301 lines); the setup + call + return as a static inline taking (v, def, flags, c, d, e, f): 216 lines, worse.
+ * Round 7: constants as variables (z = 0; o = 1;) set at the head of each setup arm, function- or block-scoped: 188 lines. */
 #include "../sound/snd.h"
 
 extern struct SndDef gUnk_08B3A4E0[];
