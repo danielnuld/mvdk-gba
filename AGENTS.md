@@ -12,8 +12,16 @@ at the end is the newest and most useful).
 - `tools/agents/nmdiff.txt`: diff size of every draft, smallest first (regenerate with `tools/agents/nmdiff.sh`).
 - Rounds 3-19 done (see `git log`). Most round 11-19 matches use code-free empty-`asm` tricks (tricks.txt): empty
   `asm("" :: "r"(x))` / `asm("" : "+r"(x))` and address-taken labels are now the main levers (docs/agbcc.md Phase 5).
-  Use `agbcc -dg -dl` dumps to read allocation priorities instead of searching blindly. **Next:** drafts smallest first
-  (nmdiff.txt is current). The 3 pinned functions (pinned.txt) resisted every pin-free form tried.
+  Use `agbcc -dg -dl` dumps to read allocation priorities instead of searching blindly. The 3 pinned functions
+  (pinned.txt) resisted every pin-free form tried.
+- Round 20 was cancelled (no changes); work now follows the **Low-token strategy** below (user decision: token
+  cost). `make nonmatching` gives a ROM that runs all 13 drafts; the user play-tested the first 3 levels: OK.
+- **Where we stopped (2026-10-27):** a first 30-min run of `tools/agents/search.py` (stopped by the user) lowered
+  sub_080035C0 242 → 110 and sub_08072368 198 → 100, sub_08028E44 34 → 32, sub_08033824 unchanged. Those best
+  variants are only in WSL `/root/search/scratch/search/<func>.best.c` (not in the repo, unreviewed: they may
+  contain asm uses of variables before their first set, which fake gains). **Next:** review those two best.c
+  files by hand, keep only legitimate edits in the drafts (check.py / fulldiff.py), then decide whether to run
+  longer searches. If /root/search is gone, re-run search.py (it is cheap: no tokens).
 
 ## Environment
 
