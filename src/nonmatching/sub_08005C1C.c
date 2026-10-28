@@ -13,7 +13,13 @@
  * (r7) and y (r5); here idx (prio .255, refs 9 / live 106) goes first and takes r5. Raising y (do-while(0) or an asm
  * use after pos.y = y) gives y r5 / idx r6 but the spilled slot gets a register (sp 0x38, 246); greedy empty-asm
  * uses of y/idx at every statement: no gain; a mask variable in blit (384); dropping the scan-loop do-while (278) or
- * the 2-level one on h[idx + 8] (150). idx would need refs <= 7 to fall below the 0x1f pseudo. */
+ * the 2-level one on h[idx + 8] (150). idx would need refs <= 7 to fall below the 0x1f pseudo.
+ * Round 15 (128 -> 78): 46 empty asm("") fillers just before `if (n != 1)` (45 or fewer: no change) stretch idx's
+ * live_length so it falls below the first blit's end pointer / 0x1f pseudos: entry and scan-loop registers now match
+ * (idx r7, y r5). Left: stack-slot order of the hoisted temps and the h/dst registers of the first blit. The ROM
+ * computes n << 1 (PRE insertion for the final *pp += n - 1) right after the *px / *pp loads: its gcse expression
+ * index is lower than the first blit's pos.x load (ours: last, index 163), so n << 1 must appear somewhere before the
+ * first blit in the original. n as a memory array: same. p[n] instead of p++ in the scan loop: worse (158). */
 #include "global.h"
 
 struct Ent { u16 v; s16 pad; s16 x; s16 y; };
@@ -68,6 +74,8 @@ void sub_08005C1C(s32 idx, u16 **pp, s32 *px, s32 y)
             }
         } } while (0);
     }
+    asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); 
+    asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); 
     if (n != 1) {
         struct Hdr *h;
         u16 *dst;

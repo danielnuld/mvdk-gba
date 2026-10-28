@@ -26,6 +26,12 @@
  * puts e in r8 (const in sb); do-while(0) on g->x112E = 0. Left: entry `movs r0,#0`/`adds r5` order, and the DMA
  * preheader: ROM sets j/DMA base before the g copy and loads x118/x11C late (d1 r4, x11C r6; ours r6/r4, the x11C
  * address derived from 0x118 + 4). d1 = g->x118 moved into the for init / before x112E = 0, g re-read: worse.
+ * Round 15: the ROM's DMA-preheader order (j = 0, DMA base, g copy, &x118, ip, sb, then the x118/x11C loads) is
+ * loop.c's: the loads are hoisted movables, i.e. g->x118 / g->x11C are read inside the loop. `&((u16 *)g->x118)[j]`
+ * and `[j]` for x11C in the body (e1): loads land after the hoisted constants as in the ROM, but both givs step by
+ * ip << 1 hoisted (ROM: x118 by a constant 0x800 in the loop, x11C by ip << 1 in the loop): 86. With an extra
+ * `k += 0x400` biv the x118[j] giv gets the 0x800 constant step (but k stays: 108-132); `n = 0x400;
+ * asm("+r"(n))` inside the loop / j += 0x400 / j += (n = 0x400): 72-160. Not kept (46 still best).
  */
 #include "global.h"
 

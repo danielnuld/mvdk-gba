@@ -15,6 +15,10 @@
  * register operands) and combine substitutes a hard reg only into an adjacent insn; with y0 in r8 reload inheritance
  * gives str r1 but cmp r8. A y copy with asm("+r"): local y gets r0 (adds r0, r7). Searched 0-6 asm(y0) plain/do-while,
  * 0-2 asm(x0), 0-8 fillers on 3 loop forms: best 4.
+ * Round 15: wrapping the body in a static inline with the 4 params (outer pseudos die at the inline's param copies):
+ * without the asm tricks str/cmp read r1 as in the ROM but y0's r7 copy disappears (31); with them: same 4; an
+ * extra asm use of the outer y0 after the call / a `yy = y0` copy passed in: 22-31. A separate `yc = y0` copy for
+ * the asm uses: CSE makes yc canonical (longer-lived), 22.
  */
 #include "global.h"
 
