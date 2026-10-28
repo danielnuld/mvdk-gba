@@ -326,3 +326,16 @@ target differs (it prints the differing addresses), often a `return` where the R
 | a loop-invariant constant with life 1 not hoisted ("not desirable" in -dL) | read it into a block local with `asm("" : "+r"(v))`; loop.c hoists when threshold·savings·lifetime ≥ insn_count (every extra insn can block other hoists) |
 | PRE's hoisted copies in the wrong order | they follow the order each expression first appears in the source |
 | `a + K + b` | agbcc computes b's address before a's |
+| ROM keeps reading a param's incoming register while its long-lived copy is elsewhere | copy through `asm("" : "=r"(c) : "0"(p))`; copy later params the same way + an asm use of the originals for ROM order |
+| ROM passes the object pointer in two registers (one copied from the other) | `obj = &arr[i]; ...; o = obj;` and call `(obj, o, ...)` |
+| a `(s16)` argument truncated instead of sign-extended | unprototyped `void f();` |
+| a u8 call result in the wrong register after a shared call | block-local `u8 r` declared in each branch |
+| a global address pseudo in a low register the ROM uses only for a reload in that insn | `asm("" ::: "rN")` inside its live range after the insn |
+| low registers busy in the ROM with no visible use (global goes to r8) | a pair of dummy `"=l"` outputs over the range, raised with do-while(0); one is not enough |
+| tail temps in the wrong registers after a call | use the callee's real prototype: live params passed as arguments keep r0/r1 busy |
+| PRE-hoisted addresses get registers in the wrong order | gcse hashes `.LCn` labels by name: a dead `{ u32 t_ = (u32)&sym; }` early gives sym LC0 (hash order only) |
+| PRE stack temps in the wrong slot order | slots follow gcse bucket order (`n_insns/2 \| 1` buckets): each `asm("")` filler changes the bucket count |
+| an inline called twice with one local keeps one pseudo with combined refs | split the variable per call site |
+| lower one pseudo's priority only | fillers in a region where only it is live |
+| a priority-tunable zero (asm `"r"` on a constant param folds to const_int) | `x = 0; asm("" : "+r"(x));` |
+| a param copied to a high register at entry (`mov sb, r3`) | reload evicted it from r3 (used as a reload register) and reallocated it |
