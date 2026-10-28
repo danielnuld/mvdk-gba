@@ -3,7 +3,14 @@
  * here xo is spilled and y + y0 sits in r8. In the second loop ROM adds (s16)xo as a reload-substituted constant 0
  * (`adds r4, r1, #0; adds r4, #0`) and does y += 8 as ((y << 16) + 0x80000) >> 16. Hoisted gUnk_03000A10 + K
  * addresses and the -0x100 vramOffset constant land in different registers (ROM: base + K via move2add, the
- * constant reloaded per use), so the x122 tails cross-jump at different points. */
+ * constant reloaded per use), so the x122 tails cross-jump at different points.
+ * Round 18: two empty asm("") fillers at the end change the gcse hash-table size so the 7 hoisted y0 + K stack
+ * temps get the ROM slot order (+8 .. +0x30, +0x38 highest; before, +0x38 was lowest); raw/normalised counts
+ * unchanged (2405 / 1105): the frame is still 0x84 vs 0x94 (ROM spills y at [sp,#4] and the y + y0 temp of the
+ * first loop at [sp,#0x18]; ROM first loop: xo r4, (s16)x r8, OAM base r5 = ip copy, DMA r6 = r8 copy, i sl).
+ * The ROM second-loop xo substituted as constant 0 means that xo is its own single-set pseudo: block-scoped
+ * `u16 xo` per section tried (first loop / second loop / 0x48 / 0): 4158, frame 0xE0 (vramOffset spilled, many
+ * more temps): the sections must share the variable in some other way. */
 #include "player.h"
 
 struct Hud {
@@ -448,4 +455,6 @@ void sub_0800CF44(u16 *oamIndex, u16 *tileNum, u16 *vramOffset)
     OAM.tileNum += *tileNum;
     OAM.paletteNum = 6;
     (*oamIndex)++;
+    asm("");
+    asm("");
 }

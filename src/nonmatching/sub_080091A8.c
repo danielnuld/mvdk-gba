@@ -1,3 +1,10 @@
+/* Round 18 (unchanged, 792): not worked beyond reading; sibling sub_0800ED18 now matches (src/game): same DMA
+ * macro shape (src stored first, per-macro dma pointer, ctrl set at its first use, a function-scope `u8 *v6 =
+ * gUnk_06010000` with asm("" :: "g"(v6)) at the end so it is reloaded from the pool per use, `b1 += (k = 0x200)`
+ * with one asm "g" use so the constant pseudo takes r5 and is spilled/rematerialised). Here the ROM's ctl
+ * 0x84000000 is a non-constant spilled pseudo set at the 2nd DMA (str r4, [sp]) with 0x20 = ctl + 0x20 (adds, cse
+ * related-constant), 8 / 0x58 = ctl | k (orrs), 0x80 / 0x10 pool constants: try ctl = 0x84000000 with asm "+r"
+ * only at the 2nd DMA (first DMA a literal 0x84000080) and the ED18 recipe. */
 /* Round 17 (unchanged, 792; normalised 1114): ROM shape per step: dma[0] = src stored first (pool load), then
  * dst = *b + 0x06010000 (the symbol reloaded from the pool at most uses but kept in r3 across the 0x40/0x20 pair),
  * the count, the dma[2] read, *b = b0 + cumulative constant (b0 = the first *b read, r2), field = (u16)(n + K).

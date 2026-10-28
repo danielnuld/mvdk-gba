@@ -31,6 +31,14 @@
  * fl2, to push bit out of LO_REGS into r8 (a LO_REGS pseudo reaches r8 through the alternate class only when r4-r7
  * are all taken): the dummies take r4/r5 (the k local moves to r5, bit to r6/r7) and the frame shifts: 616-1464 raw.
  * Unchanged (180).
+ * Round 18 (unchanged, 180 / normalised 24): reload spill regs are chosen per insn (n_spills reset in find_reload_regs:
+ * free call-used by number, then free call-saved, then lowest hard_reg_n_uses), so the ROM's r5-everywhere is just
+ * "r5 free and r4 taken", i.e. bit is never in r5 there. Raising cnt/p/fl2 priorities with asm "g" uses (1-4 each,
+ * after fl2's set) so they take r5-r7 before bit and get evicted: no register for them (166-174, same normalised).
+ * ROM detail: `ands r0, r1` (fl2 = 2 & fl, output tied to the constant, fl in r1 not dying) vs ours `ands r1, r0`;
+ * `fl2 = 2 & fl` (180), asm "r"/"g"(fl) after the and (164: fl moves to r2 and gets copied). The later
+ * `add r1, sp, #0xb8; ldrh r1, [r1]` for snd.x04 = fl2 is a subreg:HI of the spilled fl2 re-read because r0
+ * (the cmp's reload) was clobbered by snd.x00; ours keeps r5. Not resolved.
  */
 #include "global.h"
 

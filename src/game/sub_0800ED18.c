@@ -1,0 +1,93 @@
+#include "global.h"
+
+#define DMA3_SET(src, dst, ctrl)                        \
+    {                                                   \
+        u32 s_ = (u32)(src);                            \
+        volatile u32 *dma = (volatile u32 *)0x040000D4; \
+        dma[0] = s_;                                    \
+        dma[1] = (u32)(dst);                            \
+        dma[2] = (ctrl);                                \
+        dma[2];                                         \
+    }
+
+struct S {
+    u8 pad00[0x14];
+    u32 x14;
+    u8 pad18[4];
+    u32 x1C;
+    u8 pad20[8];
+    u32 x28;
+    u32 x2C;
+    u8 pad30[1];
+    u8 x31;
+    u8 x32;
+    u8 x33;
+    u8 pad34[4];
+    u8 x38;
+    u8 x39;
+    u8 pad3A[0xA];
+    u32 x44_;
+};
+
+extern u8 gUnk_03000A10[];
+extern u8 gUnk_082EBC34[];
+extern u8 gUnk_082E84DC[];
+extern u8 gUnk_082E8A58[];
+extern u8 gUnk_082F0CFC[];
+extern u8 gUnk_082F8F0C[];
+extern u8 gUnk_082EB118[];
+
+extern u8 gUnk_06010000[];
+void sub_0806CFB0(u16 *p, u32 q);
+
+#define P8(o) (gUnk_03000A10[o])
+#define P32(o) (*(u32 *)&gUnk_03000A10[o])
+
+void sub_0800ED18(u16 *a, u16 *b)
+{
+    s32 b1, b2, a1, a2;
+    u32 ctrl;
+    s32 k;
+    u8 *v6 = gUnk_06010000;
+    P8(0x30) = 1;
+    P8(0xB6) = 0;
+    P8(0x39) = 0;
+    P8(0x44) = 0;
+    P8(0x32) = 0;
+    P8(0x33) = 1;
+    P8(0xCC) = 0;
+    P8(0xD6) = 0;
+    P32(0x14) = *a;
+    DMA3_SET(gUnk_082EBC34, v6 + *b, ctrl = 0x84000080);
+    b1 = *b;
+    asm(""); /* filler: lengthens b1 so the 0x200 constant outranks it in local-alloc (r5, then spilled by reload and rematerialised) */
+    b1 += (k = 0x200);
+    asm("" :: "g"(k)); /* 5th ref of k (code-free) */
+    *b = b1;
+    a1 = *a + 0x10;
+    asm("" : "+r"(a1));
+    P32(0x28) = (u16)a1;
+    DMA3_SET(gUnk_082E84DC, v6 + *b, ctrl);
+    b2 = b1 + 0x200;
+    *b = b2;
+    a2 = a1 + 0x10;
+    P32(0x2C) = (u16)a2;
+    DMA3_SET(gUnk_082E8A58, v6 + *b, ctrl);
+    *b = b2 + 0x200;
+    a2 += 0x10;
+    P32(0x1C) = (u16)a2;
+    DMA3_SET(gUnk_082F0CFC, v6 + *b, 0x84000020);
+    *b = b1 + 0x480;
+    *a = a1 + 0x24;
+    P32(0x48) = *a;
+    DMA3_SET(gUnk_082F8F0C, v6 + *b, ctrl);
+    *b = b1 + 0x680;
+    *a = a1 + 0x34;
+    P8(0xD7) = 3;
+    P8(0xD8) = 0;
+    P32(0xDC) = 0;
+    P32(0xE0) = (u32)gUnk_082EB118;
+    sub_0806CFB0(a, (u32)b);
+    asm("" :: "g"(b2)); /* b2 crosses the call: low priority, allocated after zero/ctrl -> sl */
+    asm("" :: "g"(v6));
+}

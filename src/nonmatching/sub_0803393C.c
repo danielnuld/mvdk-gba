@@ -15,6 +15,11 @@
  * (189), u16/s16 params (127-139), do-while on keep/x/y/w (135-181), hc.py do-while levels (k -> 3 only), greedy
  * empty-asm over k,w,x,keep,ud: no gain.
  * Round 17: not worked (time spent on sub_080386DC / sub_08004634).
+ * Round 18: asm("" :: "g"(w)) at the end (no effect: w stays in r8); plain k = 0x80 (163: ub r5, x r6, k r7 evicted
+ * and rematerialised, w r8); block-local `{ s32 w = 0x140; hi = ...; }` + plain k gives k r8 directly (ub r5, the
+ * two first-half 0x140s become one global pseudo in r6, x r7 not evicted: 179); per-use `w = 0x140; asm volatile`
+ * constants on top of that: 193. Reading of the ROM: ub r6 (pass-0 used-so-far), x r5 and k r7 by global, the
+ * 0x140s local temps; reload then evicts r5/r7 (x spilled, k retried into r8). Not reproduced.
  */
 #include "global.h"
 

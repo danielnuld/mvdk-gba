@@ -41,6 +41,14 @@
  * equivalence (ldr r1, [sp]); address-taken label between e = e_ and its uses breaks inheritance (208); plain e = e_
  * copies are CSE'd away; `asm("" ::: "r0")` at the loop head: no change. Rest: reload rotation (loop-head temp r0 vs
  * ROM r1, q store cross-jumped).
+ * Round 18 (unchanged, 198 / normalised 8): the entry `adds r1, r0, #0; adds r1, #4` is reload's in-out reload of
+ * `tr = e + 4` with e a spilled pseudo (MEM) whose value reload finds in r0 (find_equiv_reg through the
+ * `str r0, [sp]` store) but cannot use as the reload register (r0 must hold a live value there: reload_override_in,
+ * then a copy into the reload reg r1); e->pos then reads r0 the same way (`adds r1, r0, r3`). Plain `tr = e->tr;
+ * p = e->pos` (no asm copy) gives exactly that reload but r0 is free so it becomes the reload reg (`adds r0, #4`,
+ * then e reloaded from the stack for pos: 210); the asm copy of e after the tr insn kills the r0 equivalence
+ * (242). Needed: a pseudo allocated to r0 live across the tr insn without an insn setting r0 between the store and
+ * tr (an asm copy sets r0; a plain copy is CSE'd into e). Not found.
  */
 #include "../sound/snd.h"
 
