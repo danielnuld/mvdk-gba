@@ -6,6 +6,14 @@
  * Round 14: not worked (time).
  * Round 15: a function-scope `u16 *py = &gUnk_03001710` used for every gUnk_03001710 access (ROM keeps that
  * address in r5 from the entry): 205. Otherwise not worked (time).
+
+ * Round 16: rewritten in the sub_08033824 draft style (px/py pointers, u16 ud/ua/ub and s16 sc locals, w = 0x140 for
+ * the unfolded yhi, dd temps kept, no do-while on y): 175 -> 125 (register-normalised 43 -> 21). Global alloc now
+ * matches the ROM for px r4, ub r6, ud sb, y sl, ua ip, x/keep on the stack; left: k r5 (ROM r8) and w r8 (ROM none,
+ * rematerialised). The ROM's entry `mov sb, r3` is reload evicting d from r3 (spill reg for keep = 1) and
+ * retry_global_alloc moving it to sb (same in sub_08033824). Tried: asm +r/r on d, address-taken labels at entry
+ * (189), u16/s16 params (127-139), do-while on keep/x/y/w (135-181), hc.py do-while levels (k -> 3 only), greedy
+ * empty-asm over k,w,x,keep,ud: no gain.
  */
 #include "global.h"
 
@@ -17,63 +25,74 @@ void sub_08033440(void);
 
 void sub_0803393C(s32 a, s32 b, s32 c, s32 d)
 {
-    u32 keep = 1;
-    s32 x = *(s16 *)&gUnk_030012A0;
-    s32 y = *(s16 *)&gUnk_03001710;
-    s32 k = 0x80;
-    s32 ud = ((u32)d << 17) >> 16;
-    s32 ua = ((u32)a << 17) >> 16;
-    s32 ub = ((u32)b << 17) >> 16;
-    s32 sc = (c << 17) >> 16;
-    s32 v;
-    s32 dd;
+    u16 *px = &gUnk_030012A0;
+    u16 *py = &gUnk_03001710;
+    u32 keep;
+    s32 x;
+    s32 y;
+    s32 k;
+    s32 w;
+    u16 ud;
+    u16 ua;
+    u16 ub;
+    s16 sc;
+    s32 lo, hi, v, dd;
+
+    keep = 1;
+    x = (s16)*px;
+    y = (s16)*py;
+    do { do { do { k = 0x80; } while (0); } while (0); } while (0);
+    asm("" :: "r"(k));
+    w = 0x140;
+    ud = d * 2;
+    ua = a * 2;
+    ub = b * 2;
+    sc = c * 2;
 
     if (sc < x + 0x60) {
-        gUnk_030012A0--;
+        (*px)--;
         sub_08033440();
     } else if (sc > x + 0x140) {
-        gUnk_030012A0++;
+        (*px)++;
         sub_08033440();
     } else {
         v = (s16)ua;
         if (v < x + 0x60) {
-            dd = (s16)(v - (gUnk_030012A0 + 0xA0));
-            gUnk_030012A0 += dd;
+            dd = (s16)(v - (*px + 0xA0));
+            *px += dd;
             sub_08033440();
         } else if (v > x + 0x140) {
-            dd = (s16)(v - (gUnk_030012A0 + 0x140));
-            gUnk_030012A0 += dd;
+            dd = (s16)(v - (*px + 0x140));
+            *px += dd;
             sub_08033440();
         }
     }
-    {
-        s32 yy = *(s16 *)&gUnk_03001710;
-        s32 yhi = yy + 0x140 - k - 0x3C;
-        s32 ylo = yy + k;
-        s32 t = (s16)ud;
-        s16 w = ub;
-        if (t < ylo) {
-            dd = (s16)(s32)((w - ylo) * 0.25);
+
+    hi = (s16)gUnk_03001710 + w - k - 0x3C;
+    lo = (s16)gUnk_03001710 + k;
+    if ((s16)ud < lo) {
+        dd = (s16)(s32)(((s16)ub - lo) * 0.25);
+        gUnk_03001710 += dd;
+        sub_08033440();
+    } else if ((s16)ud > hi) {
+        dd = (s16)(s32)(((s16)ub - hi) * 0.25);
+        gUnk_03001710 += dd;
+        sub_08033440();
+    } else {
+        v = (s16)ub;
+        if (v < lo) {
+            dd = (s16)(v - (gUnk_03001710 + k));
             gUnk_03001710 += dd;
             sub_08033440();
-        } else if (t > yhi) {
-            dd = (s16)(s32)((w - yhi) * 0.25);
+        } else if (v > hi) {
+            dd = (s16)(v - hi);
             gUnk_03001710 += dd;
             sub_08033440();
-        } else {
-            v = w;
-            if (v < ylo) {
-                dd = (s16)(v - (gUnk_03001710 + k));
-                gUnk_03001710 += dd;
-                sub_08033440();
-            } else if (v > yhi) {
-                dd = (s16)(v - yhi);
-                gUnk_03001710 += dd;
-                sub_08033440();
-                keep = 0;
-            }
+            keep = 0;
         }
     }
-    if (keep == 0 || (x == *(s16 *)&gUnk_030012A0 && y == *(s16 *)&gUnk_03001710))
+    asm("" :: "r"(ud));
+
+    if (keep == 0 || (x == (s16)gUnk_030012A0 && y == (s16)*py))
         gUnk_03001A1C |= 0x80000;
 }

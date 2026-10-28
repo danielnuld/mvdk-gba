@@ -5,6 +5,16 @@
  * Round 13: not retried (time spent on the 0x108 constant shape shared with sub_08006968/sub_08005FA0).
  * Round 14: not retried (time spent on sub_0800ED18 / sub_0803095C).
  * Round 15: not retried (time spent on sub_080041B8 / sub_08005FA0).
+ * Round 16: mechanism. All five addresses (1944, A3C, A4C, 1980, 1938) are gcse PRE copies at the end of bb 20,
+ * emitted in expression-index order (first appearance) but numbered in hash-bucket order; the gcse hash of
+ * (mem (symbol_ref "*.LCn")) depends on the label NAME (LC38 158, LC39 159, LC40 108: drops at each new decade,
+ * 171 buckets), so LC38/LC39 (1944/A3C) get the last numbers. Allocation is positional (r7, ip, r8, r9, sl in
+ * priority order, ties by pseudo number), so the ROM needs number(A3C) < 1980 < 1938 < A4C. A dead
+ * `{ u32 t_ = (u32)&gUnk_03001A4C; }` before the first statement gives A4C label LC0 (hash 140) and exactly the ROM
+ * registers (A3C ip, A4C sl), but the hoisted loads are still emitted A3C first (pool order swapped, still 8 lines):
+ * the ROM also needs A4C's expression to appear in the insn stream before A3C's at gcse time, i.e. a reference that
+ * survives cse's dead-code pass but is deleted after gcse. Empty asm("") fillers (live-length) cannot do it (A4C dies
+ * before 1980/1938), asm uses of &A4C later add a ref (20-58).
  */
 #include "player.h"
 

@@ -20,6 +20,13 @@
  * (ROM sl). The ROM's per-use 06010000 loads into r3/r5 look like reload of a register-less constant. Per-use
  * `({ p = gUnk_06010000; asm volatile("" : "+r"(p)); p; })` with `(u32)*b + p` gives the right load shape but those
  * temps then outrank a2/b1 (166-206, normalised 22 with greedy asm uses); b2 asm "+r" (global): 138.
+ * Round 16 (120 -> 36, normalised 28 -> 16): the call is sub_0806CFB0(a, (u32)b) (its real prototype: a/b stay
+ * live in r0/r1, so the tail temps use r2/r3 as in the ROM; the ctrl asm uses and fillers became unnecessary), and
+ * 0x06010000 is a function-scope `u8 *v6` with one asm("" :: "g"(v6)) at the end (global, no register: reloaded per
+ * use through r3/r5 as in the ROM). Left: k (0x200) takes sl and b2, kicked out of r5 by reload, is spilled (ROM: k
+ * no register, b2 sl). Theory: the ROM's k was local in r5 above b2 in priority, kicked out by the r5 spill with no
+ * retry register, while b2 got sl. Tried: fillers around b2, do-while(0) levels on the 0x200 adds (46-172), an "=h"
+ * dummy (136), no k (46), k with "r" use (36).
  */
 #include "global.h"
 
@@ -61,9 +68,8 @@ extern u8 gUnk_082F8F0C[];
 extern u8 gUnk_082EB118[];
 
 extern u8 gUnk_06010000[];
-void sub_0806CFB0(void);
+void sub_0806CFB0(u16 *p, u32 q);
 
-#define V6() ({ u8 *p_ = gUnk_06010000; asm volatile("" : "+r"(p_)); p_; })
 #define P8(o) (gUnk_03000A10[o])
 #define P32(o) (*(u32 *)&gUnk_03000A10[o])
 
@@ -72,6 +78,7 @@ void sub_0800ED18(u16 *a, u16 *b)
     s32 b1, b2, a1, a2;
     u32 ctrl;
     s32 k;
+    u8 *v6 = gUnk_06010000;
     P8(0x30) = 1;
     P8(0xB6) = 0;
     P8(0x39) = 0;
@@ -81,37 +88,34 @@ void sub_0800ED18(u16 *a, u16 *b)
     P8(0xCC) = 0;
     P8(0xD6) = 0;
     P32(0x14) = *a;
-    DMA3_SET(gUnk_082EBC34, gUnk_06010000 + *b, ctrl = 0x84000080);
+    DMA3_SET(gUnk_082EBC34, v6 + *b, ctrl = 0x84000080);
     b1 = *b;
     b1 += (k = 0x200);
     *b = b1;
     a1 = *a + 0x10;
     asm("" : "+r"(a1));
     P32(0x28) = (u16)a1;
-    DMA3_SET(gUnk_082E84DC, gUnk_06010000 + *b, ctrl);
+    DMA3_SET(gUnk_082E84DC, v6 + *b, ctrl);
     b2 = b1 + 0x200;
     *b = b2;
-    asm("" :: "r"(ctrl));
     a2 = a1 + 0x10;
     P32(0x2C) = (u16)a2;
-    DMA3_SET(gUnk_082E8A58, gUnk_06010000 + *b, ctrl);
+    DMA3_SET(gUnk_082E8A58, v6 + *b, ctrl);
     *b = b2 + 0x200;
     a2 += 0x10;
     P32(0x1C) = (u16)a2;
-    DMA3_SET(gUnk_082F0CFC, gUnk_06010000 + *b, 0x84000020);
+    DMA3_SET(gUnk_082F0CFC, v6 + *b, 0x84000020);
     *b = b1 + 0x480;
     *a = a1 + 0x24;
     P32(0x48) = *a;
-    DMA3_SET(gUnk_082F8F0C, gUnk_06010000 + *b, ctrl);
+    DMA3_SET(gUnk_082F8F0C, v6 + *b, ctrl);
     *b = b1 + 0x680;
-    asm("" :: "r"(b1));
     *a = a1 + 0x34;
     P8(0xD7) = 3;
     P8(0xD8) = 0;
     P32(0xDC) = 0;
     P32(0xE0) = (u32)gUnk_082EB118;
-    asm("" :: "r"(ctrl));
-    sub_0806CFB0(); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm("");
-    asm("" :: "r"(k));
-    asm("" :: "r"(ctrl));
+    sub_0806CFB0(a, (u32)b);
+    asm("" :: "g"(k));
+    asm("" :: "g"(v6));
 }

@@ -11,6 +11,12 @@
  * that 7th callee-saved pseudo the ROM spills tileNum (sp+8). The HUD address is one spilled pseudo per block
  * (spill slot 0xc shared); a function-wide `h` pointer, the base in the for init: worse. Tail `E0A - (1724 - 0x28)`
  * folds to `(E0A + 0x28) - 1724` (ROM keeps the subtraction); s32/u16/asm temps: worse.
+ * Round 16 (550 -> 488 raw, normalised 378 -> 152): gUnk_0812D030 (source of the two 0x10-case DMA pairs) through
+ * `u8 *s30 = gUnk_0812D030; asm("" : "+r"(s30));` becomes one pseudo in r8 as in the ROM, and tileNum is now spilled
+ * to sp+8 like the ROM (without the asm it stays a pool constant: no change). Left: the entry HUD address (ROM: r1,
+ * stored to sp+0xc and reused from r1 in the next block; ours r8/sb, no spill), frame 0x18 vs 0x14 (the tail's
+ * `1724 - 0x38` temp at sp+0x14 vs 0x10), most of the remaining raw diff is pool offsets. A function-wide
+ * `struct HudState *h` on top of this spills h to sp+0xc but is worse (598 raw, normalised 146; with asm "+r": 629).
  */
 #include "player.h"
 
@@ -86,10 +92,12 @@ void sub_0806E594(u16 *oamIndex, u16 *tileNum, u16 *vramOffset)
     if (gUnk_03001DF4 != 0 && gUnk_03001D70.x90 != 0) {
         if (gUnk_03001D70.x94 & 0x10) {
             u16 i;
-            DMA_PAIR(gUnk_0812D030, 0x84000040, gUnk_0812D028)
+            u8 *s30 = gUnk_0812D030;
+            asm("" : "+r"(s30));
+            DMA_PAIR(s30, 0x84000040, gUnk_0812D028)
             SPR(gUnk_03001DF6 - (gUnk_03001DF4 >> 1) - 0x10, gUnk_03001DF8 + gUnk_03001E08)
             NEXT(0x100, 8)
-            DMA_PAIR(gUnk_0812D030, 0x84000040, gUnk_0812D028)
+            DMA_PAIR(s30, 0x84000040, gUnk_0812D028)
             SPR((gUnk_03001DF4 >> 1) + gUnk_03001DF6, gUnk_03001E08 + gUnk_03001DF8)
             gUnk_03000EA0[*oamIndex].hFlip = 1;
             NEXT(0x100, 8)

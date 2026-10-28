@@ -21,6 +21,15 @@
  * empty asm("") fillers lower a pseudo's priority via live_length; a dummy `asm("" : "=l"(dm))` ... `asm("" :: "l"(dm))`
  * reserves a low register over a range (ROM registers busy with no visible use).
  * Round 15: not worked (time).
+ * Round 16 (148 -> 116, normalised 38 -> 28): two dummy "=l" reservations (d0/d1, 2 do-while(0) levels) from entry
+ * to after the first if-chain and two more (e0/e1, 1 level) around the 9-iteration loop keep r6/r7 busy so the
+ * gUnk_030001C4 address goes to r8 as in the ROM (one dummy is not enough; "r" dummies go to r8/r9); the loop reads
+ * through a block-scoped `struct P **pt = &gUnk_030001C4` (address load before the movs r5/r4 inits) and the switch
+ * uses its own `p2` (ROM: address r4, p a temp in r1). Left: after the loop address r4 / p r5 swapped (ROM r5/r4),
+ * case 0/1 b computed straight into r7 (ROM in r2, then the dead `adds r7, r2, #0` copy), case 1's p temp r3 (ROM r1),
+ * colour-loop registers. Tried for the b copy: `b = t_ = expr` + asm use of b after the call, asm-tied copies
+ * (`asm("" : "=r"(t2) : "0"(t_))`, b = t_ before or b = t2 after it), volatile tie for b: CSE/local-alloc always
+ * computes into b (116-156); a block temp a0 for case 0's x (156); greedy do-while levels (no gain).
  */
 #include "global.h"
 
@@ -107,10 +116,13 @@ void sub_0802E888(void)
     u32 tiles;
     u32 arg;
     struct P *p;
+    struct P *p2;
     s32 i, o, j, k, m;
     s32 a, b;
     u16 *ptr;
+    u32 d0, d1, e0, e1;
 
+    do { do { asm("" : "=l"(d0), "=l"(d1)); } while (0); } while (0);
     w = 0;
     v = 0xA0;
     DMA3_SET(&v, gUnk_03000EA0, 0x85000100);
@@ -128,10 +140,16 @@ void sub_0802E888(void)
             }
         }
     }
+    do { do { asm("" :: "l"(d0), "l"(d1)); } while (0); } while (0);
     tiles = gUnk_087DED6C.x44;
+    do { asm("" : "=l"(e0), "=l"(e1)); } while (0);
     sub_080351E0();
-    for (o = 0, i = 8; i >= 0; o += 0x14, i--)
-        sub_08028128((u8 *)gUnk_030001C4 + o);
+    {
+        struct P **pt = &gUnk_030001C4;
+        for (o = 0, i = 8; i >= 0; o += 0x14, i--)
+            sub_08028128((u8 *)*pt + o);
+    }
+    do { asm("" :: "l"(e0), "l"(e1)); } while (0);
     p = gUnk_030001C4;
     if (p->xBC == 0)
         goto a0;
@@ -158,17 +176,17 @@ void sub_0802E888(void)
             sub_08034CCC((void *)gUnk_0807CA88[gUnk_030001C4->xB4], 0xFFFF8001, 0x8D, -1, 3);
         }
   e:
-    p = gUnk_030001C4;
-    switch (p->xBC) {
+    p2 = gUnk_030001C4;
+    switch (p2->xBC) {
     case 3:
-        sub_080281C8((u8 *)p + 0x14, gUnk_0807CA90[p->xB4], 0x50, &w, 1);
+        sub_080281C8((u8 *)p2 + 0x14, gUnk_0807CA90[p2->xB4], 0x50, &w, 1);
         sub_08034CCC(gUnk_030001C4->xD4, 0xFFFF8001, 0x3A, -1, 0x12);
         break;
     case 4:
     case 5:
         break;
     case 6:
-        sub_080281C8((u8 *)p + 0x14, 0x5C, 0x60, &w, 1);
+        sub_080281C8((u8 *)p2 + 0x14, 0x5C, 0x60, &w, 1);
         sub_08034CCC(gUnk_0807684C, 0xFFFF8001, 0x20, -1, 0x12);
         sub_08034CCC(gUnk_0807689C, 0xFFFF8001, 0x6D, -1, 2);
         break;

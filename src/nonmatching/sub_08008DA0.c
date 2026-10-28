@@ -14,6 +14,8 @@
  * pseudo that fails (spilled) and i << 1 gets r3. `(v << 1) * t` gives the ROM second-poly shape (normalised 24 -> 22)
  * but raw 120 (A9E load scheduled later). d = &x82[i] with asm "+r"/"r", labels around the stores: 144-154; greedy
  * asm("" :: "r") over t,k,b,i,e,o: no gain; do-while on the B6C updates lifts it above 0x100 but e keeps r7 (98).
+ * Round 16: only re-analysed (time spent on sub_0803393C / sub_080035C0 / sub_080386DC). In the Round 14 asm "+r"(pa)
+ * form the 0x97 constant and the 1A1C/A9E pointers are REG_EQUIV pseudos left in MEM; unchanged.
  */
 #include "global.h"
 

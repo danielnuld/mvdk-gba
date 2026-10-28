@@ -12,6 +12,12 @@
  * Round 15: asm("") fillers before the loop of the else-arm put (a putF copy): 4+ fillers put fl (89) above end (289)
  * but then the gUnk_0807820C value (75, prio 0.833) takes r6 before fl (fl r7): fl > 75 > 289 needs fl's live <= 53
  * and end's >= 37, impossible with fillers live over both. 350-354.
+ * Round 16: the ROM computes fl + 1 inside the else arm's first put, after its end pointer (`adds r6, #1; str r6,
+ * [sp, #0x34]` before the loop test): a putI inline copy taking fl as a parameter, `f++` after end, returning f into a
+ * block-local f2 used for TAB(f2): 350 -> 306 (register-normalised 12 -> 8). Left: f and f2 are two spilled pseudos
+ * (frame 0x50, an extra ldr/str copy after the loop) and the increment comes before loop.c's hoisted `mov r8, r2`
+ * (ROM after it, as if the increment were hoisted out of the loop too). Tried: fl = putI(...) in place (388), out
+ * pointer *pf = f + 1 (308), f++ in the for init, put(b = TAB(fl++), ...) (352: increment right after the TAB load).
  */
 #include "global.h"
 
@@ -88,6 +94,20 @@ static inline void put(struct Blk *b, struct XY *q, u32 off)
         s32 x_ = r->x + q->x;
         dst[((((y_ >> 5) << (gUnk_030008E8 + 5)) + (y_ & 0x1F)) << 5) + (((x_ >> 5) << 10) + (x_ & 0x1F))] = r->tile;
     }
+}
+
+static inline u32 putI(struct Blk *b, struct XY *q, u32 off, u32 f)
+{
+    u16 *dst = (u16 *)(gUnk_0807820C + off);
+    struct Rec *r = (struct Rec *)((u8 *)b + (b->off + 0x20));
+    struct Rec *end = r + b->count;
+    f += 1;
+    for (; r < end; r++) {
+        s32 y_ = r->y + q->y;
+        s32 x_ = r->x + q->x;
+        dst[((((y_ >> 5) << (gUnk_030008E8 + 5)) + (y_ & 0x1F)) << 5) + (((x_ >> 5) << 10) + (x_ & 0x1F))] = r->tile;
+    }
+    return f;
 }
 
 static inline void fill(struct Blk *b, struct XY *q, u32 off)
@@ -177,10 +197,11 @@ s32 sub_080035C0(u8 flag)
                     sub_08001BA4(&xy, a);
                 } else {
                     struct Blk *b = TAB(fl);
+                    u32 f2;
 
-                    put(b, &xy, 0xA00C);
+                    f2 = putI(b, &xy, 0xA00C, fl);
                     fill(b, &xy, 0x800C);
-                    b = TAB(fl + 1);
+                    b = TAB(f2);
                     put(b, &xy, 0x800C);
                     sub_08001BA4(&xy, b);
                 }

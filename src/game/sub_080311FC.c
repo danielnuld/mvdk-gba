@@ -1,0 +1,107 @@
+#include "global.h"
+
+struct Map {
+    s32 head;
+    u8 pad[0x4008];
+    u16 l0[0x1000];
+    u16 l1[0x1000];
+    u16 l2[0x1000];
+};
+
+struct Pal {
+    u16 x00[1];
+    u16 x02[7];
+    u16 x10[3];
+    u16 x16[3];
+    s32 x1C;
+};
+
+struct Cell {
+    u32 pad:24;
+    u32 k:4;
+    u32 pal:4;
+};
+
+extern struct Map *gUnk_0807820C;
+extern s16 gUnk_0807DC70[][3];
+extern u8 gUnk_0807DC88[];
+extern u16 gUnk_03000E60;
+extern struct Pal gUnk_03000210[];
+
+u32 sub_080064B0(s32 x, s32 y);
+
+static inline u32 D(u8 k)
+{
+    return k;
+}
+
+void sub_080311FC(struct Cell *e, s32 mode)
+{
+    s32 pos;
+    s32 step;
+    s32 dx;
+    s32 dy;
+    u32 fill;
+    u32 alt;
+    u16 *a;
+    u32 x;
+    u16 *b;
+    u32 y;
+    u32 col;
+    s32 i;
+    u32 idx;
+    u16 *p;
+
+    a = gUnk_0807820C->l0;
+    b = gUnk_0807820C->l2;
+    x = ((u8 *)e)[0];
+    y = ((u8 *)e)[1];
+    pos = y * 64 + x;
+    step = gUnk_0807DC70[D(e->k)][0];
+    dx = gUnk_0807DC70[D(e->k)][1];
+    dy = gUnk_0807DC70[D(e->k)][2];
+
+    if (mode == 0) {
+        col = gUnk_03000E60;
+        fill = 0;
+        idx = sub_080064B0(x, y);
+        b[idx] = gUnk_03000210[e->pal].x02[e->k * 2];
+        pos += step;
+        x += dx;
+        y += dy;
+        for (i = 0; i < ((u8 *)e)[2]; i++, x += dx, y += dy, pos += step) {
+            u32 idx = sub_080064B0(x, y);
+            a[pos] = fill;
+            b[idx] = col;
+        }
+    } else {
+        do { do { do { col = gUnk_0807DC88[e->k]; } while (0); } while (0); } while (0);
+        if (mode == 2) {
+            col = gUnk_03000210[e->pal].x10[col];
+            { u32 w; u32 v = *(u32 *)e; asm("" : "=r"(w) : "0"(v)); alt = gUnk_03000210[w >> 28].x10[2]; }
+            fill = 0xF;
+            idx = sub_080064B0(x, y);
+            b[idx] = gUnk_03000210[e->pal].x00[e->k * 2];
+        } else {
+            col = gUnk_03000210[e->pal].x16[col];
+            { u32 w; u32 v = *(u32 *)e; asm("" : "=r"(w) : "0"(v)); alt = gUnk_03000210[w >> 28].x16[2]; }
+            fill = 0;
+        }
+        pos += step;
+        x += dx;
+        y += dy;
+        for (i = 0; i < ((u8 *)e)[2]; i++, x += dx, y += dy, pos += step) {
+            u32 idx = sub_080064B0(x, y);
+            u32 cur = a[pos];
+            if (cur == 0) {
+                a[pos] = fill;
+                b[idx] = col;
+            } else if (cur == fill) {
+                if (b[idx] != col) {
+                    asm("" ::: "r1");
+                    b[idx] = alt;
+                }
+            }
+        }
+    }
+}
