@@ -11,6 +11,8 @@
  * Round 13: type is pseudo 22 (prio 1.2), type << 16 a loop-hoisted pseudo (0.22): the ROM order needs type below
  * it. Using a separate `k = i` for the post-search uses (type then dies after the search): 204 (type r4, k r6);
  * a do-while level search on it: 198, register-normalised diff worse (12 vs 8). An explicit tk = type << 16: 204+.
+ * Round 14: type (pseudo 22, 36 refs from the do-while nests) must drop below type << 16 (0.22): empty asm("")
+ * fillers before asm(type) to raise its live_length (2-900): no better (198-260; fillers also stretch the others).
  */
 #include "player.h"
 

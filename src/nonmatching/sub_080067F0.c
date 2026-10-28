@@ -9,6 +9,12 @@
  * r1 as in the ROM; left only the dead r7 copy of y0 (so the sp alias takes r7 instead of r3 + spill). asm uses of y0
  * after the loops / at the end make it live in r7 or r8 but then the entry str/cmp use that register, not r1 (15-22).
  * Round 13: `y = y0; asm("" : "+r"(y))` before the loop and/or an asm use of y0 at the end: 22-26 (worse).
+ * Round 14 (13 -> 4): global priorities tuned with code-free asm uses at the end: asm(x0) (x0 just above y0), 2 empty
+ * asm("") fillers (count in y0 live_length), 5x asm(y0): y0 now gets r7 and the alias spills to r3 as in the ROM. Left:
+ * the entry str/cmp use r7 (ROM r1). In the ROM they read r1 though y0 is in r7: not reload_cse (it never replaces
+ * register operands) and combine substitutes a hard reg only into an adjacent insn; with y0 in r8 reload inheritance
+ * gives str r1 but cmp r8. A y copy with asm("+r"): local y gets r0 (adds r0, r7). Searched 0-6 asm(y0) plain/do-while,
+ * 0-2 asm(x0), 0-8 fillers on 3 loop forms: best 4.
  */
 #include "global.h"
 
@@ -29,5 +35,6 @@ u32 sub_080067F0(s32 x0, s32 y0, s32 x1, s32 y1)
         o = sub_08002390(pt, a, &c);
         if (o == 0 || o[4] != 8) return 0;
     }
+    asm("" :: "r"(x0)); asm(""); asm(""); asm("" :: "r"(y0)); asm("" :: "r"(y0)); asm("" :: "r"(y0)); asm("" :: "r"(y0)); asm("" :: "r"(y0));
     return 1;
 }

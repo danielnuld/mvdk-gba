@@ -18,7 +18,15 @@
  * the constant 1 into r8 and pg into sb). Anim loop: `struct G **pg = &gUnk_030000FC; asm("" : "+r"(pg));` gives the
  * ROM copy (adds rN, r6) but pg gets r4 (ROM r7: in the ROM r4 is busy from the anim loop to the DMAs, so every
  * register after it is shifted by one). Left: that r4, the DMA-loop giv registers, `movs r0, #0` / `adds r5, r2` order
- * at entry. */
+ * at entry.
+ * Round 14 (64 -> 46): ROM r4 is busy from before the anim loop to the DMA block (an invisible pseudo): a code-free
+ * dummy `u32 dm; do{x4} asm("" : "=l"(dm)); ... do{x4} asm("" :: "l"(dm));` (=l: low reg, 4 do-while levels for
+ * priority) before the loop / before the xC8 test takes r4; 4 empty asm("") fillers after pg's asm lower pg's priority
+ * (live_length) so it gets r7: anim loop and post-loop registers now match. asm("" :: "r"(e)) before `if (e->id >= 0)`
+ * puts e in r8 (const in sb); do-while(0) on g->x112E = 0. Left: entry `movs r0,#0`/`adds r5` order, and the DMA
+ * preheader: ROM sets j/DMA base before the g copy and loads x118/x11C late (d1 r4, x11C r6; ours r6/r4, the x11C
+ * address derived from 0x118 + 4). d1 = g->x118 moved into the for init / before x112E = 0, g re-read: worse.
+ */
 #include "global.h"
 
 struct AnimFrame {
@@ -109,7 +117,7 @@ void sub_0801B4BC(void);
 
 void sub_08028E44(void)
 {
-    u32 fill;
+    u32 fill; u32 dm;
     u16 v[1];
     struct Ent *e;
     struct AnimState *a;
@@ -125,16 +133,18 @@ void sub_08028E44(void)
         sub_0801B2CC(a->def->frames[*(s16 *)&a->xA].x8);
     fill = 0xA0;
     DMA3_SET(&fill, gUnk_03000EA0, 0x85000100);
-    { struct G **pg = &gUnk_030000FC; asm("" : "+r"(pg)); for (i = 0; i < 14; i++)
+    do { do { do { do { asm("" : "=l"(dm)); } while (0); } while (0); } while (0); } while (0);
+    { struct G **pg = &gUnk_030000FC; asm("" : "+r"(pg)); asm(""); asm(""); asm(""); asm(""); for (i = 0; i < 14; i++)
         sub_08028128(&(*pg)->anim[i]); }
     if (gUnk_030000FC->x112E != 0)
         sub_0802834C(gUnk_030000FC->x1128, gUnk_030000FC->x1124);
+    do { do { do { do { asm("" :: "l"(dm)); } while (0); } while (0); } while (0); } while (0);
     if (gUnk_030000FC->x1128->xC8 != 0)
         gUnk_030000FC->x1128->xC8(v);
     if (gUnk_030000FC->x112E != 0) {
         struct G *g = gUnk_030000FC;
         u8 *d1;
-        g->x112E = 0;
+        do { g->x112E = 0; } while (0);
         d1 = g->x118;
         { s32 n = 0x400; s32 j; for (j = 0; j < 0x400; j += n) {
             DMA3_SET(&g->x120[j], d1, 0x80000400);
@@ -143,6 +153,7 @@ void sub_08028E44(void)
             asm("" :: "r"(j));
         } }
     }
+    asm("" :: "r"(e));
     if (e->id >= 0) {
         u32 t2;
         { u32 a0 = e->x4, a1 = e->x5, a2 = e->x6;

@@ -16,7 +16,11 @@
    9-iteration loop: 200-220.
    Round 13: asm uses of a/b at entry (no effect: they are set before any use), case 0 with a block temp x (and y,
    `b = y`), case 1 with `b = y`: 148-186. In the ROM b's copy survives though b is dead (the colour loop resets
-   it), so the b * 8 arg was probably rewritten after flow (reload_cse); no C form found. */
+   it), so the b * 8 arg was probably rewritten after flow (reload_cse); no C form found.
+ * Round 14: not worked on beyond a priority dump (time spent on the other drafts); ideas from round 14 elsewhere:
+ * empty asm("") fillers lower a pseudo's priority via live_length; a dummy `asm("" : "=l"(dm))` ... `asm("" :: "l"(dm))`
+ * reserves a low register over a range (ROM registers busy with no visible use).
+ */
 #include "global.h"
 
 struct E {
