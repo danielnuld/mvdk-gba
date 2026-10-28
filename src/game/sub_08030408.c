@@ -1,17 +1,3 @@
-/* NONMATCHING: registers (18 diff lines, was 202). Round 10: `gUnk_03001724 = gUnk_030012F4 = 0;` (chained, ROM pool
- * order) and the n/base locals for the 0x5F00 entry too. Left: in the a == 2 loop ROM i=r4, i*20=r5, BC8 copy=r6,
- * pe=r7 (ours 7/4/5/6): t1 is local-allocated to r4 in the last arm, so i (shared with t0) loses r4; in the last arm
- * ROM t0/t1/table/pe = r4/r5/r6/r7. No effect or worse: do-while around pe->x3E = i / the i == 5 test / pe sets,
- * separate block-scoped t0/t1 (and pe) in the last arm (212-262), a for-loop i*20 counter, &D8[D0] forms.
- * Earlier: block-scoped e per use; one function-scope pe shared by the a == 2 loop and the last arm.
- * Round 12 (182 -> 18): t0 its own variable (i stays in the a == 2 loop only: loop alloc as in the ROM), made global
- * and top priority by `do { asm("" :: "r"(t0)); } while (0);` after the 2nd spawn (it should die at the 1st call:
- * ROM reuses r4 as scratch in block 2); `&gUnk_030001D8[gUnk_030001D0]` (base + off) in the last arm and the
- * 0x26/0x27 calls; `gUnk_030001DC = pe = ...`; n/base locals for the x38 += entry. Left: block 2 of the last arm
- * starts with a copy `adds r1, r5, #0` (the call arg) used by the first lsls, the second operand using t1 (r5); not an inline
- * parameter copy (spawn() inline, k = idx, struct Tile *t: same code); plus reload round-robin fallout (r4 vs r0).
- * Round 13: the leftover is CSE: expand_mult copies idx (454 = t1) before the lsls and ROM keeps that copy (r1, then reused as the call arg by reload_cse), ours folds it into t1. A `register s32 t1 asm("r5")` pin keeps it (6 lines, but then the add uses the copy too). Moving the t0 asm right after the 1st spawn frees r4 as in the ROM (30: the copy is then the only difference). No effect: dead &t1, idx++/idx = idx in the inline, `s32 k = t1` / asm copies, u32 idx/t1, a tb[0]/tb[1] pointer load.
- */
 #include "player.h"
 
 struct Ent {
@@ -62,6 +48,19 @@ void sub_08030264(void);
 void sub_08030058(u32 a, u32 b);
 void sub_0802FF30(void);
 void sub_080300CC(s32 flag);
+
+static inline void spawn2(struct Ent *pe, s32 idx)
+{
+    s32 c = idx;
+    struct Tile *t;
+    asm("" : "=r"(c) : "0"(c));
+    t = (struct Tile *)((((c << 2) + idx) << 3) + (u32)gUnk_0807CB68);
+    pe->x20 = (t->x04 - 0xF0) << 8;
+    pe->x24 = t->x06 << 8;
+    sub_0802FCDC(pe, c, 0, 0);
+    pe->oam.x = (u16)(pe->x28 >> 8);
+    pe->oam.y = pe->x2C >> 8;
+}
 
 static inline void spawn(struct Ent *pe, s32 idx)
 {
@@ -184,11 +183,9 @@ void sub_08030408(s32 a)
         e->oam.y = e->x2C >> 8;
         }
     } else {
+        do { t0 = gUnk_080769B0[0]; } while (0);
 
-
-        t0 = gUnk_080769B0[0];
-
-        t1 = gUnk_080769B0[1];
+        do { t1 = gUnk_080769B0[1]; } while (0);
 
         pe = &gUnk_030001D8[gUnk_030001D0];
 
@@ -200,8 +197,8 @@ void sub_08030408(s32 a)
 
         gUnk_030001D0++;
 
-        spawn(pe, t1);
         do { asm("" :: "r"(t0)); } while (0);
+        spawn2(pe, t1);
         {
         gUnk_030001DC = pe = &gUnk_030001D8[gUnk_030001D0];
 
