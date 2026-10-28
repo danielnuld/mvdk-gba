@@ -21,6 +21,9 @@
  * Beware greedy "gains" from asm on i before the loop: it spills i (emits a load). A `u8 *lv = gUnk_03001BD8`
  * pointer for the [2] tests keeps the address in r4 (1430).
  * Round 13: not worked (time).
+ * Round 14: greedy asm("" :: "r"(v)) insertion (v = f, i, q, bit, cnt, p) around the cnt loop: 180 -> 134 raw but
+ * only through junk (asm on the uninitialised i / bit spills bit, frame 0xc8): rejected. In the ROM i r6 / f r8 /
+ * &rec r5 and cnt reloaded into r5 (r5 is a function-wide spill reg, so bit was evicted from it to r8).
  */
 #include "global.h"
 

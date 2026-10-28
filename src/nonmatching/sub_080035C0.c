@@ -3,7 +3,13 @@
  * shares sp+0x44 between four spills) and the second paint of the else arm (ROM: fl + 1 in place in r6, 0x1F hoisted
  * into r6, end spilled; ours: a new register for fl + 1, 0x1F rematerialized). Round 10: not reworked (time); the map lookup has the same &gUnk_0807820C/value register
  * swap that sub_0802C31C fixed with a function-scope `struct Tbl **pt = &gUnk_0807820C` and an index variable
- * reused across lookups (`GetTile(j = row * 64 + (ii = i))`): try those first. */
+ * reused across lookups (`GetTile(j = row * 64 + (ii = i))`): try those first.
+ * Round 14 (400 -> 350): `asm("" :: "r"(a))` before `if (a->kind == 3)` raises the global priority of a (1.71 -> 1.81,
+ * above the fill w pseudo 237), so a gets r5 as in the ROM. Left: fl (89, prio 0.88) loses r6 to the else-arm put end
+ * (289, 0.91: fl is live until fl + 1, computed after end is set), so fl r7 / value r6 (ROM fl r6, value r7, end
+ * evicted to sp+0x44); an asm on fl after `b = TAB(fl)` fixes value r7 but swaps fl/c (342); pt = &gUnk_0807820C forms
+ * 420-518; fl++ / ++fl forms: no change; mark y_/x_ order variants worse; greedy asm insertion: only uninitialised-use junk.
+ */
 #include "global.h"
 
 struct XY {
@@ -141,6 +147,7 @@ s32 sub_080035C0(u8 flag)
                     continue;
                 xy.x = c->x0E;
                 xy.y = c->x0F;
+                asm("" :: "r"(a));
                 if (a->kind == 3) {
                     if (a->x0F - 8 != flag) {
                         struct XY *q = &xy;
