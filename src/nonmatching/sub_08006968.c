@@ -3,6 +3,9 @@
  * Round 11: load through h->tbl[i] and store through `*(u32 *)((u8 *)h + off + i * 4)` with `off = 0x108` set before
  * the loop keeps the two addresses apart as in the ROM, but loop.c then hoists the load's 0x108 too (30-44 lines);
  * the ROM's two rematerialised 0x108s look like one hoisted pseudo spilled by reload.
+ * Round 12: off/off2 = 0x108 locals for load/value/store (38-46), a v temp split by address-taken labels / empty asm
+ * (greedy, 28 at best from a 44 base): no better than 22. The load and value 0x108s look combined into `adds` (each
+ * reloaded with movs/lsls) while the store's is hoisted to r5.
  */
 #include "global.h"
 

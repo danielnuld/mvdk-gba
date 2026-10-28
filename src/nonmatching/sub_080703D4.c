@@ -9,7 +9,10 @@
  * (the ROM keeps 2 bl, its tails differ only by r0/r1 in the reload).
  * Round 11: calling through an s32-returning cast in one half splits the bl (80 raw) but its post-call tail still jumps
  * into the other half; not kept.
- */
+ * Round 12 (93 -> 68): an empty asm("" :: "r"(i)) after the first half's gUnk_03001E40[i]++ keeps the two halves
+ * apart (two bl as in the ROM) but drops that tail's `ldr; mov sb` reload of &gUnk_03001994 (it jumps to the loop end
+ * instead) and both calls now get an extra lsrs/lsls (s8)(u8) pair; the r8/sb swap is unchanged. slot as s32 (88),
+ * s32/u8 return prototypes (68): no better. */
 #include "player.h"
 
 extern u8 gUnk_03001994;
@@ -43,6 +46,7 @@ void sub_080703D4(void)
                     return;
                 gPlayer[slot].x48 = i;
                 gUnk_03001E40[i]++;
+                asm("" :: "r"(i));
             } else if (gUnk_03000800[i] > 600 && (s8)gUnk_03001E40[i] < 2) {
                 gUnk_03000800[i] = 0;
                 if (gUnk_0300081A[i])

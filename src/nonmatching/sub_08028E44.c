@@ -5,7 +5,13 @@
  * byte-offset form behave the same), copies g into r7 and loads d1 = x118 after i = 0; ours reduces all three, so
  * the registers around the loop differ. In the tail x/x2/one are r5/r6/r4 (ROM r6/r4/r5), and the ROM hoists the
  * constant 1 of the anim[2] loop call into r8 (ours keeps movs #1 in the loop); do-while(0) on the x, x2 statements and
- * the anim[1] call did not move them. v as a u16[1] array fixes the stack slots (v at sp+8 before fill). */
+ * the anim[1] call did not move them. v as a u16[1] array fixes the stack slots (v at sp+8 before fill).
+ * Round 12 (184 -> 144): the copy loop counts with its own j and ends its body with an empty asm("" :: "r"(j)):
+ * x920[j] is then recomputed from j each pass as in the ROM (only x120 and x11C reduced, steps ip << 1). Left: d1 /
+ * x11C giv registers swapped (r6/r4 vs ROM r4/r6) and the x11C step hoisted into sl; the anim loop does not copy the
+ * gUnk_030000FC address into r7 (ROM `adds r7, r6, #0`; &(*pg)->anim[i], anim + i, a block g, <= 13, do-while: same);
+ * the tail registers. A label after `d1 = g->x118`, i = 0 before it, d1 in the for header or between the DMAs: no
+ * better (raw greedy counts below 144 came from extra loads or uninitialised asm reads). */
 #include "global.h"
 
 struct AnimFrame {
@@ -123,12 +129,12 @@ void sub_08028E44(void)
         u8 *d1;
         g->x112E = 0;
         d1 = g->x118;
-        { s32 n = 0x400; for (i = 0; i < 0x400; i += n) {
-            DMA3_SET(&g->x120[i], d1, 0x80000400);
-            DMA3_SET(&g->x920[i], &((u16 *)g->x11C)[i], 0x80000400);
+        { s32 n = 0x400; s32 j; for (j = 0; j < 0x400; j += n) {
+            DMA3_SET(&g->x120[j], d1, 0x80000400);
+            DMA3_SET(&g->x920[j], &((u16 *)g->x11C)[j], 0x80000400);
             d1 += 0x800;
+            asm("" :: "r"(j));
         } }
-
     }
     if (e->id >= 0) {
         { u32 a0 = e->x4, a1 = e->x5, a2 = e->x6;

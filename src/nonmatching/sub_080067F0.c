@@ -4,7 +4,10 @@
  * Round 11: `for (pt[1] = y = y0; y < y1; y = pt[1] += 8)` with plain for loops gives 21 lines: mov sp copy after the guard,
  * x0 r6 / x1 r4 as in the ROM; left: no r7 copy of y0, so y1 takes r7 and the sp copy r5 instead of a spill. y0 needs a
  * high-priority global pseudo (beats y1 and the LO_REGS-only sp copy, which then spills): asm("" :: "r"(y0)) x3 after the
- * loop does that (15 lines) but then the first str/cmp use r7, not r1. */
+ * loop does that (15 lines) but then the first str/cmp use r7, not r1.
+ * Round 12 (21 -> 13): asm("" :: "r"(y1)) at the top of the outer loop body: x0 r6 / x1 r4 / y1 r5 and the str/cmp on
+ * r1 as in the ROM; left only the dead r7 copy of y0 (so the sp alias takes r7 instead of r3 + spill). asm uses of y0
+ * after the loops / at the end make it live in r7 or r8 but then the entry str/cmp use that register, not r1 (15-22). */
 #include "global.h"
 
 u8 *sub_08002390();
@@ -13,6 +16,7 @@ u32 sub_080067F0(s32 x0, s32 y0, s32 x1, s32 y1)
     s32 pt[2]; s32 a[2]; s32 b; s32 c; u8 *o;
     s32 y;
     for (pt[1] = y = y0; y < y1; y = (pt[1] += 8)) {
+        asm("" :: "r"(y1));
         for (pt[0] = x0; pt[0] < x1; pt[0] += 8) {
             o = sub_08002390(pt, a, &b);
             if (o == 0 || o[4] != 8) return 0;

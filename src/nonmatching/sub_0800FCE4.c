@@ -4,7 +4,9 @@
  * them (the zext now sets 24, 22 = 24) and rewrites only its own path, so a == 1 ends on the copy. The ROM's dead
  * `adds r7, r3` looks like a copy whose uses reload_cse_regs rewrote (same basic block). Tried empty asm ("r"(a)) /
  * address-taken labels at the top, before a == 0 and between the a == 4 / a == 1 tests: 2-30 lines; permuter 600 s:
- * only behaviour-changing outputs. */
+ * only behaviour-changing outputs.
+ * Round 12: greedy empty-asm ("+r"/"r" on a, b, c) and address-taken label insertion at 37 points: never below 2;
+ * u32 a_ / u8 a_ with `u8 a = a_;` copies: 8-30. */
 #include "global.h"
 
 struct Slot {

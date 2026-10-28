@@ -2,7 +2,12 @@
  * Round 10: an aliased extern (`extern const u8 gUnk_0865732Cb[] asm("gUnk_0865732C");`) for the 2nd or 3rd sprite's
  * source makes ctrl global as in the ROM (r8, built by adds r2,#0x1e, 0865732C reloaded each time) but swaps dy and the
  * gUnk_030003EC address (ours sb/sl, ROM sl/sb) and the 086573AC/06010000 low registers: 146; do-while on the .y lines,
- * dy as s16/s32/u32, .LCn pad inlines and a greedy do-while pass on it gave nothing. */
+ * dy as s16/s32/u32, .LCn pad inlines and a greedy do-while pass on it gave nothing.
+ * Round 12 (98 -> 54): `u32 ctrl` set right after the first DMA, kept live there by an empty asm("" :: "r"(ctrl)), used
+ * by the three 0x84000020 DMAs: ctrl is now a global pseudo in r8 as in the ROM, but loaded from the pool (`ldr r3;
+ * mov r8, r3`) where the ROM builds it with `adds r2, #0x1e` (reload_cse_move2add of a reload into r2), and
+ * gUnk_0865732C still stays in sb (ROM: reloaded each time, sb = &gUnk_030003EC). Without the asm, ctrl assigned
+ * in the call, an address-taken label anywhere + asm later, or the aliased extern on top (106): no better. */
 #include "player.h"
 
 extern s32 gUnk_030009C4;
@@ -37,6 +42,7 @@ extern const u8 gUnk_0851F568[];
 void sub_08058D30(u16 *oamIndex, u16 *tileNum, u16 *vramOffset)
 {
     u16 dy = 0xFFED;
+    u32 ctrl;
 
     if (gUnk_030009C4 == 0x1F && !(gUnk_030019A0 & 0x10000000))
         return;
@@ -51,32 +57,59 @@ void sub_08058D30(u16 *oamIndex, u16 *tileNum, u16 *vramOffset)
             dy = 0xFFF2;
     }
 
+
     DMA3_SET(gUnk_08657324, &gUnk_03000EA0[*oamIndex], 0x84000002);
-    DMA3_SET(gUnk_086573AC, 0x06010000 + *vramOffset, 0x84000020);
+    ctrl = 0x84000020;
+    asm("" :: "r"(ctrl));
+
+    DMA3_SET(gUnk_086573AC, 0x06010000 + *vramOffset, ctrl);
+
     gUnk_03000EA0[*oamIndex].tileNum += *tileNum;
+
     gUnk_03000EA0[*oamIndex].x = gUnk_030003E8 - (gUnk_030012A0 >> 1) + 0x35;
+
     gUnk_03000EA0[*oamIndex].y = gUnk_030003EC - (gUnk_03001710 >> 1) + dy;
+
     (*oamIndex)++;
+
     *tileNum += 4;
+
     *vramOffset += 0x80;
 
+
     DMA3_SET(gUnk_08657324, &gUnk_03000EA0[*oamIndex], 0x84000002);
-    DMA3_SET(gUnk_0865732C, 0x06010000 + *vramOffset, 0x84000020);
+
+    DMA3_SET(gUnk_0865732C, 0x06010000 + *vramOffset, ctrl);
+
     gUnk_03000EA0[*oamIndex].tileNum += *tileNum;
+
     gUnk_03000EA0[*oamIndex].x = gUnk_030003E8 - (gUnk_030012A0 >> 1) + 0x35;
+
     gUnk_03000EA0[*oamIndex].y = gUnk_030003EC - (gUnk_03001710 >> 1) - 0x20 + dy;
+
     (*oamIndex)++;
+
     *tileNum += 4;
+
     *vramOffset += 0x80;
 
+
     DMA3_SET(gUnk_08657324, &gUnk_03000EA0[*oamIndex], 0x84000002);
-    DMA3_SET(gUnk_0865732C, 0x06010000 + *vramOffset, 0x84000020);
+
+    DMA3_SET(gUnk_0865732C, 0x06010000 + *vramOffset, ctrl);
+
     gUnk_03000EA0[*oamIndex].tileNum += *tileNum;
+
     gUnk_03000EA0[*oamIndex].x = gUnk_030003E8 - (gUnk_030012A0 >> 1) + 0x35;
+
     gUnk_03000EA0[*oamIndex].y = gUnk_030003EC - (gUnk_03001710 >> 1) - 0x40 + dy;
+
     (*oamIndex)++;
+
     *tileNum += 4;
+
     *vramOffset += 0x80;
+
 
     if (gUnk_030003C8 == 1) {
         DMA3_SET(gUnk_0854337C, &gUnk_03000EA0[*oamIndex], 0x84000002);
