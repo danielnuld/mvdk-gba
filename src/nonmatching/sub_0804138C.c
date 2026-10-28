@@ -25,6 +25,10 @@
  * makes z global (r5 as in the ROM; as a local it took r3 and pushed the table into r5). Left: t (46) takes r3 and
  * the table r4 (ROM t r4, table r3), the oam DImode copy in r0:r1 (ROM r2:r3, a in r1), zero sets scheduled
  * together (ROM: movs r5, #0 before the x58 store). z set before the x58 store: 162 raw / 24 normalised.
+ * Round 18 (unchanged, 168): the tail differs only because t is r3 and the table r4 (ROM: table r3, t r4: with t in r4
+ * the e copies reload into r0-r3 each time, ours keeps one r4 copy). Global order: t (46, 36 refs, prio 1.27) is
+ * allocated long before the table (289, 17 refs, 0.34) and i (43, 0.76); the ROM needs i, table, t. Dropping the
+ * 9-level nest on t's post-search set: 208; the nest on the loop inits (table refs 33, 0.83, still below t): 206-212.
  */
 #include "player.h"
 

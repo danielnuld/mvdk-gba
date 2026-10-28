@@ -22,6 +22,14 @@
  * pseudos live there, zero-use call-used regs first): ud (weighted refs 7) > keep (5) so r7 always wins over r5;
  * keep 2-level do-while (refs 6+) instead evicts locals (78), ud plain asm (refs 3) loses r5 in global (56-70).
  * scratch/gccdbg in agent5 had a reload1.c patched to print those per-insn uses (RDBG=1).
+ * Round 18 (unchanged, 34): RDBG measured: uses(reg r) = REG_N_REFS * (12 - r) for r0-r7 (count_pseudo counts each
+ * live pseudo once per hard reg above it). At the w insn (121) and the lo insn (207) the candidates are r7 keep 4*5=20,
+ * r6 x 4*6=24, r4 hi 3*8=24, r0 ua 2*12=24, r5 ud 4*7=28: the cheapest (r7) wins at both insns in the same pass, so
+ * ud is never evicted; the ROM needs r7 at 121 and r5 at 207 with keep and ud live at both, impossible with constant
+ * refs. Tried: keep 3-level do-while (refs 6: evicts ua/x instead, 78-90), ud refs 2/3, asm(ua) after its set (34, no
+ * change), lo computed before hi (84), volatile keep and/or ud with or without py replaced by direct reads (74-96).
+ * Final-pass reload regs are round-robin over the free spill regs, so with ud in memory the k copy (196) would get r5
+ * and the ud reload (260) r7 as in the ROM: the only missing piece is ud's eviction (or a global-MEM ud).
  */
 #include "global.h"
 

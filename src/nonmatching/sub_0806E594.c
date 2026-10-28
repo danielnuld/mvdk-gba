@@ -22,6 +22,7 @@
  * h with direct gUnk_03001D70 tests: 598 (no asm, h then is the constant itself, reloaded from sp+0xc in the tests);
  * with asm("" : "+r"(h)) at its init the split appears (tests use a separate r1 load) but the copy is loaded first
  * and the frame grows to 0x30 (640, normalised 162); also the x94 tests direct: 585/217. Unchanged.
+ * Round 18: not worked (time).
  */
 #include "player.h"
 

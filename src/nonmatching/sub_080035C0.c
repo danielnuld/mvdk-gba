@@ -18,6 +18,9 @@
  * (frame 0x50, an extra ldr/str copy after the loop) and the increment comes before loop.c's hoisted `mov r8, r2`
  * (ROM after it, as if the increment were hoisted out of the loop too). Tried: fl = putI(...) in place (388), out
  * pointer *pf = f + 1 (308), f++ in the for init, put(b = TAB(fl++), ...) (352: increment right after the TAB load).
+ * Round 18 (unchanged, 306 raw / 8 normalised): the ROM's `adds r6, #1` sits after the loop-hoisted invariants, so
+ * fl + 1 was probably written inside the first put loop of the else arm (loop.c hoists it in body order); no
+ * code-free way found to put it there (an asm use inside the loop keeps it live in a register over the loop).
  */
 #include "global.h"
 
