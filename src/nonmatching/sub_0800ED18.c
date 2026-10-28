@@ -27,6 +27,12 @@
  * no register, b2 sl). Theory: the ROM's k was local in r5 above b2 in priority, kicked out by the r5 spill with no
  * retry register, while b2 got sl. Tried: fillers around b2, do-while(0) levels on the 0x200 adds (46-172), an "=h"
  * dummy (136), no k (46), k with "r" use (36).
+ * Round 17 (36 -> 28, normalised 16): asm("" :: "r"(b2)) after *b = b2. Dumps: everything is local-alloc
+ * (one block); k is local (5 refs/152 insns, lowest priority) and gets sl, b2 local r5 is kicked by the r5 spill
+ * and its retry finds no register. Tried: many "g"(k) uses (k then takes a low reg, b1/b2 shuffle: 54-168), +b1 refs,
+ * b2 set twice (no change), b2 global via an address-taken label after the call (b2 crosses the call: MEM, 150)
+ * or mid-function (everything turns global, 268-286), greedy g(k)/b1/b2/a1/filler insertion (28 local min).
+ * ROM order needs zero r8, ctrl sb before b2 in local alloc (b2 then sl) with k no register.
  */
 #include "global.h"
 
@@ -97,7 +103,7 @@ void sub_0800ED18(u16 *a, u16 *b)
     P32(0x28) = (u16)a1;
     DMA3_SET(gUnk_082E84DC, v6 + *b, ctrl);
     b2 = b1 + 0x200;
-    *b = b2;
+    *b = b2; asm("" :: "r"(b2));
     a2 = a1 + 0x10;
     P32(0x2C) = (u16)a2;
     DMA3_SET(gUnk_082E8A58, v6 + *b, ctrl);

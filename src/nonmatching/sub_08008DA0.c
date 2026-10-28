@@ -16,6 +16,9 @@
  * asm("" :: "r") over t,k,b,i,e,o: no gain; do-while on the B6C updates lifts it above 0x100 but e keeps r7 (98).
  * Round 16: only re-analysed (time spent on sub_0803393C / sub_080035C0 / sub_080386DC). In the Round 14 asm "+r"(pa)
  * form the 0x97 constant and the 1A1C/A9E pointers are REG_EQUIV pseudos left in MEM; unchanged.
+ * Round 17 (90 -> 90, normalised 24 -> 20): Round 14 pa form (pa hoisted, ROM sl) plus greedy asm uses of pa and
+ * k at the body top; b (6 refs/77) is now the spilled global instead of the x82 address. The x82 address as a
+ * variable d (*(d = &b->x82[i]) = ..., with or without a "g" use in a later block to make it global): 156-164.
  */
 #include "global.h"
 
@@ -51,8 +54,12 @@ void sub_08008DA0(void)
         do {
             s32 *p;
             s32 *e;
+            u32 *pa = &gUnk_03001A1C;
             u32 o = i << 2;
+            asm("" :: "r"(pa));
+            asm("" : "+r"(pa));
             p = b->x9C;
+            asm("" :: "r"(k));
             e = (s32 *)(o + (u32)p);
             if (*e <= 0x100) {
                 t = *e;
@@ -66,7 +73,7 @@ void sub_08008DA0(void)
                     else
                         gUnk_03000B6C += 1000;
                     if (i == gUnk_030019AC->x34 - 1)
-                        gUnk_03001A1C |= 0x4300;
+                        *pa |= 0x4300;
                 }
             }
             k -= 13;

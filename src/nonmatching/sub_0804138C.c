@@ -19,6 +19,12 @@
  * index is not strength-reduced (u8 i is no biv); `do { t = table; } while (0); for (...; i++, t++)` plain: 256 with the
  * same register-normalised diff as this draft (12), hc.py do-while levels on it: 210. A `tbl` local for the table
  * (init at the top / before the anim test): t merges into tbl, 284. Not kept.
+ * Round 17 (198 -> 168, normalised 12 -> 20): the ROM has two zeros (SI r5 for x5A/x38/x3C/x08, QI sb for x0C/x02):
+ * u32 z / u8 zb each set to 0 through asm("" : "+r") after the x59 store; asm("" :: "r"(type)) at the end (type now r7 as
+ * in the ROM); asm("" :: "r"(z)) after the x1C store; an address-taken label + asm("" :: "g"(z)) before the call
+ * makes z global (r5 as in the ROM; as a local it took r3 and pushed the table into r5). Left: t (46) takes r3 and
+ * the table r4 (ROM t r4, table r3), the oam DImode copy in r0:r1 (ROM r2:r3, a in r1), zero sets scheduled
+ * together (ROM: movs r5, #0 before the x58 store). z set before the x58 store: 162 raw / 24 normalised.
  */
 #include "player.h"
 
@@ -85,6 +91,8 @@ u8 sub_0804138C(u8 type, s16 anim, u16 x, u16 y)
     struct Effect *e = gUnk_03000330;
     const struct EffectType *t;
     struct EffectAnim *a;
+    u32 z;
+    u8 zb;
 
     if (type > 0x12)
         goto fail;
@@ -115,7 +123,9 @@ u8 sub_0804138C(u8 type, s16 anim, u16 x, u16 y)
     e = &gUnk_03000330[slot];
     e->x58 = 1;
     do { e->x59 = 1; } while (0);
-    do { do { do { do { do { do { do { do { do { do { do { do { do { do { do { do { do { do { do { do { e->x5A = 0; } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0);
+    z = 0; asm("" : "+r"(z));
+    zb = 0; asm("" : "+r"(zb));
+    do { do { do { do { do { do { do { do { do { do { do { do { do { do { do { do { do { do { do { do { e->x5A = z; } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0);
     do { do { do { do { do { do { do { do { do { t = &gUnk_08707E30[type]; } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0);
     do { do { do { a = &t->x00[anim]; } while (0); } while (0); } while (0);
     e->x2D = slot;
@@ -124,6 +134,7 @@ u8 sub_0804138C(u8 type, s16 anim, u16 x, u16 y)
     do { e->x06 = t->x0A; } while (0);
     e->x18 = x << 8;
     e->x1C = y << 8;
+    asm("" :: "r"(z));
     e->x10 = e->x20 = x << 8;
     e->x14 = e->x24 = y << 8;
     do { do { do { e->oam = *a->x08; } while (0); } while (0); } while (0);
@@ -135,12 +146,14 @@ u8 sub_0804138C(u8 type, s16 anim, u16 x, u16 y)
     e->x54 = a->x0C;
     e->x50 = (u32)a->x08;
     e->x48 = a->x00;
-    e->x38 = 0;
-    e->x3C = 0;
-    e->x0C = 0;
-    e->x02 = 0;
-    e->x08 = 0;
+    e->x38 = z;
+    e->x3C = z;
+    e->x0C = zb;
+    e->x02 = zb;
+    e->x08 = z;
+    asm("" :: "X"(&&L1)); L1: asm("" :: "g"(z));
     sub_08041B28(e);
     gUnk_03000334++;
+    asm("" :: "r"(type));
     return slot;
 }

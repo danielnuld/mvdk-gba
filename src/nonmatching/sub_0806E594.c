@@ -17,6 +17,11 @@
  * stored to sp+0xc and reused from r1 in the next block; ours r8/sb, no spill), frame 0x18 vs 0x14 (the tail's
  * `1724 - 0x38` temp at sp+0x14 vs 0x10), most of the remaining raw diff is pool offsets. A function-wide
  * `struct HudState *h` on top of this spills h to sp+0xc but is worse (598 raw, normalised 146; with asm "+r": 629).
+ * Round 17: the ROM entry is two pseudos: the constant &gUnk_03001D70 in r1 (reused by the x90/x94 tests in the
+ * next blocks) and a copy of it spilled to sp+0xc (str r1 after the DF4 load) used by everything later. Function-wide
+ * h with direct gUnk_03001D70 tests: 598 (no asm, h then is the constant itself, reloaded from sp+0xc in the tests);
+ * with asm("" : "+r"(h)) at its init the split appears (tests use a separate r1 load) but the copy is loaded first
+ * and the frame grows to 0x30 (640, normalised 162); also the x94 tests direct: 585/217. Unchanged.
  */
 #include "player.h"
 
