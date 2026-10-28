@@ -20,6 +20,12 @@
  * so pseudo 38 was most likely local-allocated to r5 and evicted by reload (r5 spill reg, `ldr r5, =` rematerialised),
  * not unallocated. Function-scope `u16 *py` + asm("" :: "g"(py)) at the end: 180; asm "g"(w) at the end: 164. Unchanged.
  * Round 17: not worked (time spent on sub_080386DC / sub_08004634).
+ * Round 18 (unchanged, 128 raw / 12 register-normalised): `s32 w = 0x140` declared before the x/y loads makes w
+ * conflict with every block-0 local, so it gets no register and is rematerialised per use as in the ROM (`movs
+ * r7, #0xa0; lsls` / `movs r3, ...`), but then x stays in r7 (the ROM spills it: its r7 is the y load temp), d is
+ * no longer copied to sb and the frame shrinks to 8: 168 raw / 24. A block-0 dummy `=l` occupant (asm at the
+ * top, use before the x part) lands in r4 but shifts x into r8: 164-176. The ROM's block-0 locals (x temp r5,
+ * zero r6, &03001710 r5, zero r3, y temp r7) all avoid r4, which only ptrX occupies: still unexplained.
  */
 #include "global.h"
 

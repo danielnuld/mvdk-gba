@@ -36,6 +36,20 @@
  * the x118 giv then steps by the constant 0x800 inside the loop and its load lands after the hoisted constants, as in
  * the ROM, but x11C[k] stays unreduced (sl + k << 1) and k is kept (130); k += n: 84; a byte-offset k for x118
  * (g->x118 + k, k += 0x800): k not reduced (132). Not kept.
+ * Round 18 (46 -> 34 raw, 6 register-normalised): the DMA loop now has the ROM preheader and body. Mechanism (loop.c
+ * runs twice, cse2 after both): the x118 destination indexes a second biv k (k += n; n is a local assigned inside the
+ * body between the dst store and the ctrl store, so its hoisted copy lands after &x118 and before the ctrl constant
+ * as in the ROM); k's only use is that giv, so pass 1 reduces it and eliminates k, and pass 2 hoists its step
+ * (n << 1) into the preheader, where cse2 folds it to 0x800 and update_equiv_regs moves it back next to its single
+ * use (the ROM's in-loop `movs #0x80; lsls #4; adds`). x120[j] and x11C[j] must both be reduced in pass 2 (their
+ * n << 1 steps stay in the loop and cse2 merges them into one lsls): x11C's address chain is "not safe" in pass 1
+ * because g is re-read from gUnk_030000FC in the body (PRE turns that into the ROM's late `adds r7, r3` copy), and
+ * x120's base (g + 0x120, life 1) is moved only in pass 2 and only while the loop is <= 26 insns (threshold = 2 *
+ * (1 + 12 non-fixed regs); every move lowers it by 3, so x920's base is never moved): the old asm("" :: "r"(j)) had
+ * to go (it was the 27th insn). Left: the loop registers (ROM x118 r4, j r5, x11C r6, g r7; ours r5/r7/r4/r6). By
+ * priority j (refs 9, live 76: live_length counts notes too) can never precede x11C (2*7/22 = .64), so the ROM order
+ * must come from global.c's find_reg tie-break (register least used by local pseudos), not from lowest-free; not
+ * pursued. Permuter "better" outputs (17530) cache gUnk->anim across calls: behaviour change, discarded.
  */
 #include "global.h"
 
@@ -153,14 +167,16 @@ void sub_08028E44(void)
         gUnk_030000FC->x1128->xC8(v);
     if (gUnk_030000FC->x112E != 0) {
         struct G *g = gUnk_030000FC;
-        u8 *d1;
         do { g->x112E = 0; } while (0);
-        d1 = g->x118;
-        { s32 n = 0x400; s32 j; for (j = 0; j < 0x400; j += n) {
-            DMA3_SET(&g->x120[j], d1, 0x80000400);
-            DMA3_SET(&g->x920[j], &((u16 *)g->x11C)[j], 0x80000400);
-            d1 += 0x800;
-            asm("" :: "r"(j));
+        { s32 j, k, n; for (j = 0, k = 0; j < 0x400; j += n) {
+            volatile u32 *dma = (volatile u32 *)0x040000D4;
+            dma[0] = (u32)&gUnk_030000FC->x120[j];
+            dma[1] = (u32)&((u16 *)gUnk_030000FC->x118)[k];
+            n = 0x400;
+            dma[2] = 0x80000400;
+            dma[2];
+            DMA3_SET(&gUnk_030000FC->x920[j], &((u16 *)gUnk_030000FC->x11C)[j], 0x80000400);
+            k += n;
         } }
     }
     asm("" :: "r"(e));

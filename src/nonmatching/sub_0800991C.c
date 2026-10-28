@@ -7,6 +7,10 @@
  * value; the symbol in a register gives `adds r0, rB, #0; adds r0, #0x69` and the loop is > 26 insns so loop.c leaves
  * the life-1 adds inside). Field forms (&hs->x69[i], a function-wide hs, fr = tm - 6, fr first): 427-483. Left:
  * registers only (base r5 / i r7 vs ROM r6 / r5 in the loops; the flags & 1 block as in round 16; store order).
+ * Round 18 (376 -> 348 raw, 134 -> 116 register-normalised): the shift counts `x61 >> gUnk_030019AC->x34` and
+ * `1 << x34` lose their (u8) casts (the ROM does `movs #0; ldrsb` then asrs/lsls: a plain s8 load; the cast gave
+ * ldrb); the tick loops store the 0 first (`{ u8 zero = 0; *fr = *fr + 1; *tm = zero; }`: the ROM's
+ * `movs r1, #0; strb; strb`). Left: per-block registers (flags & 1 block, loop base/counter, hoisted constants).
  */
 #include "global.h"
 
@@ -317,8 +321,8 @@ void sub_0800991C(void)
                         if (*tm < gUnk_08587E38[*fr].b) {
                             *tm = *tm + 1;
                         } else {
-                            *fr = *fr + 1;
-                            *tm = 0;
+                            { u8 zero = 0; *fr = *fr + 1;
+                            *tm = zero; }
                             if (*fr == 7) gUnk_03000A10.x9C[i] = 0;
                             if (*fr > 0x1F) {
                                 *fr = 0;
@@ -333,9 +337,9 @@ void sub_0800991C(void)
             gUnk_03000A10.xB4++;
         } else {
             if (gUnk_03001A1C & 0x10000000) {
-                if (((gUnk_03000A10.x61 >> (u8)gUnk_030019AC->x34) & 1) == 0) {
+                if (((gUnk_03000A10.x61 >> gUnk_030019AC->x34) & 1) == 0) {
                     gUnk_03000A10.x54 = 0x1E;
-                    gUnk_03000A10.x61 |= 1 << (u8)gUnk_030019AC->x34;
+                    gUnk_03000A10.x61 |= 1 << gUnk_030019AC->x34;
                     gUnk_03000A10.x63[gUnk_030019AC->x34] = 0;
                     gUnk_03000A10.x69[gUnk_030019AC->x34] = 0;
                 }
@@ -373,8 +377,8 @@ void sub_0800991C(void)
                         if (*tm < gUnk_08587E38[*fr].b) {
                             *tm = *tm + 1;
                         } else {
-                            *fr = *fr + 1;
-                            *tm = 0;
+                            { u8 zero = 0; *fr = *fr + 1;
+                            *tm = zero; }
                             if (*fr > 0x1F) {
                                 *fr = 0;
                                 gUnk_03000A71 &= ~(1 << i);
@@ -385,9 +389,9 @@ void sub_0800991C(void)
                 } while (i < *np);
             }
             if (gUnk_03001A1C & 0x20000000) {
-                if (((gUnk_03000A10.x62 >> (u8)gUnk_03001C78->x34) & 1) == 0) {
+                if (((gUnk_03000A10.x62 >> gUnk_03001C78->x34) & 1) == 0) {
                     gUnk_03000A10.x58 = 0x1E;
-                    gUnk_03000A10.x62 |= 1 << (u8)gUnk_03001C78->x34;
+                    gUnk_03000A10.x62 |= 1 << gUnk_03001C78->x34;
                     gUnk_03000A10.x6F[gUnk_03001C78->x34] = 0;
                     gUnk_03000A10.x75[gUnk_03001C78->x34] = 0;
                 }
