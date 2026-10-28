@@ -29,6 +29,13 @@
  * merges y1 into y (r3, highest priority after the count). Tried: asm("+r"(y1)) (separate pseudo, still r3 by
  * preference), fillers after the inner loop / after y = y1, do-while levels on k/x/y1 (they also raise y), asm(k)
  * uses after the inner loop, natural map[(y << 6) + x] inner loop (128): none better.
+ * Round 17 (114 -> 106): the rect fill is a static inline rect(pp, w, hg, res) called as rect(pp, sub_08040D94(id),
+ * sub_08040DCC(id), res): inlined bodies get constants folded into the insn (integrate.c subst_constants), so
+ * 0x600C is a literal in `g + 0x600C` and reload materialises it inside the inner loop (`ldr r5, [pc]`) as the ROM,
+ * while the symbol load is hoisted only to the inner preheader (r6); the non-inline form always makes a const pseudo
+ * that loop.c hoists (threshold 26 > loop size). Left: registers only (ROM k r3, w r4, x0 r7, y r1, y1 sl; ours y r3
+ * first by priority, k r4, x0 r5, w sl; y/y1 always merged). Tried: y = y1 form, asm("+r"(y1)) (134), asm use of id
+ * after the loop (160), natural map[(y << 6) + x] (giv, 144), row() inline, param order: all 106 or worse.
  */
 #include "global.h"
 
@@ -105,6 +112,21 @@ static inline void place(struct Hdr *h)
     }
 }
 
+static inline void rect(struct Pos *pp, s32 w, s32 hg, s32 res)
+{
+    s32 x0;
+    s32 y;
+    do { x0 = pp->x; y = pp->y; } while (0);
+    w += x0;
+    hg += y;
+    for (; y < hg; y++) {
+        s32 k = (y << 6) + x0;
+        s32 x = x0;
+        for (; x < w; x++, k++)
+            ((struct Gfx *)gUnk_0807820C)->map[k] = res;
+    }
+}
+
 void sub_08005FA0(void)
 {
     put(gUnk_030008DC, &gUnk_0807822C);
@@ -161,20 +183,7 @@ void sub_08005FA0(void)
                 u32 hh = sub_08040E04(id);
                 s32 res = sub_08001CE0(pp, ((hh & 0xFF) << 7) | id | 0x8000, sub_08038BA4(hh));
                 if (res >= 0) {
-                    s32 w = sub_08040D94(id);
-                    s32 h0 = sub_08040DCC(id); s32 hg;
-                    s32 x0;
-                    s32 y, y1;
-                    do { x0 = pp->x; y = pp->y; } while (0);
-                    w += x0;
-                    hg = h0 + y;
-                    for (; y < hg; y = y1) {
-                        s32 k = (y << 6) + x0;
-                        s32 x = x0;
-                        y1 = y + 1;
-                        for (; x < w; x++, k++)
-                            ((struct Gfx *)gUnk_0807820C)->map[k] = res;
-                    }
+                    rect(pp, sub_08040D94(id), sub_08040DCC(id), res);
                 } else {
                     sub_08039B64(id);
                     goto end;

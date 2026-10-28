@@ -1,7 +1,13 @@
 /* NONMATCHING: logic complete. The 0x20000 search is a plain for loop with break (loop.c then moves the found block before the loop, as in the ROM). Left: register allocation and loop-invariant hoisting in the four x63/x69-style tick loops (ROM keeps &gUnk_03000A10 in r6 and recomputes +0x69 / -6 inside the loops, ours hoists them into high registers), the store order *fr then *tm (ROM loads the 0 first), and the tail of the function
  * Round 16: structure already matches (same insn count; 340 pool/branch-normalised diff lines, 266 register-normalised):
  * what is left is register allocation per block. flags & 1 block: ROM f (gUnk_030008E4 byte) in ip and &gUnk_030008E4
- * in r7 (reusing the constant-1 register), ours f r4 / pointer r8; a block-scoped `u8 *pf` for all E4 accesses: 348.  */
+ * in r7 (reusing the constant-1 register), ours f r4 / pointer r8; a block-scoped `u8 *pf` for all E4 accesses: 348.
+ * Round 17 (748 -> 376): the four tick loops now have the ROM insns: per body `u8 *hs = (u8 *)&gUnk_03000A10; u8 *tm =
+ * hs + 0x69 + i; u8 *fr = hs + 0x63 + i;` (tm first: cse rewrites hs + 0x63 as (hs + 0x69) - 6 through the related
+ * value; the symbol in a register gives `adds r0, rB, #0; adds r0, #0x69` and the loop is > 26 insns so loop.c leaves
+ * the life-1 adds inside). Field forms (&hs->x69[i], a function-wide hs, fr = tm - 6, fr first): 427-483. Left:
+ * registers only (base r5 / i r7 vs ROM r6 / r5 in the loops; the flags & 1 block as in round 16; store order).
+ */
 #include "global.h"
 
 struct HS {
@@ -273,8 +279,9 @@ void sub_0800991C(void)
         i = 0;
         do {
             if ((gUnk_03000A71 >> i) & 1) {
-                u8 *fr = &gUnk_03000A10.x63[i];
-                u8 *tm = &gUnk_03000A10.x69[i];
+                u8 *hs = (u8 *)&gUnk_03000A10;
+                u8 *tm = hs + 0x69 + i;
+                u8 *fr = hs + 0x63 + i;
                 if (*tm < gUnk_08587E38[*fr].b) {
                     *tm = *tm + 1;
                 } else {
@@ -304,8 +311,9 @@ void sub_0800991C(void)
             if (i < gUnk_03001BA0) {
                 do {
                     if ((gUnk_03000A10.x61 >> i) & 1) {
-                        u8 *fr = &gUnk_03000A10.x63[i];
-                        u8 *tm = &gUnk_03000A10.x69[i];
+                        u8 *hs = (u8 *)&gUnk_03000A10;
+                        u8 *tm = hs + 0x69 + i;
+                        u8 *fr = hs + 0x63 + i;
                         if (*tm < gUnk_08587E38[*fr].b) {
                             *tm = *tm + 1;
                         } else {
@@ -359,8 +367,9 @@ void sub_0800991C(void)
             if (i < *np) {
                 do {
                     if ((gUnk_03000A71 >> i) & 1) {
-                        u8 *fr = &gUnk_03000A10.x63[i];
-                        u8 *tm = &gUnk_03000A10.x69[i];
+                        u8 *hs = (u8 *)&gUnk_03000A10;
+                        u8 *tm = hs + 0x69 + i;
+                        u8 *fr = hs + 0x63 + i;
                         if (*tm < gUnk_08587E38[*fr].b) {
                             *tm = *tm + 1;
                         } else {
@@ -390,8 +399,9 @@ void sub_0800991C(void)
             i = 0;
             do {
                 if ((gUnk_03000A72 >> i) & 1) {
-                    u8 *fr = &gUnk_03000A10.x6F[i];
-                    u8 *tm = &gUnk_03000A10.x75[i];
+                    u8 *hs = (u8 *)&gUnk_03000A10;
+                    u8 *tm = hs + 0x75 + i;
+                    u8 *fr = hs + 0x6F + i;
                     if (*tm < gUnk_08587E38[*fr].b) {
                         *tm = *tm + 1;
                     } else {
