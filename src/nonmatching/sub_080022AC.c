@@ -19,6 +19,15 @@
  * Round 15: address-taken labels at every subset (1-3) of the tail statement boundaries (cx, cy, dx, out[0], dy,
  * out[1]): 32 at best (the current one); a label after cy plus 0-3 do-while(0) levels on each box[1]/box[3] clamp,
  * with/without the out[1] label: 68+ (cx/cy global but hl is no longer spilled and size moves to r7).
+ * Round 16: `asm("" :: "r"(cx))` x2 + `asm("" :: "r"(cy))` x2 right after L make cx/cy globals (refs 4) with no other
+ * change (32 -> 26, kept: the tail now differs only by cx/cy in r3/r4 and box[1]/box[3] in r7/r6, ROM the reverse);
+ * + 24-27 asm("") fillers between L and those uses drop cx/cy (.174/.167) below
+ * box[1] and give cx r6 / cy r7 as in the ROM, but then box[3] takes r3 (ROM r4) and the entry changes (pt ip, size r6,
+ * hl in sb: 68); do-while 0-3 levels on the box[1]/box[3] clamps on top: 44 at best. asm "+r" on cx/cy: no change.
+ * Tail fully right (54 raw): 2 do-while(0) levels on the box[1] clamp, 3 cx uses + 2 cy uses after L, 12 fillers
+ * after L (prio box1 .53 > box3 .29 > cx .27 > cy .23): box r3/r4, cx r6, cy r7. Then size takes r7 and wl r6 (they
+ * do not conflict with cy/cx), so out and hl get sl/sb; the ROM spills them (sp+0x20/0x24) with size ip, pt r8, wl sl:
+ * r6/r7 must be unavailable to size and wl there (unknown why; no preferences listed).
  */
 #include "global.h"
 
@@ -58,6 +67,7 @@ s32 sub_080022AC(s32 *box, s32 *pt, u16 *size, s32 *out)
         out[0] = dx;
         dy = cy - (box[1] + (box[3] - box[1]) / 2);
         asm("" :: "X"(&&L)); L: ;
+        asm("" :: "r"(cx)); asm("" :: "r"(cx)); asm("" :: "r"(cy)); asm("" :: "r"(cy));
         out[1] = dy;
         return dx * dx + dy * dy;
     }

@@ -25,6 +25,14 @@
  * ins r7 (ROM r3 via a copy of the x3C load), SI zero of env/x20 r8 (ROM r7) and QI zero rematerialised (ROM sb),
  * the preheader zero copies the mask zero (ROM own movs r6, #0), entry reload registers, the end's 0x4E4 - 0x18
  * (ROM reload move2add). do-while(0) on the cmd sets / *q = cmd / z: no change.
+ * Round 16 (normalised 16 -> 12; every global pseudo now in its ROM register; raw 206 -> 210, all reload rotation):
+ * ins scoped inside `if (t->x3C != 0)` (ROM r3 via the copy; cmd r8); x20/env SI zero as `zz` with 3 asm uses
+ * (priority above n: r7, n ip); env QI zero as `zb = 0; asm("" : "+r"(zb));` + 20 asm("") fillers (priority between
+ * cmd and z: sb, z sl); z as `asm("" : "=r"(z) : "0"(0))` (own movs r6, #0 in the preheader, not a copy of mask).
+ * Left: reload only. Entry: insn 4 (set e r0) has REG_DEAD r0, so reload clobbers the inherited r0 for tr = e + 4
+ * (ROM copies: adds r1, r0, #0; adds r1, #4 and reuses r0 for e->pos, i.e. r0 must not die there); that shifts the
+ * round-robin (loop head temp r0 vs r1, q store cross-jumped into the other arm, the copy of n to ip). asm uses of e
+ * at entry add a load; entry statement orders, (u8 *)tr + 0x4E0, e copies, in-place i forms: no fix.
  */
 #include "../sound/snd.h"
 
@@ -136,8 +144,8 @@ void sub_08072368(struct Eng *e)
 
     while (c != 0) {
         u32 i = (u8)((c & 0x3F) - 1);
-        u32 z = 0;
-        asm("" : "+r"(z));
+        u32 z;
+        asm("" : "=r"(z) : "0"(0));
 
         if (i < 16) {
             struct Trk *t;
@@ -227,10 +235,13 @@ note:
                         { s32 m = t->x40->x11 + k; k = m; }
                         t->x2A = 0x1E00 - ((u8)t->x1C << 24 >> 25) - (k << 16 >> 10) + 0x40;
                     } else {
-                        struct Inst *ins = t->x3C;
                         s32 nn;
 
-                        if (ins != 0) {
+                        if (t->x3C != 0) {
+                            struct Inst *ins = t->x3C;
+                            u32 zz;
+                            u8 zb;
+
                             struct Vox *v = ({ u32 k = ((u8 *)ins + (s16)n)[0x1B]; &ins->x138[k]; });
 
                             if (ins->x17 & 0x80)
@@ -239,7 +250,13 @@ note:
                                 t->x46 = z;
                             else
                                 t->x46 = 0xFFFF;
-                            t->x20 = 0;
+                            t->x20 = zz = 0;
+                            asm("" :: "r"(zz)); asm("" :: "r"(zz)); asm("" :: "r"(zz));
+                            zb = 0;
+                            asm("" : "+r"(zb));
+                            /* 20 fillers: zb live length 58, priority between cmd and z */
+                            asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm("");
+                            asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm("");
                             t->x1E = 1;
                             t->x40 = v;
                             if (!(v->x10 & 0x80))
@@ -248,8 +265,8 @@ note:
                             t->x1C = v->x0E;
                             t->x2F = (t->x2E * ins->x16) >> 6;
                             t->x2F = (t->x2F * v->x0D) >> 6;
-                            env(t, 0x4000, 0, 0);
-                            env((struct Trk *)&t->x08, 0x2000, 0, 0);
+                            env(t, 0x4000, zz, zb);
+                            env((struct Trk *)&t->x08, 0x2000, zz, zb);
                             { s32 d = t->x40->x11; s32 m = (s16)n + d; n = m; }
                         }
                         nn = n << 16;

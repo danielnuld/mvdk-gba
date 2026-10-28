@@ -19,7 +19,19 @@
  * (idx r7, y r5). Left: stack-slot order of the hoisted temps and the h/dst registers of the first blit. The ROM
  * computes n << 1 (PRE insertion for the final *pp += n - 1) right after the *px / *pp loads: its gcse expression
  * index is lower than the first blit's pos.x load (ours: last, index 163), so n << 1 must appear somewhere before the
- * first blit in the original. n as a memory array: same. p[n] instead of p++ in the scan loop: worse (158). */
+ * first blit in the original. n as a memory array: same. p[n] instead of p++ in the scan loop: worse (158).
+ * Round 16 (78 -> 26, no fillers): the 46 asm("") fillers are gone. gcse's expression hash table has n_insns / 2 | 1
+ * buckets; PRE creates the reaching (stack-temp) pseudos in bucket order, and the stack slots follow pseudo numbers.
+ * The ROM slot order (pos.x 0x1c, n - 1 0x20, *pp 0x24, *px 0x28, idx + 0xC 0x2c, n << 1 0x30) is exactly what
+ * 131 buckets give (n_insns 260-263: at most 3 extra insns allowed); the fillers made it 153. Allocation without
+ * fillers: no do-while on h[idx + 8] (idx refs 7, prio .132) and a separate dst3 for the third blit (dst was one
+ * pseudo for the first and third blits, refs 6 / prio .150 above idx; split, the first blit's dst falls below):
+ * idx r7, dst sl. Left: (1) n << 1 is inserted last of the hoisted temps (gcse expression index 163, ROM: between
+ * *pp (1) and pos.x (57), so n << 1 must appear before the first blit in the original; p[n], p = p0 + n, *pp + n
+ * forms of the scan loop: worse, no giv since n is in memory). Third blit: `q = &pos` assigned between h and dst3
+ * fixes its registers (78 -> 26); left there: ROM has `mov sb, sp` between the h address and its load (a block
+ * temp for the address or a statement expression: the (idx + 0xC) * 4 gets hoisted, 90).
+ */
 #include "global.h"
 
 struct Ent { u16 v; s16 pad; s16 x; s16 y; };
@@ -74,13 +86,11 @@ void sub_08005C1C(s32 idx, u16 **pp, s32 *px, s32 y)
             }
         } } while (0);
     }
-    asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); 
-    asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); 
     if (n != 1) {
         struct Hdr *h;
         u16 *dst;
         s32 i;
-        do { do { h = gUnk_08078210->h[idx + 8]; } while (0); } while (0);
+        h = gUnk_08078210->h[idx + 8];
         dst = gUnk_0807820C->map;
         blit(&pos, h, dst);
         pos.x++;
@@ -92,9 +102,14 @@ void sub_08005C1C(s32 idx, u16 **pp, s32 *px, s32 y)
             blit(&pos, h2, dst2);
             pos.x++;
         }
+        {
+        u16 *dst3;
+        struct Pos *q;
         h = gUnk_08078210->h[idx + 0xC];
-        dst = gUnk_0807820C->map;
-        blit(&pos, h, dst);
+        q = &pos;
+        dst3 = gUnk_0807820C->map;
+        blit(q, h, dst3);
+        }
     } else {
         struct Hdr *h;
         u16 *dst;

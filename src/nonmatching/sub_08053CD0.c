@@ -26,6 +26,7 @@
  * &rec r5 and cnt reloaded into r5 (r5 is a function-wide spill reg, so bit was evicted from it to r8).
  * Round 15: `asm("" :: "g"(bit))` placed after line ~240 (or at the end) makes bit MEM (stack slot, frame 0xc4) and the
  * cnt ands reload then uses r5 as in the ROM (152 raw, same normalised 24); bit must end in r8, not the stack. Not kept.
+ * Round 16: not worked (time spent on the other three).
  */
 #include "global.h"
 
