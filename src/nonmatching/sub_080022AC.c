@@ -9,7 +9,11 @@
  * is worse. Round 9: box[1]/box[3] re-read in the clamps (gcse copies ldr r3; adds r1, r3, #0); do-while(0) around
  * the box[3] clamp. Earlier: block-scoped copies, compare-assign forms, setmin/setmax inlines, volatile hl.
  * Round 12: greedy search of empty asm uses (cx, cy, dx, x, hl, wl) and a second address-taken label at every statement
- * boundary: nothing below 32; a label after cy (cx/cy global) plus greedy asm uses: 48 at best. */
+ * boundary: nothing below 32; a label after cy (cx/cy global) plus greedy asm uses: 48 at best.
+ * Round 13: (-dg) cx/cy are global pseudos allocated before box[1]/box[3] (priority 0.5 vs 0.18); ROM order needs
+ * box1/box3 first. Named b1/b3 temps (read before or after the clamps) with 0-8 asm uses each: 32 at best (38-52);
+ * asm uses of cx/cy after L (66-86); a second address-taken label between cx and cy (worse).
+ */
 #include "global.h"
 
 s32 sub_080022AC(s32 *box, s32 *pt, u16 *size, s32 *out)

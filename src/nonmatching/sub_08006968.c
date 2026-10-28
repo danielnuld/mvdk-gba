@@ -6,6 +6,12 @@
  * Round 12: off/off2 = 0x108 locals for load/value/store (38-46), a v temp split by address-taken labels / empty asm
  * (greedy, 28 at best from a 44 base): no better than 22. The load and value 0x108s look combined into `adds` (each
  * reloaded with movs/lsls) while the store's is hoisted to r5.
+ * Round 13 (22 -> 14): `v = h->tbl[i] + 0x108; asm("" : "+r"(h2)); h2->tbl[i] = (u32)h + v;` (h2 = h) gives the ROM's
+ * insn order and a separately computed store address. Left: one 264 pseudo (CSE canonicalises all three to the first)
+ * hoisted to r5 for all uses, and an `adds r0, r2, #0` copy for h2. loop.c (-dL): with 18 insns a life-1 constant is
+ * "not desirable" once G's pool load has been moved (threshold - 3), so three unmerged 264 pseudos would give the ROM
+ * (load/value folded and rematerialised, store's moved): the missing piece is keeping CSE from merging them. An
+ * address-taken label between them breaks the loop shape (54); hiding a store offset `o` with asm: 28-44.
  */
 #include "global.h"
 
@@ -26,7 +32,10 @@ u32 sub_08006968(u8 *p)
     sub_08034790(p + *(s32 *)(p + 0x70), gUnk_08078210, 0);
     for (i = 0; i < gUnk_08078210->count; i++) {
         struct H *h = gUnk_08078210;
-        h->tbl[i] = (u32)h + (h->tbl[i] + 0x108);
+        struct H *h2 = h;
+        u32 v = h->tbl[i] + 0x108;
+        asm("" : "+r"(h2));
+        h2->tbl[i] = (u32)h + v;
     }
     return (u32)gUnk_08078210;
 }

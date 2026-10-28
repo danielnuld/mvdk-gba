@@ -10,6 +10,8 @@
  * Round 12: second h[idx] read after an empty `asm("" : "+r"(tab))` (or a t2 copy) instead of the volatile cast: the
  * address is recomputed but 0x108 is rematerialised instead of CSE'd in r5 (154); explicit `off = 0x108` with
  * `*(struct Hdr **)((u8 *)tab + off + idx * 4)` reads (168). Same r5 0x108 shape as sub_080041B8.
+ * Round 13: the sub_08006968 lever (h2 = tab hidden by `asm("" : "+r"(h2))`, read through h2) at 3 placements, and
+ * a hidden idx copy for the second read: 164-200. Unchanged.
  */
 #include "global.h"
 

@@ -5,7 +5,9 @@
  * updates: no gain (best 142 raw but worse normalised: ctrl then loaded at entry, not at its first use as in the ROM).
  * Round 12: ctrl as `u32 ctrl = 0x84000080; asm("" : "+r"(ctrl));` makes it one non-constant pseudo like the ROM's sb
  * (a literal or plain local is rematerialised from the pool) but the zero then loses its register (152-156); greedy
- * asm/label insertion on top: no gain. Unchanged. */
+ * asm/label insertion on top: no gain. Unchanged.
+ * Round 13: not retried.
+ */
 #include "global.h"
 
 #define DMA3_SET(src, dst, ctrl)                        \
