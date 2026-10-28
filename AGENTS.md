@@ -52,7 +52,8 @@ repo and re-run build.sh to sync. Tools (WSL, repo root):
   no mention of Claude, Codex, OpenAI or any AI in commits, PRs or code comments.
 - `register T x asm("rN")` pins: last resort only. Every pinned match must be listed in `tools/agents/pinned.txt`
   (to be retired if pins are dropped); `git grep -l 'asm("r' -- src ':!src/nonmatching'` must equal that list.
-  Code-free renumbering tricks (unused inline, dead branch, dead `&sym + n` statements) are accepted but listed in
+  Code-free tricks (unused inline, dead branch, dead `&sym + n` statements, empty `asm("")` statements and
+  address-taken labels; accepted by the user 2026-10-27) are accepted but listed in
   `tools/agents/tricks.txt`.
 - Never commit `baserom.gba` or anything extracted from it.
 - A function's size in symbols.txt must include its final literal pool (check.py OK but compare fails otherwise).
