@@ -16,6 +16,9 @@
  * Round 14: -dg: cx/cy are local here (local-alloc gives them r3/r4 first, so box1/box3 conflict with r0-r4: r6/r7).
  * In the ROM they must be globals with priority below box1 (2/live ~0.15). A label right after cy does that (box1/box3
  * r4/r3) but changes the gcse of the box reads (72-80). Unchanged.
+ * Round 15: address-taken labels at every subset (1-3) of the tail statement boundaries (cx, cy, dx, out[0], dy,
+ * out[1]): 32 at best (the current one); a label after cy plus 0-3 do-while(0) levels on each box[1]/box[3] clamp,
+ * with/without the out[1] label: 68+ (cx/cy global but hl is no longer spilled and size moves to r7).
  */
 #include "global.h"
 

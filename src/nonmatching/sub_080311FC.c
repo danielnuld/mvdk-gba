@@ -17,7 +17,17 @@
  * now), an asm use of c after the mode-2 call (c to sl, b spilled: 168). Register dispositions of the fold and of this
  * draft are identical for pseudos 22-95 and the "Spilling for insn" lists match: the rotation comes from reload.
  * Round 14: only re-checked the col fold (`col = gUnk_0807DC88[e->k]; x10[col]`): the mode-0 loop layout changes
- * too (more than reload rotation), not pursued. */
+ * too (more than reload rotation), not pursued.
+ * Round 15: 22 -> 8. The col fold (`col = gUnk_0807DC88[e->k]; col = ...x10[col]` with plain e->pal: the ROM's col*2
+ * before pal*32) plus the alt index through an asm-tied copy of the cell word (`v = *(u32 *)e; asm("" : "=r"(w) :
+ * "0"(v)); ...[w >> 28]`: a new value of the word pseudo, so CSE recomputes lsrs r5,#28 as the ROM does; feeding the
+ * mem straight to the asm reloads it). That alone fixes the reload rotation (r3 no longer a spill reg: the col reload
+ * `mov r3, r8` is gone) but the word pseudo (refs 10) outranks k<<4 (0.536 vs 0.323) and takes r3; a triple
+ * do-while(0) around `col = gUnk_0807DC88[e->k]` (loop-depth-weighted refs of k<<4: 0.87) restores the order (1, 2 or
+ * 4 levels: 124-134). Left: last loop `if (b[idx] != col) b[idx] = alt;` address pseudo (global: set in one block,
+ * used in the next) in r1, ROM r2 (b reload r1). Tried: a q pointer, local or function-scope shared with the other
+ * b[] stores (8-44), address forms, asm uses of cur (cur moves to r2: 154), dummy "=l" reservations before/inside the
+ * if (dm takes r0/r2 and reload then needs r3: 140-216), greedy asm("")/asm uses of idx/cur (no gain). */
 #include "global.h"
 
 struct Map {
@@ -95,16 +105,16 @@ void sub_080311FC(struct Cell *e, s32 mode)
             b[idx] = col;
         }
     } else {
-        u8 c = gUnk_0807DC88[e->k];
+        do { do { do { col = gUnk_0807DC88[e->k]; } while (0); } while (0); } while (0);
         if (mode == 2) {
-            col = gUnk_03000210[D(e->pal)].x10[c];
-            alt = gUnk_03000210[D(e->pal)].x10[2];
+            col = gUnk_03000210[e->pal].x10[col];
+            { u32 w; u32 v = *(u32 *)e; asm("" : "=r"(w) : "0"(v)); alt = gUnk_03000210[w >> 28].x10[2]; }
             fill = 0xF;
             idx = sub_080064B0(x, y);
             b[idx] = gUnk_03000210[e->pal].x00[e->k * 2];
         } else {
-            col = gUnk_03000210[D(e->pal)].x16[c];
-            alt = gUnk_03000210[D(e->pal)].x16[2];
+            col = gUnk_03000210[e->pal].x16[col];
+            { u32 w; u32 v = *(u32 *)e; asm("" : "=r"(w) : "0"(v)); alt = gUnk_03000210[w >> 28].x16[2]; }
             fill = 0;
         }
         pos += step;

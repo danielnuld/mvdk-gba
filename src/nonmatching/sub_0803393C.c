@@ -4,6 +4,8 @@
  * Round 12: the ROM spills x, keep and a 0x140 pseudo because block-local pseudos take r5/r7 in each block; d is copied to sb at entry and ud reuses it. Tried params reassigned in place (d = (u16)(d * 2) etc., all 16 mixes, with/without w = 0x140): 169-195; greedy empty-asm keep-alive insertion: no gain.
  * Round 13: not worked (time); same eviction mechanism as sub_08033824 (see its Round 13 line: k in a high reg forces a second spill reg, whose holders are evicted). 
  * Round 14: not worked (time).
+ * Round 15: a function-scope `u16 *py = &gUnk_03001710` used for every gUnk_03001710 access (ROM keeps that
+ * address in r5 from the entry): 205. Otherwise not worked (time).
  */
 #include "global.h"
 
