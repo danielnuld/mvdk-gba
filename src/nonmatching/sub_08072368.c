@@ -5,7 +5,18 @@
    matching movables: the cmd/x16/x17/x10 & 0x80 tests and the x16 = 0x80 store) and the 0, neither gets a register,
    the preheader is empty and jump2 cross-jumps the first `cmd = *p++` test into the bottom copy; the ROM hoists only
    the 0 (into sl). s8 x16 = -0x80, s16 x46 = -1, do/for/goto loop forms do not change that.
-   Left as before: register allocation (e, &e->tr[0], the mask and &t->x25 in stack slots) differs throughout */
+   Left as before: register allocation (e, &e->tr[0], the mask and &t->x25 in stack slots) differs throughout
+ * Round 14 (428 -> 280, normalised 172 -> 66): the outer command byte c (r2) and the per-track cmd (r8) are separate
+ * variables; p++ after each byte copy; v = t->x40 local in the inst arm; env() inline with u32/u8 zero params (the
+ * ROM's SI zero r7 + second zero sb); u32 v = 0xFFFF temp for x30 (plain ldr =0xFFFF; strh); x26 s16 with
+ * x28 = x26 = ... (store order, no & 0xFFFF); n is one u16 updated through s32 temps (keeps (s16)n and the ldrsb);
+ * x2A / x26 as 0x1E00 - half - (k << 16 >> 10) + 0x40 with k built in statements; &ins->x138[((u8 *)ins +
+ * (s16)n)[0x1B]] in a statement expression; nn = n << 16 before the x30 store. Left: (1) every second byte copy is
+ * ldrb; movs 0xff; ands; strb in the ROM (`*p & 0xFF`, u8/u32 bitfields, volatile, s8/u32 loads, asm temps and
+ * chained assignments all lose the and); (2) the hoisted SI zero (pseudo 77: x1A..x10/x46/x32/x2C stores) gets no
+ * register (ROM sl), so the preheader is empty and the first c test is cross-jumped into the loop bottom; ROM has
+ * cmd r8, ins r3, zeros r7/sb; (3) reload registers (the end's 0x4FC - 0x18 is reload move2add: both constants in r3).
+ * Greedy empty-asm uses of c/cmd reach 256 but only by moving code around (not kept). */
 #include "../sound/snd.h"
 
 struct Vox {
@@ -66,8 +77,8 @@ struct Trk {
     u32 x20;
     u8 x24;
     u8 x25;
-    u16 x26;
-    u16 x28;
+    s16 x26;
+    s16 x28;
     u16 x2A;
     u8 x2C;
     u8 x2D;
@@ -99,23 +110,31 @@ u32 sub_080722A8(struct Eng *, struct Trk *);
 void sub_080731C4(struct Eng *, struct Trk *);
 void sub_08073464(struct Trk *);
 
+static inline void env(struct Trk *t, u16 v, u32 z, u8 zb)
+{
+    t->x00 = v;
+    t->x04 = z;
+    t->x02 = zb;
+}
+
 void sub_08072368(struct Eng *e)
 {
     struct Trk *tr = e->tr;
     u32 mask = 0;
     u8 *p = e->pos;
-    u8 cmd = *p++;
+    u8 c = *p++;
 
-    while (cmd != 0) {
-        u32 i = (u8)((cmd & 0x3F) - 1);
+    while (c != 0) {
+        u32 i = (u8)((c & 0x3F) - 1);
 
         if (i < 16) {
             struct Trk *t;
             u8 *q;
+            u8 cmd;
 
             mask |= 1 << i;
             t = &tr[i];
-            if (cmd & 0x80) {
+            if (c & 0x80) {
                 cmd = *p++;
             } else {
                 cmd = t->x25;
@@ -143,19 +162,23 @@ inst:
                 t->x3C = (struct Inst *)(gUnk_08EBFE90 + e->hdr->x144[t->x12 - 1] * 0x13C);
                 if (t->x3C->x17 & 0x80)
                     t->x2D = t->x3C->x17 & 0x7F;
-                if (t->x40 != 0) {
-                    t->x2C = t->x40->x0C;
-                    t->x24 = t->x40->x0C;
+                {
+                struct Vox *v = t->x40;
+                if (v != 0) {
+                    t->x2C = v->x0C;
+                    t->x24 = v->x0C;
                     if (!(t->x40->x10 & 0x80))
                         t->x2D = t->x40->x10;
+                }
                 }
             }
             if (cmd & 4) {
                 t->x14 = *p;
                 t->x15 = *p & 0xFF;
-                t->x16 = p[1];
-                t->x17 = p[1] & 0xFF;
-                p += 2;
+                p++;
+                t->x16 = *p;
+                t->x17 = *p & 0xFF;
+                p++;
             } else if (cmd & 0x40) {
                 t->x14 = t->x15;
                 t->x16 = t->x17;
@@ -163,9 +186,10 @@ inst:
             if (cmd & 8) {
                 t->x18 = *p;
                 t->x19 = *p & 0xFF;
-                t->x1A = p[1];
-                t->x1B = p[1] & 0xFF;
-                p += 2;
+                p++;
+                t->x1A = *p;
+                t->x1B = *p & 0xFF;
+                p++;
                 {
                     s32 k = gUnk_08B39F1C[t->x18];
                     if (k < 8 && t->x1A == 0)
@@ -185,15 +209,17 @@ inst:
 note:
                 if (t->x10 <= 0x78) {
                     u16 n = t->x10;
-                    u32 nn = t->x10;
 
                     if (t->x18 == 3 || t->x18 == 5) {
-                        t->x2A = 0x1E40 - ((t->x40->x11 + (s16)n - 12) << 16 >> 10) - (t->x1C << 24 >> 25);
+                        s32 k = (s16)n - 12;
+                        { s32 m = t->x40->x11 + k; k = m; }
+                        t->x2A = 0x1E00 - ((u8)t->x1C << 24 >> 25) - (k << 16 >> 10) + 0x40;
                     } else {
                         struct Inst *ins = t->x3C;
+                        s32 nn;
 
                         if (ins != 0) {
-                            struct Vox *v = (struct Vox *)((u8 *)ins->x138 + ins->x1B[(s16)n] * 0x30);
+                            struct Vox *v = ({ u32 k = ((u8 *)ins + (s16)n)[0x1B]; &ins->x138[k]; });
 
                             if (ins->x17 & 0x80)
                                 t->x2D = ins->x17 & 0x7F;
@@ -210,17 +236,14 @@ note:
                             t->x1C = v->x0E;
                             t->x2F = (t->x2E * ins->x16) >> 6;
                             t->x2F = (t->x2F * v->x0D) >> 6;
-                            t->x00 = 0x4000;
-                            t->x04 = 0;
-                            t->x02 = 0;
-                            t->x08 = 0x2000;
-                            t->x0C = 0;
-                            t->x0A = 0;
-                            nn = ((s16)n + t->x40->x11) & 0xFFFF;
+                            env(t, 0x4000, 0, 0);
+                            env((struct Trk *)&t->x08, 0x2000, 0, 0);
+                            { s32 d = t->x40->x11; s32 m = (s16)n + d; n = m; }
                         }
-                        *(s16 *)&t->x30 = -1;
+                        nn = n << 16;
+                        { u32 v = 0xFFFF; t->x30 = v; }
                         t->x32 = 0;
-                        t->x26 = t->x28 = 0x1E40 - (((s32)((nn << 16) + 0xFFF40000)) >> 10) - t->x1C / 2;
+                        t->x28 = t->x26 = 0x1E00 - (((s32)(nn + 0xFFF40000)) >> 10) - t->x1C / 2 + 0x40;
                         t->x24 = t->x2C;
                         if (t->x1D & 1) {
                             t->x1D = (t->x2C << 1) | 1;
@@ -244,7 +267,7 @@ note:
             sub_08073464(t);
             *q = cmd;
         }
-        cmd = *p++;
+        c = *p++;
     }
     e->mask = mask;
     e->pos = p;

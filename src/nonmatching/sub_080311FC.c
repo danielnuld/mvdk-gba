@@ -15,7 +15,9 @@
  * table[k] with x10[col] / x10[(u8)col] / plain e->pal (184-308: the reload regs from the very first block on rotate,
  * e.g. `mov r3, sb` once instead of the ROM's r0 then r1 reloads), `u8 c; col = c;` (308), `x10[col = c]` (22, same as
  * now), an asm use of c after the mode-2 call (c to sl, b spilled: 168). Register dispositions of the fold and of this
- * draft are identical for pseudos 22-95 and the "Spilling for insn" lists match: the rotation comes from reload. */
+ * draft are identical for pseudos 22-95 and the "Spilling for insn" lists match: the rotation comes from reload.
+ * Round 14: only re-checked the col fold (`col = gUnk_0807DC88[e->k]; x10[col]`): the mode-0 loop layout changes
+ * too (more than reload rotation), not pursued. */
 #include "global.h"
 
 struct Map {
