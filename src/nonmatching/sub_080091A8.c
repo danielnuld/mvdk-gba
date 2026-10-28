@@ -1,25 +1,14 @@
-/* Round 18 (unchanged, 792): not worked beyond reading; sibling sub_0800ED18 now matches (src/game): same DMA
- * macro shape (src stored first, per-macro dma pointer, ctrl set at its first use, a function-scope `u8 *v6 =
- * gUnk_06010000` with asm("" :: "g"(v6)) at the end so it is reloaded from the pool per use, `b1 += (k = 0x200)`
- * with one asm "g" use so the constant pseudo takes r5 and is spilled/rematerialised). Here the ROM's ctl
- * 0x84000000 is a non-constant spilled pseudo set at the 2nd DMA (str r4, [sp]) with 0x20 = ctl + 0x20 (adds, cse
- * related-constant), 8 / 0x58 = ctl | k (orrs), 0x80 / 0x10 pool constants: try ctl = 0x84000000 with asm "+r"
- * only at the 2nd DMA (first DMA a literal 0x84000080) and the ED18 recipe. */
-/* Round 17 (unchanged, 792; normalised 1114): ROM shape per step: dma[0] = src stored first (pool load), then
- * dst = *b + 0x06010000 (the symbol reloaded from the pool at most uses but kept in r3 across the 0x40/0x20 pair),
- * the count, the dma[2] read, *b = b0 + cumulative constant (b0 = the first *b read, r2), field = (u16)(n + K).
- * The dma base 0x040000D4 is loaded at the first DMA and kept in r7; 0x84000000 is a spilled pseudo at [sp]
- * (frame sub sp, #4) materialised with movs/lsls at the 2nd DMA: counts 0x20 are ctl + 0x20 (adds, the result in
- * r4 reused by the next 0x80-size DMA), 8 and 0x58 are ctl | k (movs k; ldr [sp]; orrs), 0x80 and 0x10 are pool
- * constants. Tried this round: the DMA as a macro with a macro-local or function-scope dma pointer, a function-scope
- * `u32 ctl = 0x84000000` with `ctl | (size >> 2)` or `ctl + ...` (gives the sub sp, #4 spill and src-first stores
- * but every count then goes through ctl with orrs), the VRAM symbol per use through
- * `({ u8 *p_ = gUnk_06010000; asm volatile("" : "+r"(p_)); p_; })` (reloaded per use as the ROM, but r6/r7
- * swap and the whole allocation shifts), `*b + sym` order: 866-1070 raw / 906-1184 normalised, all worse than
- * the inline-function draft. Next: find a form where only the 0x20/8/0x58 counts derive from a ctl variable. */
-/* Tried: the DMA as a macro (dma[0] = src stored before dst is computed, as the ROM orders it) fixes those stores
- * but then 0x06010000 is CSE'd into one register (the ROM reloads it from the pool every time); net worse. */
-/* NONMATCHING: logic complete; the ROM keeps 0x84000000 in a spilled pseudo and builds the 0x84000008/0x84000058 counts with orrs (and loads each DMA source before the 0x040000D4 base), which shifts the register allocation of the whole function (~792 diff lines) */
+/* Round 19 (792 -> 726 raw): rewritten in the sub_0800ED18 shape (DMA3_SET macro storing src first, per-macro
+ * dma pointer, b1 = *b after the first DMA and `*b = b1 + K` cumulative, n = *a, (u16)(n + K) fields). The ROM's
+ * 0x84000000 pseudo is `ctl = 0x84; asm("" : "+r"(ctl)); ctl <<= 24;` set between the 2nd DMA's dst and count:
+ * without the asm cse folds ctl into a REG_EQUIV constant (rematerialised movs/lsls, never `ldr [sp]`); opaque,
+ * `ctl + 0x20` stays adds (cost 4 < pool 12) and `ctl | 8` / `ctl | 0x58` stay orrs (cost 10 < 12); the 0x200 and
+ * 0x40 counts are plain constants (0x84000080 reloaded from the pool, 0x84000010 in r5). asm("" :: "g"(ctl)) at
+ * the end lowers ctl under C10/Q in local-alloc: ctl spilled to [sp], a sl, n r8, zero sb as in the ROM.
+ * Left: the VRAM symbol 0x06010000 is one block-0 pseudo in r3 here (ROM: reloaded from the pool per DMA into
+ * r1/r3 as free, inherited at DMAs 6->7 and 20->21); `u8 *v6 = gUnk_06010000` with or without asm "g" takes sl
+ * (`add r0, sl`, 894); `0x06010000 + *b` as an int 950. With S in r3 the field-store `mov rX, ip` copies all use
+ * r1 and everything after is renamed (~700 lines). */
 #include "global.h"
 
 struct Unk03000A10 {
@@ -128,24 +117,27 @@ extern const u8 gUnk_082EC2E0[];
 extern const u8 gUnk_082E8EA8[];
 extern const u8 gUnk_082E92C8[];
 
-static inline void DmaCopy32(const void *src, void *dst, u32 size)
-{
-    volatile u32 *dma = (volatile u32 *)0x040000D4;
-    dma[0] = (u32)src;
-    dma[1] = (u32)dst;
-    dma[2] = 0x84000000 | (size >> 2);
-    dma[2];
-}
-#define LOAD(src, size) DmaCopy32(src, gUnk_06010000 + *b, size)
-#define STEP(src, ctrl, bsz, field, aoff) \
-    LOAD(src, ctrl);                      \
-    *b += (bsz);                          \
+
+#define DMA3_SET(src, dst, ctrl)                        \
+    {                                                   \
+        u32 s_ = (u32)(src);                            \
+        volatile u32 *dma = (volatile u32 *)0x040000D4; \
+        dma[0] = s_;                                    \
+        dma[1] = (u32)(dst);                            \
+        dma[2] = (ctrl);                                \
+        dma[2];                                         \
+    }
+#define STEP(src, ctrl, boff, field, aoff) \
+    DMA3_SET(src, gUnk_06010000 + *b, ctrl);          \
+    *b = b1 + (boff);                      \
     gUnk_03000A10.field = (u16)(n + (aoff))
 
 void sub_080091A8(u16 *a, u16 *b)
 {
     u16 n;
     u16 i;
+    s32 b1, b2, n2;
+    u32 ctl;
 
     gUnk_03000A10.x30 = 1;
     gUnk_03000A10.xB6 = 0;
@@ -156,32 +148,43 @@ void sub_080091A8(u16 *a, u16 *b)
     gUnk_03000A10.xCC = 0;
     gUnk_03000A10.xD6 = 0;
     gUnk_03000A10.x14 = *a;
-    LOAD(gUnk_082EBC34, 0x200);
-    *b += 0x200;
+    DMA3_SET(gUnk_082EBC34, gUnk_06010000 + *b, 0x84000080);
+    b1 = *b;
+    *b = b1 + 0x200;
     n = *a;
     gUnk_03000A10.x18 = (u16)(n + 0x10);
-    STEP(gUnk_082EAE80, 0x80, 0x80, x24, 0x14);
-    STEP(gUnk_082F0BE4, 0x80, 0x80, x28, 0x18);
-    STEP(gUnk_082E84DC, 0x200, 0x200, x2C, 0x28);
-    STEP(gUnk_082E8A58, 0x200, 0x200, x1C, 0x38);
-    STEP(gUnk_082F0CFC, 0x80, 0x80, x20, 0x3C);
-    STEP(gUnk_082F0C90, 0x40, 0x40, xE4[0], 0x3E);
-    STEP(gUnk_082EFC70, 0x20, 0x20, xE4[1], 0x3F);
-    STEP(gUnk_082EFCBC, 0x20, 0x20, xE4[2], 0x40);
-    STEP(gUnk_082F0770, 0x20, 0x20, xE4[3], 0x41);
-    STEP(gUnk_082F07BC, 0x20, 0x20, xE4[4], 0x42);
-    STEP(gUnk_082F0808, 0x20, 0x20, xE4[5], 0x43);
-    STEP(gUnk_082F0854, 0x20, 0x20, xE4[6], 0x44);
-    STEP(gUnk_082EFDB4, 0x20, 0x20, xE4[7], 0x45);
-    STEP(gUnk_082EFE00, 0x20, 0x20, xE4[8], 0x46);
-    STEP(gUnk_082EFE4C, 0x20, 0x20, xE4[9], 0x47);
-    STEP(gUnk_082EFE98, 0x20, 0x20, xE4[10], 0x48);
-    STEP(gUnk_082EE194, 0x80, 0x80, xE4[11], 0x4C);
-    STEP(gUnk_082EFC04, 0x40, 0x40, xE4[12], 0x4E);
-    STEP(gUnk_082F01B8, 0x160, 0x160, xE4[13], 0x59);
-    STEP(gUnk_082F0344, 0x20, 0x20, xE4[14], 0x5A);
-    LOAD(gUnk_082F094C, 0x20);
-    *b += 0x20;
+    {
+        volatile u32 *dma = (volatile u32 *)0x040000D4;
+        dma[0] = (u32)gUnk_082EAE80;
+        dma[1] = (u32)(gUnk_06010000 + *b);
+        ctl = 0x84; asm("" : "+r"(ctl));
+        ctl <<= 24;
+        dma[2] = ctl + 0x20;
+        dma[2];
+    }
+    *b = b1 + 0x280;
+    gUnk_03000A10.x24 = (u16)(n + 0x14);
+    STEP(gUnk_082F0BE4, ctl + 0x20, 0x300, x28, 0x18);
+    STEP(gUnk_082E84DC, 0x84000080, 0x500, x2C, 0x28);
+    STEP(gUnk_082E8A58, 0x84000080, 0x700, x1C, 0x38);
+    STEP(gUnk_082F0CFC, ctl + 0x20, 0x780, x20, 0x3C);
+    STEP(gUnk_082F0C90, 0x84000010, 0x7C0, xE4[0], 0x3E);
+    STEP(gUnk_082EFC70, ctl | 8, 0x7E0, xE4[1], 0x3F);
+    STEP(gUnk_082EFCBC, ctl | 8, 0x800, xE4[2], 0x40);
+    STEP(gUnk_082F0770, ctl | 8, 0x820, xE4[3], 0x41);
+    STEP(gUnk_082F07BC, ctl | 8, 0x840, xE4[4], 0x42);
+    STEP(gUnk_082F0808, ctl | 8, 0x860, xE4[5], 0x43);
+    STEP(gUnk_082F0854, ctl | 8, 0x880, xE4[6], 0x44);
+    STEP(gUnk_082EFDB4, ctl | 8, 0x8A0, xE4[7], 0x45);
+    STEP(gUnk_082EFE00, ctl | 8, 0x8C0, xE4[8], 0x46);
+    STEP(gUnk_082EFE4C, ctl | 8, 0x8E0, xE4[9], 0x47);
+    STEP(gUnk_082EFE98, ctl | 8, 0x900, xE4[10], 0x48);
+    STEP(gUnk_082EE194, ctl + 0x20, 0x980, xE4[11], 0x4C);
+    STEP(gUnk_082EFC04, 0x84000010, 0x9C0, xE4[12], 0x4E);
+    STEP(gUnk_082F01B8, ctl | 0x58, 0xB20, xE4[13], 0x59);
+    STEP(gUnk_082F0344, ctl | 8, 0xB40, xE4[14], 0x5A);
+    DMA3_SET(gUnk_082F094C, gUnk_06010000 + *b, ctl | 8);
+    *b = b1 + 0xB60;
     *a = n + 0x5B;
     gUnk_03000A10.x123 = 0;
     gUnk_03000A10.x124 = 0;
@@ -200,11 +203,11 @@ void sub_080091A8(u16 *a, u16 *b)
     if (!(gUnk_03000B90.x20 & 3)) {
         gUnk_03000A10.x48 = *a;
         if (gUnk_03000B90.x20 & 8) {
-            LOAD(gUnk_08514014, 0x200);
+            DMA3_SET(gUnk_08514014, gUnk_06010000 + *b, 0x84000080);
             *b += 0x200;
             *a += 0x10;
         } else {
-            LOAD(gUnk_082F8F0C, 0x200);
+            DMA3_SET(gUnk_082F8F0C, gUnk_06010000 + *b, 0x84000080);
             *b += 0x200;
             *a += 0x10;
         }
@@ -225,7 +228,7 @@ void sub_080091A8(u16 *a, u16 *b)
             gUnk_03000A10.x9C[i] = 0x101;
         }
         gUnk_03000A10.x4C = *a;
-        LOAD(gUnk_082EC2E0, 0x300);
+        DMA3_SET(gUnk_082EC2E0, gUnk_06010000 + *b, 0x840000C0);
         *b += 0x300;
         *a += 0x18;
     } else if (gUnk_03000B90.x20 & 2) {
@@ -244,13 +247,17 @@ void sub_080091A8(u16 *a, u16 *b)
         }
         gUnk_03000A10.xB4 = 0;
         gUnk_03000A10.x4C = *a;
-        LOAD(gUnk_082EC2E0, 0x300);
-        *b += 0x300;
-        n = *a;
-        gUnk_03000A10.x50 = (u16)(n + 0x18);
-        STEP(gUnk_082E8EA8, 0x200, 0x200, x5C, 0x28);
-        LOAD(gUnk_082E92C8, 0x200);
-        *b += 0x200;
-        *a = n + 0x38;
+        DMA3_SET(gUnk_082EC2E0, gUnk_06010000 + *b, 0x840000C0);
+        b2 = *b;
+        *b = b2 + 0x300;
+        n2 = *a;
+        gUnk_03000A10.x50 = (u16)(n2 + 0x18);
+        DMA3_SET(gUnk_082E8EA8, gUnk_06010000 + *b, 0x84000080);
+        *b = b2 + 0x500;
+        gUnk_03000A10.x5C = (u16)(n2 + 0x28);
+        DMA3_SET(gUnk_082E92C8, gUnk_06010000 + *b, 0x84000080);
+        *b = b2 + 0x700;
+        *a = n2 + 0x38;
     }
+    asm("" :: "g"(ctl));
 }

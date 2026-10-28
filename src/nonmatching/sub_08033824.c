@@ -30,6 +30,10 @@
  * change), lo computed before hi (84), volatile keep and/or ud with or without py replaced by direct reads (74-96).
  * Final-pass reload regs are round-robin over the free spill regs, so with ud in memory the k copy (196) would get r5
  * and the ud reload (260) r7 as in the ROM: the only missing piece is ud's eviction (or a global-MEM ud).
+ * Round 19 (unchanged, 34): memory-ud tried: asm("" :: "m"(ud)) forces a stack home (code-free) but a u16 ud is then
+ * strh/ldrsh (80-88), a u32 ud = (u16)(d * 2) is read with ldrsh from sp (72-98, ub spilled instead); u32 m[2] /
+ * udm[1] arrays are scalarised into registers (keep r4, ud r5: 112). The ROM's `ldr r7, [sp, #4]; lsls; asrs` is
+ * only a spilled SImode pseudo, so ud must be evicted by reload, not a memory local.
  */
 #include "global.h"
 

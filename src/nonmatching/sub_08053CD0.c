@@ -39,6 +39,8 @@
  * `fl2 = 2 & fl` (180), asm "r"/"g"(fl) after the and (164: fl moves to r2 and gets copied). The later
  * `add r1, sp, #0xb8; ldrh r1, [r1]` for snd.x04 = fl2 is a subreg:HI of the spilled fl2 re-read because r0
  * (the cmp's reload) was clobbered by snd.x00; ours keeps r5. Not resolved.
+ * Round 19 (unchanged, 180): not worked beyond reading (time on sub_080091A8). Note for next time: asm("" :: "m"(x))
+ * is a code-free way to give a local a stack home (found this round), useless here since bit must end in r8.
  */
 #include "global.h"
 
