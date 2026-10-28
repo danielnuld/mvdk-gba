@@ -10,7 +10,12 @@
  * first loop at [sp,#0x18]; ROM first loop: xo r4, (s16)x r8, OAM base r5 = ip copy, DMA r6 = r8 copy, i sl).
  * The ROM second-loop xo substituted as constant 0 means that xo is its own single-set pseudo: block-scoped
  * `u16 xo` per section tried (first loop / second loop / 0x48 / 0): 4158, frame 0xE0 (vramOffset spilled, many
- * more temps): the sections must share the variable in some other way. */
+ * more temps): the sections must share the variable in some other way.
+ * Round 19: second-loop `y += 8` written as `y = ((u32)(y << 16) + 0x80000) >> 16` gives the ROM's shifted add
+ * (2405 -> 2391 raw, 1105 -> 1097 normalised; combine only distributes the shift over `plus` when written so).
+ * First-loop xo in r4 with the in-place `lsls r4; asrs r4` (xo dead after the (s16) extension, the increment on
+ * the extended value): `xo = (s16)xo + 8` in the header is CSE-identical to `xo += 8` (same code); a body-local
+ * `s32 t = (s16)xo; ... xo = t + 8;` is worse (2711); `s16 xo` without casts 2491. Frame still 0x84. */
 #include "player.h"
 
 struct Hud {
@@ -193,7 +198,7 @@ void sub_0800CF44(u16 *oamIndex, u16 *tileNum, u16 *vramOffset)
 
     y = 8;
     xo = 0;
-    for (i = 0; i < 6; y += 8, i++) {
+    for (i = 0; i < 6; y = ((u32)(y << 16) + 0x80000) >> 16, i++) {
         OBJ(gUnk_082EFCB4, x + (s16)xo, y + y0);
         OAM.tileNum = gUnk_03000A10.xE8;
         OAM.paletteNum = 6;

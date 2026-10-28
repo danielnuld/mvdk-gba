@@ -20,6 +20,14 @@
  * two first-half 0x140s become one global pseudo in r6, x r7 not evicted: 179); per-use `w = 0x140; asm volatile`
  * constants on top of that: 193. Reading of the ROM: ub r6 (pass-0 used-so-far), x r5 and k r7 by global, the
  * 0x140s local temps; reload then evicts r5/r7 (x spilled, k retried into r8). Not reproduced.
+ * Round 19 (unchanged, 125 / 21): reload reads (patched compiler, helpers/rd.sh): the final reload register per
+ * insn is round-robin over the function-wide spill set minus the regs of pseudos live there (finish_spills
+ * `used_spill_regs`), so the ROM's r5/r3/r7 at the y load only need those regs free there, not 3 needs. Pre-reload
+ * target: px r4, x r5, ub r6, k r8 (needs r5-r7 taken when k is allocated), ud sb, y sl, ua ip, 0x140 none, d evicted
+ * from r3 (`mov sb, r3` = retry). Tried: plain k + block-local y-part w + x raised by 4 asm "g" uses (x r5, ub r6,
+ * first-half 0x140 r7, k r8, but x never evicted, ua r0: 163/33); w at the top (w r8, k r7 evicted: 159/47);
+ * y raised by 4 asm uses (y r7, d retried into sl: 167/31). Nothing explains what evicts x (cost 4 refs) before
+ * ub (cost 4 refs in r6) in the ROM; 0x140 must stay out of every register.
  */
 #include "global.h"
 

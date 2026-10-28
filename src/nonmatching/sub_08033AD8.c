@@ -26,6 +26,10 @@
  * no longer copied to sb and the frame shrinks to 8: 168 raw / 24. A block-0 dummy `=l` occupant (asm at the
  * top, use before the x part) lands in r4 but shifts x into r8: 164-176. The ROM's block-0 locals (x temp r5,
  * zero r6, &03001710 r5, zero r3, y temp r7) all avoid r4, which only ptrX occupies: still unexplained.
+ * Round 19 (unchanged, 128 / 12): a function-scope `u16 *py = &gUnk_03001710` for the y load and the final
+ * compare makes pseudo 38 global and register-less (no block-0 r4 conflict): ptrX gets r4 as in the ROM, but x
+ * then takes r7 and is not spilled, ud goes to r5 and is evicted to the stack, w to sl: 184 / 32. The block-0
+ * r4 problem and the w register are coupled: fixing r4 alone frees a low register that w or ud then take.
  */
 #include "global.h"
 
