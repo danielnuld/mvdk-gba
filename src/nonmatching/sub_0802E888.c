@@ -30,6 +30,16 @@
  * colour-loop registers. Tried for the b copy: `b = t_ = expr` + asm use of b after the call, asm-tied copies
  * (`asm("" : "=r"(t2) : "0"(t_))`, b = t_ before or b = t2 after it), volatile tie for b: CSE/local-alloc always
  * computes into b (116-156); a block temp a0 for case 0's x (156); greedy do-while levels (no gain).
+ * Round 17 (116 -> 70, normalised 28 -> 14): colour loop rewritten with fresh counters n (outer) and t (inner; the
+ * ROM has them in r0/ip and r4: the 9-loop i and the first m loop share no register with them) and `col <<= 12`
+ * before the loop (ROM shifts at the join, lsls r2 before movs r0, #0); the mask then goes to sb only if a/b are
+ * allocated before n+1 (n+1 is LO_REGS-preferring; it reaches ip through the alternate class only when r6/r7 are
+ * already taken): 2 asm uses each of a and b at the end of the colour-loop body (1+1: 144, 1+3/2+3: 96); an asm use
+ * of m in the m loop gives m r5 before a/b (2 uses: m takes r4 before k*0x14). Left: colour-loop statement order
+ * (ROM: n+1, nextptr, t = 3; ours t = 3, nextptr, n+1; `n++, ptr += 0x20` in the for header gives the ROM order but
+ * swaps n+1/nextptr (r5/ip: equal priorities .571, tie by allocno) and the latch copies), the pre-switch address
+ * r5 / p r4 swap and the case 0/1 b copies (unchanged from round 16). Inner-loop forms tried: *ptr++ with
+ * ptr += 0x1C, ptr[t] index, do-while outer, q in the for-init: all worse (74-148).
  */
 #include "global.h"
 
@@ -121,6 +131,7 @@ void sub_0802E888(void)
     s32 a, b;
     u16 *ptr;
     u32 d0, d1, e0, e1;
+    s32 n, t;
 
     do { do { asm("" : "=l"(d0), "=l"(d1)); } while (0); } while (0);
     w = 0;
@@ -214,17 +225,20 @@ void sub_0802E888(void)
             b += 0x11;
             if ((gUnk_0807CA94->x1C[j] & 7) == 7 && j == gUnk_030001C4->xC0)
                 k = 6;
-            for (m = 0; m <= 2; m++, k++, a += 9)
+            for (m = 0; m <= 2; m++, k++, a += 9) {
                 if (gUnk_0807CA94->x1C[j] & (1 << m))
                     sub_080281C8((u8 *)gUnk_030001C4 + k * 0x14, a, b, &w, arg);
+                asm("" :: "r"(m));
+            }
             col = gUnk_0807CA2C[(gUnk_0807CA98[j]->x08 + 2) * 2];
         }
-        for (i = 0; i <= 3; i++) {
+        col <<= 12;
+        for (n = 0; n <= 3; n++) {
             u16 *q = ptr;
-            for (m = 3; m >= 0; m--, q++)
-                *q = (*q & 0xFFF) | (col << 12);
+            for (t = 3; t >= 0; t--, q++)
+                *q = (*q & 0xFFF) | col;
             ptr += 0x20;
-            asm("" :: "r"(a), "r"(b));
+            asm("" :: "r"(a)); asm("" :: "r"(a)); asm("" :: "r"(b)); asm("" :: "r"(b));
         }
     }
     sub_0801B4BC();

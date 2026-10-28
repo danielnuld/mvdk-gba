@@ -27,6 +27,10 @@
  * Round 15: `asm("" :: "g"(bit))` placed after line ~240 (or at the end) makes bit MEM (stack slot, frame 0xc4) and the
  * cnt ands reload then uses r5 as in the ROM (152 raw, same normalised 24); bit must end in r8, not the stack. Not kept.
  * Round 16: not worked (time spent on the other three).
+ * Round 17: dummy "=l" reservations (2 or 3, 0-2 do-while(0) levels) right after the bit set, released after cnt or
+ * fl2, to push bit out of LO_REGS into r8 (a LO_REGS pseudo reaches r8 through the alternate class only when r4-r7
+ * are all taken): the dummies take r4/r5 (the k local moves to r5, bit to r6/r7) and the frame shifts: 616-1464 raw.
+ * Unchanged (180).
  */
 #include "global.h"
 

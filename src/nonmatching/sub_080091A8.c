@@ -1,3 +1,15 @@
+/* Round 17 (unchanged, 792; normalised 1114): ROM shape per step: dma[0] = src stored first (pool load), then
+ * dst = *b + 0x06010000 (the symbol reloaded from the pool at most uses but kept in r3 across the 0x40/0x20 pair),
+ * the count, the dma[2] read, *b = b0 + cumulative constant (b0 = the first *b read, r2), field = (u16)(n + K).
+ * The dma base 0x040000D4 is loaded at the first DMA and kept in r7; 0x84000000 is a spilled pseudo at [sp]
+ * (frame sub sp, #4) materialised with movs/lsls at the 2nd DMA: counts 0x20 are ctl + 0x20 (adds, the result in
+ * r4 reused by the next 0x80-size DMA), 8 and 0x58 are ctl | k (movs k; ldr [sp]; orrs), 0x80 and 0x10 are pool
+ * constants. Tried this round: the DMA as a macro with a macro-local or function-scope dma pointer, a function-scope
+ * `u32 ctl = 0x84000000` with `ctl | (size >> 2)` or `ctl + ...` (gives the sub sp, #4 spill and src-first stores
+ * but every count then goes through ctl with orrs), the VRAM symbol per use through
+ * `({ u8 *p_ = gUnk_06010000; asm volatile("" : "+r"(p_)); p_; })` (reloaded per use as the ROM, but r6/r7
+ * swap and the whole allocation shifts), `*b + sym` order: 866-1070 raw / 906-1184 normalised, all worse than
+ * the inline-function draft. Next: find a form where only the 0x20/8/0x58 counts derive from a ctl variable. */
 /* Tried: the DMA as a macro (dma[0] = src stored before dst is computed, as the ROM orders it) fixes those stores
  * but then 0x06010000 is CSE'd into one register (the ROM reloads it from the pool every time); net worse. */
 /* NONMATCHING: logic complete; the ROM keeps 0x84000000 in a spilled pseudo and builds the 0x84000008/0x84000058 counts with orrs (and loads each DMA source before the 0x040000D4 base), which shifts the register allocation of the whole function (~792 diff lines) */
