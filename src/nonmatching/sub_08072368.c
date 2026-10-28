@@ -33,6 +33,14 @@
  * (ROM copies: adds r1, r0, #0; adds r1, #4 and reuses r0 for e->pos, i.e. r0 must not die there); that shifts the
  * round-robin (loop head temp r0 vs r1, q store cross-jumped into the other arm, the copy of n to ip). asm uses of e
  * at entry add a load; entry statement orders, (u8 *)tr + 0x4E0, e copies, in-place i forms: no fix.
+ * Round 17 (210 -> 198, normalised 12 -> 8): `asm("" : "=r"(f) : "0"(e))` at entry with tr = f->tr, p = f->pos (f in
+ * r0, live to the pos load): `str r0, [sp]; adds r1, r0, #4` (ROM: adds r1, r0, #0; adds r1, #4, i.e. an in-out
+ * reload of a *spilled* e inherited from r0 while r0 stays busy; with f in a hard reg addsi3 takes the 3-operand
+ * alternative). The ROM needs r0 holding e (not free) at the tr insn yet no insn setting r0 after the e store:
+ * asm "m"(e) (e addressable) gives the same 3-op form (204); asm copy before/after the tr insn kills the r0
+ * equivalence (ldr r1, [sp]); address-taken label between e = e_ and its uses breaks inheritance (208); plain e = e_
+ * copies are CSE'd away; `asm("" ::: "r0")` at the loop head: no change. Rest: reload rotation (loop-head temp r0 vs
+ * ROM r1, q store cross-jumped).
  */
 #include "../sound/snd.h"
 
@@ -136,11 +144,18 @@ static inline void env(struct Trk *t, u16 v, u32 z, u8 zb)
 
 void sub_08072368(struct Eng *e)
 {
-    struct Trk *tr = e->tr;
-    u32 mask = 0;
-    u32 m = 0xFF;
-    u8 *p = e->pos;
-    u8 c = *p++;
+    struct Eng *f;
+    struct Trk *tr;
+    u32 mask;
+    u32 m;
+    u8 *p;
+    u8 c;
+    asm("" : "=r"(f) : "0"(e));
+    tr = f->tr;
+    mask = 0;
+    m = 0xFF;
+    p = f->pos;
+    c = *p++;
 
     while (c != 0) {
         u32 i = (u8)((c & 0x3F) - 1);

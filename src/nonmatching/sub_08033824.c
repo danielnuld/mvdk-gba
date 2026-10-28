@@ -1,4 +1,4 @@
-/* NONMATCHING (diff 52 lines, was 68): px/py at function scope (u16 *px = &gUnk_030012A0 for the x load and the first
+/* NONMATCHING (diff 34 lines, was 68): px/py at function scope (u16 *px = &gUnk_030012A0 for the x load and the first
  * chain puts the arm pointer in r4 and x in r6 as in the ROM; the `movs r5, #0; ldrsh r6, [r4, r5]` entry matches).
  * py is used only for the y load and the final compare: in the ROM it gets no register (rematerialised `ldr r5, =`),
  * and the second chain loads &gUnk_03001710 into r3 itself. Reading of the ROM: global alloc gives px r4, x r6, two of
@@ -14,6 +14,14 @@
  * shift down (98-128). Round 13 config (58) analysed: ud keeps r5 because the k copy for `subs` reloads into r7 (free)
  * instead of r5; in the ROM that reload takes r5 and evicts ud.
  * Round 16: not worked (time).
+ * Round 17 (52 -> 34, register-normalised 14 -> 10): plain y/k sets, `do { keep = 1; } while (0)` (keep now beats py:
+ * global = px r4 ud r5 x r6 keep r7 ub r8 k sb y sl, py unallocated as in the ROM; keep evicted by the chain-1 0x140
+ * reload into r7 -> sp), lo assigned in the first chain-2 test and `asm("" :: "r"(lo))` at the top of the `ub < lo`
+ * arm (lo refs 4 -> it takes r2 before &gUnk_03001710, which then gets r3 as in the ROM; hi r4). Left: ud is not
+ * evicted (frame 4, the k reloads use r7 not r5). Reload picks spill regs per insn by "uses" (sum of REG_N_REFS of
+ * pseudos live there, zero-use call-used regs first): ud (weighted refs 7) > keep (5) so r7 always wins over r5;
+ * keep 2-level do-while (refs 6+) instead evicts locals (78), ud plain asm (refs 3) loses r5 in global (56-70).
+ * scratch/gccdbg in agent5 had a reload1.c patched to print those per-insn uses (RDBG=1).
  */
 #include "global.h"
 
@@ -38,11 +46,10 @@ void sub_08033824(s32 a, s32 b, s32 c, s32 d)
     s16 sc;
     s32 lo, hi;
 
-    keep = 1;
+    do { keep = 1; } while (0);
     x = (s16)*px;
-    do { y = (s16)*py; } while (0);
-    do { k = 0x80; } while (0);
-    asm("" :: "r"(k));
+    y = (s16)*py;
+    k = 0x80;
     w = 0x140;
     ud = d * 2;
     ua = a * 2;
@@ -67,13 +74,14 @@ void sub_08033824(s32 a, s32 b, s32 c, s32 d)
 
     }
     hi = (s16)gUnk_03001710 + w - k - 0x3C;
-    if ((s16)ud < (s16)gUnk_03001710 + k) {
+    if ((s16)ud < (lo = (s16)gUnk_03001710 + k)) {
         gUnk_03001710 -= 2;
         sub_08033440();
     } else if ((s16)ud > hi) {
         gUnk_03001710 += 2;
         sub_08033440();
-    } else if ((s16)ub < (s16)gUnk_03001710 + k) {
+    } else if ((s16)ub < lo) {
+        asm("" :: "r"(lo));
         gUnk_03001710 += 2;
         sub_08033440();
     } else if ((s16)ub > hi) {
@@ -81,7 +89,7 @@ void sub_08033824(s32 a, s32 b, s32 c, s32 d)
         sub_08033440();
         keep = 0;
     }
-    asm("" :: "r"(ud));
+    do { asm("" :: "r"(ud)); } while (0);
 
     if (keep == 0 || (x == (s16)gUnk_030012A0 && y == (s16)*py))
         gUnk_03001A1C |= 0x80000;
