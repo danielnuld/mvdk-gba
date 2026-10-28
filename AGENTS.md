@@ -6,11 +6,11 @@ at the end is the newest and most useful).
 
 ## State (2026-10-27)
 
-- 1812/1831 functions (98.96 %), 94.35 % of bytes (round 17 fully merged). `python3 tools/progress.py` prints it.
-- 17 drafts left in `src/nonmatching/<func>.c`, each with a `/* NONMATCHING: ... */` note: what still differs and
+- 1814/1831 functions (99.07 %), 94.61 % of bytes (round 18 fully merged). `python3 tools/progress.py` prints it.
+- 15 drafts left in `src/nonmatching/<func>.c`, each with a `/* NONMATCHING: ... */` note: what still differs and
   what was already tried. Read the note before working on one; don't repeat failed attempts.
 - `tools/agents/nmdiff.txt`: diff size of every draft, smallest first (regenerate with `tools/agents/nmdiff.sh`).
-- Rounds 3-17 done (see `git log`). Most round 11-17 matches use code-free empty-`asm` tricks (tricks.txt): empty
+- Rounds 3-18 done (see `git log`). Most round 11-18 matches use code-free empty-`asm` tricks (tricks.txt): empty
   `asm("" :: "r"(x))` / `asm("" : "+r"(x))` and address-taken labels are now the main levers (docs/agbcc.md Phase 5).
   Use `agbcc -dg -dl` dumps to read allocation priorities instead of searching blindly. **Next:** drafts smallest first
   (nmdiff.txt is current). The 3 pinned functions (pinned.txt) resisted every pin-free form tried.

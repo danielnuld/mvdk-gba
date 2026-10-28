@@ -349,3 +349,16 @@ target differs (it prints the differing addresses), often a `return` where the R
 | a single-block function's long-lived low-priority local takes a high register | local-alloc hands out r8-sl too; make the right pseudo global (label before the last call + `asm("" :: "g"(x))` after) |
 | reload spill choice per insn | free registers first (call-used before call-saved, by number), then lowest uses; /root/scratch/gccdbg + helpers/rd.sh print the costs |
 | an addsi3 reload in the 2-operand form (`adds rX, rY, #0; adds rX, #k`) | both operands needed reloads; an input already in a hard register gives the 3-operand form |
+| reload pass-1 spill choice | cost = Σ REG_N_REFS·(12 − regno) of pseudos live at the insn (lowest wins, ties to lower regno); free spill regs first; final pass rotates round-robin over them |
+| a constant the ROM rematerialises (`movs; lsls`) | let its pseudo win local-alloc for the register reload will spill (asm "g" use + a filler lengthening the competitor): reload substitutes the REG_EQUIV constant |
+| reload spills a hard reg | every pseudo live there is kicked: keep the constant pseudo's uses below the temps' at that insn |
+| a giv with a constant step the ROM materialises in the loop | index it with a second biv `k += n` used only by that giv |
+| preheader hoist order | follows the source order of the movables in the loop body; explicit `x = K; asm("" : "+r"(x))` pseudos come first, in source order |
+| a dead `adds rD, rT, #0` copy of a user var before a `*8` | block temp y, `asm("" : "=r"(b) : "0"(y))` with y used after + an asm use of b after the call |
+| PRE temps placed before an inner loop's `movs rT, #N` | write the inner loop counting up (loop reversal inserts its init after PRE) |
+| the first global pseudo pushed out of r0-r7 | always takes ip (call-used regs count as used in pass 0); ROM order ip, r8, sb, sl = allocation order |
+| `u * 2 * t` shifts t (ROM shifts u) | `(u + u) * t` |
+| an entry test's symbol pointer stays live through the preheader | read it through `T **pp = &sym; asm("" : "+r"(pp))` |
+| `p = &local` rematerialised as `add R, sp, #k` (ROM: ldr/str of a stack slot) | `asm("" : "+r"(p))` after the set |
+| a shift count from an s8 field: ROM `movs #0; ldrsb` | no `(u8)` cast |
+| ROM `movs rZ, #0` before two stores | `{ u8 zero = 0; ...; *p = zero; }` |
