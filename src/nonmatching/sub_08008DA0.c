@@ -7,6 +7,8 @@
  * (t + 0x100) * u); gUnk_03001A1C is not hoisted into sl, gUnk_03000B6C sits in r8 instead of r7.
  * Round 12: ROM register pressure: gUnk_03001A1C and gUnk_03000B6C are hoisted into sl/r7 (ours does not hoist 1A1C), so u is a temp and the x82 address spills. Tried pointer locals for both (CSE propagates them back), a BEZ(t,a,b,c) macro form (second poly folds to (t+0x100)*u, 144), statement-expression / asm "+r"(u) second poly (120-122), greedy empty-asm insertion (asm r(u) at loop top gives 94 but reads u uninitialised: not kept).
  * Round 13: duplicating `if (i == x34 - 1) gUnk_03001A1C |= 0x4300;` into both i == 5 arms makes loop.c hoist &1A1C (savings 2) as in the ROM, but b is spilled instead and cross-jumping no longer merges the arms (146; register-normalised 100 vs 36 for this draft).
+ * Round 14: `u32 *pa = &gUnk_03001A1C; asm("" : "+r"(pa));` at the body top makes loop.c hoist it (ROM sl), but pa or b
+ * is then spilled instead of the x82 address (106-112, also with a hoisted B6C pointer and do-while levels). Unchanged.
  */
 #include "global.h"
 

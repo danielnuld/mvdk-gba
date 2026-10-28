@@ -14,6 +14,10 @@
  * Round 13: -dg shows off (REG_EQUIV 264) in r5 used once; the loop's other 264 is a reload (insn `w + 264`) and reload
  * picks free r6 for it; the ROM probably spilled r5 instead (evicting off; inheritance then reuses r5 for both 264s),
  * which needs r6 busy across loop 1. asm uses of p1-p5 / c / off / pw after loop 1: no better (62-100).
+ * Round 14: drop off; in the loop `q = i * 4; k = 0x108; asm volatile("" : "+r"(k)); a = (u32 *)((u8 *)w + k + q);
+ * t = *a + k; *a = (u32)w + t;` plus `asm("" :: "r"(k))` after `gUnk_03000928 = 0` (k global, low priority: r5) gives
+ * the ROM loop with i r3 / pw r4 exactly (70 raw), but the rest loses the ROM's r5 reload register (the ROM spilled off
+ * from r5 and reload then reuses r5 everywhere). Not kept (62 here).
  */
 #include "global.h"
 

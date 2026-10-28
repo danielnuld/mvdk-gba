@@ -13,6 +13,9 @@
  * Round 13: (-dg) cx/cy are global pseudos allocated before box[1]/box[3] (priority 0.5 vs 0.18); ROM order needs
  * box1/box3 first. Named b1/b3 temps (read before or after the clamps) with 0-8 asm uses each: 32 at best (38-52);
  * asm uses of cx/cy after L (66-86); a second address-taken label between cx and cy (worse).
+ * Round 14: -dg: cx/cy are local here (local-alloc gives them r3/r4 first, so box1/box3 conflict with r0-r4: r6/r7).
+ * In the ROM they must be globals with priority below box1 (2/live ~0.15). A label right after cy does that (box1/box3
+ * r4/r3) but changes the gcse of the box reads (72-80). Unchanged.
  */
 #include "global.h"
 

@@ -12,6 +12,10 @@
  * `*(struct Hdr **)((u8 *)tab + off + idx * 4)` reads (168). Same r5 0x108 shape as sub_080041B8.
  * Round 13: the sub_08006968 lever (h2 = tab hidden by `asm("" : "+r"(h2))`, read through h2) at 3 placements, and
  * a hidden idx copy for the second read: 164-200. Unchanged.
+ * Round 14: the 0x108 shape itself is solved: `u32 q = idx * 4; u32 k = 0x108; asm("" : "+r"(k));` read through
+ * `*(struct Hdr **)((u8 *)tab + k + q)`, and the second read after `asm("" : "+r"(tab))` gives the ROM insns (k shared,
+ * address recomputed) but regs tab r1 / idx r2 / k r2 (ROM r2/r1/r5): -dg shows tab and q/k prefer r1, so idx avoids
+ * it (156 raw). do-while on idx (allocated first) does not help: the r1 preference wins. Not kept.
  */
 #include "global.h"
 

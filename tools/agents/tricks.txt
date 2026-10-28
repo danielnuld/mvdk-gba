@@ -23,3 +23,4 @@ sub_0800A4B4 core     loop tail duplicated into the second arm (+continue, cross
 sub_08010BE0 game     asm("" : "+r"(h)) after h = b (no b/h CSE), asm("" :: "r"(b)) in the mode-4 arm (b gets the lsrs, h the copy), asm("" :: "r"(&v2)) after the call (&v2 priority above h: r5/r6)
 sub_0804AAB8 actions  4-deep do-while(0) empty `asm("" :: "r"(i))` after i = 0/1 (priority of i between t and u); address-taken label `asm("" :: "X"(&&L)); L:` between the first test's t >> 24 and p = table (asrs before the copy, copy kept)
 sub_080163F4 game     empty `asm("" :: "r"(r))` between r = 0 and z = 0 (two zero pseudos, ROM order); `asm("" : "+r"(k), "+r"(f))` on the 0xF constants (k and the stored 0xF stay separate pseudos)
+sub_08006968 core     volatile empty asm("" : "+r"(k)) on the load and value 0x108 constants (CSE keeps three 264 pseudos, store one hoisted to r5); asm("" :: "r"(k1)) after h + k1 (k1 r1, sum r0)
