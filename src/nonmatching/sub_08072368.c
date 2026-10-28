@@ -49,6 +49,17 @@
  * then e reloaded from the stack for pos: 210); the asm copy of e after the tr insn kills the r0 equivalence
  * (242). Needed: a pseudo allocated to r0 live across the tr insn without an insn setting r0 between the store and
  * tr (an asm copy sets r0; a plain copy is CSE'd into e). Not found.
+ * Round 19 (unchanged, 198): mechanism of the entry form found in reload1.c: per-insn spill regs are ordered by the
+ * cost of the pseudos live in them (RDBG dump: at the tr insn every reg costs 0 for us, so r0 is the spill reg and
+ * becomes the in-out reload register); the ROM's r1 means a pseudo was live in r0 there, and emit_reload_insns then
+ * copies from the equivalent r0 found through the param store (`adds r1, r0, #0`). So the ROM is: param e_ kept in r0
+ * only for `p = e_->pos`, a copy e spilled (`str r0, [sp]` is the copy insn with the slot substituted), `tr = e->tr`
+ * from the spilled pseudo. cse.c make_regs_eqv makes the copy canonical (it lives beyond the block and longer than
+ * e_) and rewrites every entry-block use of e_ into e, so e_ dies at the copy and r0 is free: plain `e = e_` forms
+ * (tr/pos from either, e_ = 0 after pos, pos first) are all the 210 of the plain draft; `asm("" : "+r"(e_))` after
+ * the tr insn to split the class has its input canonicalised to e too (ldr r0, [sp] for pos: 242/238); asm copy with
+ * the copy long-lived and e_ for tr/pos: 216 (copy insn adds r1, r0); a second set of e (asm "+r" at the loop end /
+ * before e->mask) to drop the REG_EQUIV: 208-210. Needed: a copy insn cse does not canonicalise across.
  */
 #include "../sound/snd.h"
 

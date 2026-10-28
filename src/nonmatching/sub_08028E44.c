@@ -50,6 +50,12 @@
  * priority j (refs 9, live 76: live_length counts notes too) can never precede x11C (2*7/22 = .64), so the ROM order
  * must come from global.c's find_reg tie-break (register least used by local pseudos), not from lowest-free; not
  * pursued. Permuter "better" outputs (17530) cache gUnk->anim across calls: behaviour change, discarded.
+ * Round 19 (unchanged, 34): global.c find_reg: pass 0 takes the lowest register already in regs_used_so_far that no
+ * conflicting allocno prefers, pass 1 the lowest free; copy/hard-reg preferences would override, but the dump shows
+ * none for the DMA-loop pseudos, so the ROM order (x118 r4, j r5, x11C r6, g r7) would need the priority order
+ * x118 > j > x11C > g (ours: x11C .636, x118 .5, g .364, j .355 -> r4, r5, r6, r7), i.e. j's live length below ~33
+ * (it is 76: set at the preheader top, ~24 deleted-note slots before the giv loads). Reusing the dm pseudo as the
+ * x118 destination (`dma[1] = (u32)(dm = ...)`): 124. Not pursued further.
  */
 #include "global.h"
 
