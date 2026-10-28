@@ -10,7 +10,12 @@
  * (folding c into col gives r8 but rotates reload registers: 308; plus `x10[col]` with plain e->pal (no D()) gives the
  * ROM's col*2-before-pal order, 4 normalised lines, but CSE then shares pal>>28 with alt's lookup: 116 raw), and the
  * last loop's b[idx] address in r2 vs r1. Tried: D()/casts/inline on alt's pal, a label before alt (136), pointer forms
- * of the x10/x16 lookup (48+), greedy asm/do-while insertion (no gain). */
+ * of the x10/x16 lookup (48+), greedy asm/do-while insertion (no gain).
+ * Round 13: c can only get r8 by sharing col's pseudo (it conflicts with no low register); fold forms tried: col =
+ * table[k] with x10[col] / x10[(u8)col] / plain e->pal (184-308: the reload regs from the very first block on rotate,
+ * e.g. `mov r3, sb` once instead of the ROM's r0 then r1 reloads), `u8 c; col = c;` (308), `x10[col = c]` (22, same as
+ * now), an asm use of c after the mode-2 call (c to sl, b spilled: 168). Register dispositions of the fold and of this
+ * draft are identical for pseudos 22-95 and the "Spilling for insn" lists match: the rotation comes from reload. */
 #include "global.h"
 
 struct Map {

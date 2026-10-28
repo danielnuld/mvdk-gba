@@ -7,7 +7,13 @@
  * Round 12: 170 -> 150 with the row offset as a variable (off = idx * sizeof(struct Row), used for row and the x02/x03
  * lookups): e now r7 and obj r8 as the ROM. greg dump: the ROM order is o r4 > off r5 > rows r6 > e r7 > row ip >
  * obj r8 > oi sb > idx sl (e cannot take r6). Nested asm uses of off/e/oi and do-while on rows/idx/obj reach that
- * order only partly and the diff count gets worse (178+); nesting the off set also boosts idx (it uses idx). */
+ * order only partly and the diff count gets worse (178+); nesting the off set also boosts idx (it uses idx).
+ * Round 13 (150 -> 62): row block-scoped in the if-arm (the function-scope one had both sets' refs, so it outranked e
+ * and took r5; block-scoped it falls to ip as in the ROM), base loaded before off (`base = rows->x0C` block local),
+ * no do-while on the DMA, three asm uses of off after its set (off r5) and one of idx after the call (idx sl): every
+ * global now in the ROM's register.
+ * Left: the oy lookup recomputes idx*36 in the ROM (using idx there makes gcse share a new pseudo: 236), the
+ * tail's obj->x0C load before idx*36 (block-local base there: 70), `mov ip,r1; ldrb [r1]` reload inheritance. */
 #include "player.h"
 
 struct Row {
@@ -91,6 +97,7 @@ void sub_0803095C(struct Ent *e, u16 *oi, s16 *tile, u16 *vram)
         u16 sv;
         s32 oy;
         s32 off;
+        struct Row *row;
 
         o = &gUnk_03000EA0[*oi];
         rows = obj->x0C;
@@ -103,16 +110,21 @@ void sub_0803095C(struct Ent *e, u16 *oi, s16 *tile, u16 *vram)
         else
             sv = area >> 3;
         DMA3_SET(&e->oam, o, 0x84000002);
+        { struct Row *base = rows->x0C;
         off = idx * sizeof(struct Row);
-        row = (struct Row *)((u8 *)rows->x0C + off);
-        do { DMA3_SET(rows->x14 + row->x00 * (s16)sv * 4, 0x06010000 + *vram, (area / 4) | 0x84000000); } while (0);
+        row = (struct Row *)((u8 *)base + off); }
+        asm("" :: "r"(off));
+        asm("" :: "r"(off));
+        asm("" :: "r"(off));
+        DMA3_SET(rows->x14 + row->x00 * (s16)sv * 4, 0x06010000 + *vram, (area / 4) | 0x84000000);
         if (row->x08 & 0x80)
             sub_08041154(*oi);
+        asm("" :: "r"(idx));
         if (e->oam.hFlip) {
-            s16 x = (e->x28 >> 8) - ((struct Row *)((u8 *)obj->x0C->x0C + off))->x02;
+            s16 x = (e->x28 >> 8) - ((struct Row *)(off + (s32)obj->x0C->x0C))->x02;
             o->x = x;
         } else {
-            s16 x = (e->x28 >> 8) + ((struct Row *)((u8 *)obj->x0C->x0C + off))->x02;
+            s16 x = (e->x28 >> 8) + ((struct Row *)(off + (s32)obj->x0C->x0C))->x02;
             o->x = x;
         }
         oy = (e->x2C >> 8) + ((struct Row *)((u8 *)obj->x0C->x0C + off))->x03;

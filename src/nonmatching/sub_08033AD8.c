@@ -8,7 +8,9 @@
  * Round 12: greg dump: keep/x/y spilled, r r6, k r8, ud sb, ub sl, ua ip already as the ROM; w (lowest priority) gets r4
  * because ptrX (pseudo for &gUnk_030012A0) conflicts with hard r4 in block 0 and takes r5. ROM: ptrX r4, w r7 then
  * kicked out by reload (r7 is the reload reg, w rematerialised). Greedy empty asm uses (w, x, y, k, r) and an
- * address-taken label at all 31 statement boundaries: 126 at best. */
+ * address-taken label at all 31 statement boundaries: 126 at best.
+ * Round 13 (not worked to the end, unchanged): the hard-r4 conflict of ptrX/x/y in block 0 is not from the ldrsh
+ * scratches (they stay (scratch) until reload) nor from a visible hard-reg set in the .lreg block 0; still unexplained. */
 #include "global.h"
 
 extern u16 gUnk_030012A0;

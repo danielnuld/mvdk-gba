@@ -1,19 +1,3 @@
-/* NONMATCHING: p reloads now written as direct gUnk_030001C4 accesses (first block matches); remaining (~240 lines) is register allocation in the case 1 key handlers (&p->xB4 in r1 instead of r2, the zero reused from keys & 0x40) and the later cases
- * Round 10: normalised diff (registers/stack masked) is only ~44 lines; tried a u16 keys local, --/-= forms and a
- * s32 *q = &p->xB4 in case 1: no change (keys local worse). Case 0/2: the ROM keeps row (sel & ~3) in r7 and sets a
- * zero (r5) before the k = row - 1 loop, reused as PLAY's 0 args.
- * Round 11 (244 -> 82): case 1's `i` is a block-scoped local (the function-scope one shared the first loop's
- * registers); do { } while (0) on `sel = p->xC0`, `row = sel & ~3`, the first `PLAY(0xB2)` of the 0x80 arm and
- * `gUnk_03001730[0] = ...` (greedy hill-climb, levels 1-3, nothing more found). Left: case 1 &p->xB4 in r1 vs r2,
- * case 0/2 the zero (r5) set before the k loops for PLAY's args, and the `done:` tail (v & 3 computed late, pool order).
- Round 12 (82 -> 34): done tail rewritten (row = v >> 2; col = v & 3 reuse the case variables -> r7; the tail reads
- * gUnk_030001C4 directly and uses a block-scoped q, fixing the pool order); the zero for PLAY(0xB2) after the k loops
- * comes from an explicit z = 0 in the for-init passed as the 0 args (gives movs r5,#0 before the loop).
- * Left: case 1 &p->xB4 in r1 (ROM r2/r3, value r1) and the tail's table read: ROM ldr r2,=tbl; adds r2,#1;
- * adds r0,r0,r2 vs ours idx+1 (tried (tbl+1)[i], t++ local, u8[][2] / struct {a,b} casts, u16 >> 8, split
- * index locals: all fold the +1/+4 into the ldrb offset or the pool symbol). Case 1 xB4: q pointer, v local,
- * reordered compares: no gain.
- */
 #include "global.h"
 extern u16 gKeysPressed;
 
@@ -114,8 +98,8 @@ void sub_0802DF50(void)
     }
 
     switch (gUnk_030001C4->xBC) {
-    case 1:
-        p = gUnk_030001C4;
+    case 1: {
+        struct P *p = gUnk_030001C4;
         p->xCA = gUnk_0807CA2C[1];
         if (gUnk_03001708 & 0x40) {
             if (p->xB4 > 0) {
@@ -184,6 +168,7 @@ void sub_0802DF50(void)
             PLAY(0x16);
         }
         break;
+    }
     case 3:
         if (gKeysPressed & 0x20) {
             if (gUnk_030001C4->xB4 == 1) {
@@ -325,7 +310,11 @@ void sub_0802DF50(void)
             gUnk_03001730[0] = -col * 40;
         }
         { struct P *q = gUnk_030001C4;
-        q->xCA = gUnk_0807CA2C[(gUnk_0807CA98->p[q->xC0]->x08 + 2) * 2 + 1]; }
+        u8 *t = gUnk_0807CA2C;
+        s32 i = (gUnk_0807CA98->p[q->xC0]->x08 + 2) * 2;
+
+        t++;
+        q->xCA = *(u8 *)(i + (s32)t); }
         break;
     }
     case 4:
