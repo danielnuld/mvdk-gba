@@ -1,0 +1,5 @@
+sub_080067F0:core sub_08033AD8:core sub_08005FA0:core sub_0800991C:core sub_08038DF4:player
+sub_080311FC:game sub_0800ED18:game sub_0802E888:game sub_0806E594:obj_19
+sub_080386DC:game sub_08008DA0:core sub_0803393C:core sub_080035C0:core
+sub_080022AC:core sub_08005C1C:core sub_08053CD0:scene sub_08072368:lib2
+sub_08028E44:game sub_08033824:core sub_08005958:core sub_0804138C:actions

@@ -314,3 +314,15 @@ target differs (it prints the differing addresses), often a `return` where the R
 | `(s16)n + s8field` folds the extensions | go through `s32 d = field; s32 m = (s16)n + d; n = m;` |
 | two zero registers in one block (SI zero + byte-store zero) | an inline taking u32 and u8 zero parameters |
 | `-dg` allocations out of priority order | read the ";; N preferences:" lines: a pseudo avoids registers others prefer |
+| reload round-robin skips a register in the ROM | keep a value live in that register over the reload's insn: `asm("" :: "r"(f))` after it |
+| a "hard reg conflict" in block 0 | often a block-0 local (REG_EQUIV pool-address load): check `;; Register N in R.` in .lreg |
+| a constant the ROM rematerialises through its reload register | function-scope `v = K` at the top + `asm("" :: "g"(v))` at the end (no register, reloaded per use; "g" adds no code) |
+| a stack slot loaded/stored through reload registers | a spilled pseudo, not a volatile: non-volatile local, declaration order sets the slot, `asm("" :: "g"(x))` places the load |
+| CSE shares a repeated subexpression the ROM recomputes | route the source through a tied copy `asm("" : "=r"(w) : "0"(v))` |
+| one extra reload need (4th reload reg) shifts every reload register | remove that one need; the whole rotation follows |
+| a dead parameter copy and a test reading it | write the full else-if chain of the sibling, including arms that just return the default |
+| `u8load & 0xFF` folded away | `x & m` with a function-scope `u32 m = 0xFF` |
+| a variable assigned twice never gets local-allocated | separate block-scoped variable for the second use |
+| a loop-invariant constant with life 1 not hoisted ("not desirable" in -dL) | read it into a block local with `asm("" : "+r"(v))`; loop.c hoists when threshold·savings·lifetime ≥ insn_count (every extra insn can block other hoists) |
+| PRE's hoisted copies in the wrong order | they follow the order each expression first appears in the source |
+| `a + K + b` | agbcc computes b's address before a's |
