@@ -12,11 +12,20 @@
  * x28 = x26 = ... (store order, no & 0xFFFF); n is one u16 updated through s32 temps (keeps (s16)n and the ldrsb);
  * x2A / x26 as 0x1E00 - half - (k << 16 >> 10) + 0x40 with k built in statements; &ins->x138[((u8 *)ins +
  * (s16)n)[0x1B]] in a statement expression; nn = n << 16 before the x30 store. Left: (1) every second byte copy is
- * ldrb; movs 0xff; ands; strb in the ROM (`*p & 0xFF`, u8/u32 bitfields, volatile, s8/u32 loads, asm temps and
+ * ldrb; movs 0xff; ands; strb in the ROM (`*p & m`, u8/u32 bitfields, volatile, s8/u32 loads, asm temps and
  * chained assignments all lose the and); (2) the hoisted SI zero (pseudo 77: x1A..x10/x46/x32/x2C stores) gets no
  * register (ROM sl), so the preheader is empty and the first c test is cross-jumped into the loop bottom; ROM has
  * cmd r8, ins r3, zeros r7/sb; (3) reload registers (the end's 0x4FC - 0x18 is reload move2add: both constants in r3).
- * Greedy empty-asm uses of c/cmd reach 256 but only by moving code around (not kept). */
+ * Greedy empty-asm uses of c/cmd reach 256 but only by moving code around (not kept).
+ * Round 15 (280 -> 206, normalised 76 -> 16): (1) the second byte copies use `*p & m` with a function-scope
+ * `u32 m = 0xFF;` (a literal 0xFF is folded away at tree level; the variable reaches RTL, loop.c hoists the 255 and,
+ * register-less, reload rematerialises `movs r0, #0xff` before each ands as in the ROM); (2) the zero stores
+ * x1A..x10 / x46 / x32 / x2C use `u32 z = 0; asm("" : "+r"(z));` at the loop body top: loop.c hoists it into the
+ * preheader (sl), so the first c test is no longer cross-jumped. Left: register allocation only: cmd sb (ROM r8),
+ * ins r7 (ROM r3 via a copy of the x3C load), SI zero of env/x20 r8 (ROM r7) and QI zero rematerialised (ROM sb),
+ * the preheader zero copies the mask zero (ROM own movs r6, #0), entry reload registers, the end's 0x4E4 - 0x18
+ * (ROM reload move2add). do-while(0) on the cmd sets / *q = cmd / z: no change.
+ */
 #include "../sound/snd.h"
 
 struct Vox {
@@ -121,11 +130,14 @@ void sub_08072368(struct Eng *e)
 {
     struct Trk *tr = e->tr;
     u32 mask = 0;
+    u32 m = 0xFF;
     u8 *p = e->pos;
     u8 c = *p++;
 
     while (c != 0) {
         u32 i = (u8)((c & 0x3F) - 1);
+        u32 z = 0;
+        asm("" : "+r"(z));
 
         if (i < 16) {
             struct Trk *t;
@@ -145,15 +157,15 @@ void sub_08072368(struct Eng *e)
                 if (k < 8 && t->x1A != 0)
                     t->x34[k] = t->x1A;
             }
-            t->x1A = 0;
-            t->x18 = 0;
-            t->x14 = 0;
-            t->x12 = 0;
-            t->x10 = 0;
+            t->x1A = z;
+            t->x18 = z;
+            t->x14 = z;
+            t->x12 = z;
+            t->x10 = z;
             t->x16 = 0x80;
             if (cmd & 2) {
                 t->x12 = *p;
-                t->x13 = *p & 0xFF;
+                t->x13 = *p & m;
                 p++;
                 goto inst;
             } else if (cmd & 0x20) {
@@ -174,10 +186,10 @@ inst:
             }
             if (cmd & 4) {
                 t->x14 = *p;
-                t->x15 = *p & 0xFF;
+                t->x15 = *p & m;
                 p++;
                 t->x16 = *p;
-                t->x17 = *p & 0xFF;
+                t->x17 = *p & m;
                 p++;
             } else if (cmd & 0x40) {
                 t->x14 = t->x15;
@@ -185,10 +197,10 @@ inst:
             }
             if (cmd & 8) {
                 t->x18 = *p;
-                t->x19 = *p & 0xFF;
+                t->x19 = *p & m;
                 p++;
                 t->x1A = *p;
-                t->x1B = *p & 0xFF;
+                t->x1B = *p & m;
                 p++;
                 {
                     s32 k = gUnk_08B39F1C[t->x18];
@@ -201,7 +213,7 @@ inst:
             }
             if (cmd & 1) {
                 t->x10 = *p;
-                t->x11 = *p & 0xFF;
+                t->x11 = *p & m;
                 p++;
                 goto note;
             } else if (cmd & 0x10) {
@@ -224,7 +236,7 @@ note:
                             if (ins->x17 & 0x80)
                                 t->x2D = ins->x17 & 0x7F;
                             if (v->x28 < 3)
-                                t->x46 = 0;
+                                t->x46 = z;
                             else
                                 t->x46 = 0xFFFF;
                             t->x20 = 0;
@@ -242,7 +254,7 @@ note:
                         }
                         nn = n << 16;
                         { u32 v = 0xFFFF; t->x30 = v; }
-                        t->x32 = 0;
+                        t->x32 = z;
                         t->x28 = t->x26 = 0x1E00 - (((s32)(nn + 0xFFF40000)) >> 10) - t->x1C / 2 + 0x40;
                         t->x24 = t->x2C;
                         if (t->x1D & 1) {
@@ -256,7 +268,7 @@ note:
                     if (t->x3C != 0)
                         t->x32 = (t->x3C->x134 << 1) | 1;
                 } else {
-                    t->x2C = 0;
+                    t->x2C = z;
                 }
                 if (t->x18 == 4 || t->x18 == 6)
                     t->x46 = 0xFFFF;

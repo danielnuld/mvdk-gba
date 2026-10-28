@@ -9,6 +9,11 @@
  * Round 13: duplicating `if (i == x34 - 1) gUnk_03001A1C |= 0x4300;` into both i == 5 arms makes loop.c hoist &1A1C (savings 2) as in the ROM, but b is spilled instead and cross-jumping no longer merges the arms (146; register-normalised 100 vs 36 for this draft).
  * Round 14: `u32 *pa = &gUnk_03001A1C; asm("" : "+r"(pa));` at the body top makes loop.c hoist it (ROM sl), but pa or b
  * is then spilled instead of the x82 address (106-112, also with a hoisted B6C pointer and do-while levels). Unchanged.
+ * Round 15: second polynomial with its own block-scoped `s32 v` (u was global, r4; now local): 100 -> 90.
+ * -dg: i << 1 (pseudo 54) is local and takes r4, so t/e get r5/r7; in the ROM the x82 address must be a global
+ * pseudo that fails (spilled) and i << 1 gets r3. `(v << 1) * t` gives the ROM second-poly shape (normalised 24 -> 22)
+ * but raw 120 (A9E load scheduled later). d = &x82[i] with asm "+r"/"r", labels around the stores: 144-154; greedy
+ * asm("" :: "r") over t,k,b,i,e,o: no gain; do-while on the B6C updates lifts it above 0x100 but e keeps r7 (98).
  */
 #include "global.h"
 
@@ -51,8 +56,7 @@ void sub_08008DA0(void)
                 t = *e;
                 do { b->x82[i] = ({ u = 0x100 - t; (u * u * k + u * 2 * t * 0x97 + t * t * 0x97) >> 16; }); } while (0);
                 t = *e;
-                u = 0x100 - t;
-                gUnk_03000A9E[i] = ((u * u + t * u * 2) * 16 + t * t) >> 16;
+                { s32 v = 0x100 - t; gUnk_03000A9E[i] = ((v * v + t * v * 2) * 16 + t * t) >> 16; }
                 *e += 3;
                 if (*e > 0x100) {
                     if (i == 5)

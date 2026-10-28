@@ -13,6 +13,13 @@
  * loses its register, rematerialised as in the ROM), a1 = *a + 0x10 then asm(+r a1) (a1 prefers STACK_REG -> global,
  * b1 now r6, zero r8). Left: 0x06010000 still gets sl locally (ROM: none), b2 r5 (ROM sl), base r7 / a1 ip swapped
  * (ROM base ip, a1 r7); 0x06010000 asm uses at the end only raise its priority.
+ * Round 15 (126 -> 120, normalised 44 -> 28): dropped the 0x200 asm-use at the end in favour of one after the call,
+ * asm uses of ctrl before/after the call and of b1 after its last use, 16 asm("") fillers after the call (ctrl's
+ * local priority below the zero's): base ip, zero r8, ctrl sb, b1 r6, a1 r7, a2 r3, dma r4 now as in the ROM. Left:
+ * 0x06010000 still takes sl, so b2 (local r5, kicked out by reload) has no register to retry into and is spilled
+ * (ROM sl). The ROM's per-use 06010000 loads into r3/r5 look like reload of a register-less constant. Per-use
+ * `({ p = gUnk_06010000; asm volatile("" : "+r"(p)); p; })` with `(u32)*b + p` gives the right load shape but those
+ * temps then outrank a2/b1 (166-206, normalised 22 with greedy asm uses); b2 asm "+r" (global): 138.
  */
 #include "global.h"
 
@@ -56,6 +63,7 @@ extern u8 gUnk_082EB118[];
 extern u8 gUnk_06010000[];
 void sub_0806CFB0(void);
 
+#define V6() ({ u8 *p_ = gUnk_06010000; asm volatile("" : "+r"(p_)); p_; })
 #define P8(o) (gUnk_03000A10[o])
 #define P32(o) (*(u32 *)&gUnk_03000A10[o])
 
@@ -96,11 +104,14 @@ void sub_0800ED18(u16 *a, u16 *b)
     P32(0x48) = *a;
     DMA3_SET(gUnk_082F8F0C, gUnk_06010000 + *b, ctrl);
     *b = b1 + 0x680;
+    asm("" :: "r"(b1));
     *a = a1 + 0x34;
     P8(0xD7) = 3;
     P8(0xD8) = 0;
     P32(0xDC) = 0;
     P32(0xE0) = (u32)gUnk_082EB118;
+    asm("" :: "r"(ctrl));
+    sub_0806CFB0(); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm(""); asm("");
     asm("" :: "r"(k));
-    sub_0806CFB0();
+    asm("" :: "r"(ctrl));
 }
