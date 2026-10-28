@@ -60,12 +60,16 @@ repo and re-run build.sh to sync. Tools (WSL, repo root):
 - Long builds: run them in the foreground; the machine is short on memory.
 - New patterns learned → add rows to the Phase 5 table of docs/agbcc.md.
 
-## Round 20 in flight
+## Low-token strategy (from 2026-10-27, user decision)
 
-Round 20 (`tools/agents/round20.txt`, all 13 drafts) was started with 5 agents, all on the Fable model
-(round 17 comparison: Fable 3 matches / ~640 diff lines removed with 2 agents, Opus 1 / ~140 with 3) in `/root/agentN`.
-If `git log` has no "round 20: agent N" commit for some N, merge that agent as below, check its matches, commit
-(also add the agent's new tools/agents/tricks.txt lines: `grep -vxF -f tools/agents/tricks.txt /root/agentN/tools/agents/tricks.txt`).
+Agent rounds cost ~1.2M tokens for ~2 matches, so they stopped after round 20 was cancelled. Now:
+- `tools/agents/search.py <func> <draft.c> <hours>` (WSL, in a repo copy such as `/root/search`): unattended
+  random search over code-free edits (empty asms, fillers, do-while(0)); no tokens. Results in
+  `scratch/search/<func>.{log,best.c,match.c}`. Review every kept edit by hand before using it.
+- Search targets: the drafts closest after register normalisation (sub_080035C0, sub_08028E44, sub_08072368,
+  sub_08033824). At most one LLM agent at a time, only to set up a search or finish a near match.
+- Parked (hundreds of lines each, no agent work until a concrete idea): sub_0800CF44, sub_08004634,
+  sub_080091A8, sub_0800991C, sub_0806E594.
 
 ## Merging a parallel round
 
