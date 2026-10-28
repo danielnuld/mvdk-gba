@@ -301,3 +301,16 @@ target differs (it prints the differing addresses), often a `return` where the R
 | a global inherits bad hard-reg preferences from `(plus g k)` copies | block-scoped copy of the function-wide pointer for that case |
 | `t[i + 1]` folds the +1 into the offset/pool symbol | `t++; *(u8 *)(i + (s32)t)` |
 | helper scripts | /root/scratch/helpers: gprio.py/pr.py (global priorities in allocation order), dump.sh/d.sh (-dg -dl), t.sh (raw + normalised diff), hc.py (do-while level search) |
+| CSE merges equal constants the ROM keeps separate inside a loop | `k = K; asm volatile("" : "+r"(k));` per use (volatile: loop.c won't hoist it) |
+| a pool constant equal to another symbol + K | write it as `sym + K`: CSE ties later `sym` uses to it (changes which pseudo stays in memory) |
+| ROM loads an address constant at each use into the add's register | extern symbol + `({ T *p = sym; asm volatile("" : "+r"(p)); p; })` |
+| lower a pseudo's priority without adding refs | empty `asm("")` fillers: each adds 1 to the live length of every pseudo live across it |
+| a low register busy with no visible use | dummy `asm("" : "=l"(dm))` ... `asm("" :: "l"(dm))` over the range ("l", not "r") |
+| an expand_mult copy kept (`adds rX, idx, #0`, lsls on the copy, copy reused as call arg) | copy through `asm("" : "=r"(c) : "0"(c))`, write `((c << 2) + idx) << 3` |
+| a block-local value that must go to global alloc | `x = expr; asm("" : "+r"(x));` (local-alloc only takes one-death, non-STACK_REG-preferring pseudos) |
+| a forced constant that should lose its register and be rematerialised | `x += (k = K);` plus `asm("" :: "r"(k))` near the end |
+| `asm("" :: "r"(K))` on a literal does nothing to the CSE'd constant | use a variable set at its first use (`ctrl = K` inside the first macro call) |
+| `t->a = t->b = expr` adds `& 0xFFFF` | make `b` s16 |
+| `(s16)n + s8field` folds the extensions | go through `s32 d = field; s32 m = (s16)n + d; n = m;` |
+| two zero registers in one block (SI zero + byte-store zero) | an inline taking u32 and u8 zero parameters |
+| `-dg` allocations out of priority order | read the ";; N preferences:" lines: a pseudo avoids registers others prefer |
