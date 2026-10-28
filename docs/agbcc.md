@@ -362,3 +362,15 @@ target differs (it prints the differing addresses), often a `return` where the R
 | `p = &local` rematerialised as `add R, sp, #k` (ROM: ldr/str of a stack slot) | `asm("" : "+r"(p))` after the set |
 | a shift count from an s8 field: ROM `movs #0; ldrsb` | no `(u8)` cast |
 | ROM `movs rZ, #0` before two stores | `{ u8 zero = 0; ...; *p = zero; }` |
+| ROM `adds rD, rIdx, rBase` for an array store | integer sum through a one-field struct: `((struct H *)((i << 1) + ((u32)b + off)))->h` with `off` a variable (literals get reassociated) |
+| an invariant `x + 1` after the PRE copies, computed in place and spilled | dead `f2 = x + 1` at the end of the loop body + the real use after the loop |
+| loop entry test `bhs`, ROM `bge` | cast the entry test like the loop's own: `(s32)i < n` |
+| a loop variable takes a preferred register it shouldn't | load into a separate `y0`, `for (y = y0; ...)`: the load inherits the pointer's preference, y stays free |
+| `ldr base; lsls idx; ldr K; adds; adds` (EXPAND_SUM order) | write both sides as array refs (`a->m[t]` twice); `m = base; m += t` adds the constant first |
+| a branch near the 254-byte limit turns into a long jump | each `asm("")` counts 2 bytes in shorten_branches: no asm tricks between such a branch and its target (`agbcc -dp` shows addresses) |
+| `asm("" : "+r"(x))` right after `x = p->f` moves the load later | combine folds the load into the asm; reload re-emits it just before |
+| a block-local zero takes r4 from a global | globals are invisible to local-alloc ("Register N in 4." in .lreg) |
+| a non-constant spilled pseudo built by `movs; lsls`, with `adds`/`orrs` derived counts | `c = 0x84; asm("" : "+r"(c)); c <<= 24;` then `c + K` / `c \| K` |
+| `asm("" :: "m"(x))` | forces a stack home but keeps x's own width (strh/ldrsh), unlike a spilled pseudo (ldr + shifts); `u32 m[2]` arrays are scalarised |
+| ROM `lsls #16; adds (K<<16); lsrs #16` for a u16 `y += K` | `y = ((u32)(y << 16) + (K << 16)) >> 16` |
+| a plain copy can't keep the source pseudo alive | cse make_regs_eqv makes the longer-lived copy canonical and rewrites later uses |

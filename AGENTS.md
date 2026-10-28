@@ -6,11 +6,11 @@ at the end is the newest and most useful).
 
 ## State (2026-10-27)
 
-- 1814/1831 functions (99.07 %), 94.61 % of bytes (round 18 fully merged). `python3 tools/progress.py` prints it.
-- 15 drafts left in `src/nonmatching/<func>.c`, each with a `/* NONMATCHING: ... */` note: what still differs and
+- 1816/1831 functions (99.18 %), 94.84 % of bytes (round 19 fully merged). `python3 tools/progress.py` prints it.
+- 13 drafts left in `src/nonmatching/<func>.c`, each with a `/* NONMATCHING: ... */` note: what still differs and
   what was already tried. Read the note before working on one; don't repeat failed attempts.
 - `tools/agents/nmdiff.txt`: diff size of every draft, smallest first (regenerate with `tools/agents/nmdiff.sh`).
-- Rounds 3-18 done (see `git log`). Most round 11-18 matches use code-free empty-`asm` tricks (tricks.txt): empty
+- Rounds 3-19 done (see `git log`). Most round 11-19 matches use code-free empty-`asm` tricks (tricks.txt): empty
   `asm("" :: "r"(x))` / `asm("" : "+r"(x))` and address-taken labels are now the main levers (docs/agbcc.md Phase 5).
   Use `agbcc -dg -dl` dumps to read allocation priorities instead of searching blindly. **Next:** drafts smallest first
   (nmdiff.txt is current). The 3 pinned functions (pinned.txt) resisted every pin-free form tried.
@@ -60,11 +60,11 @@ repo and re-run build.sh to sync. Tools (WSL, repo root):
 - Long builds: run them in the foreground; the machine is short on memory.
 - New patterns learned → add rows to the Phase 5 table of docs/agbcc.md.
 
-## Round 19 in flight
+## Round 20 in flight
 
-Round 19 (`tools/agents/round19.txt`, all 15 drafts) was started with 5 agents, all on the Fable model
+Round 20 (`tools/agents/round20.txt`, all 13 drafts) was started with 5 agents, all on the Fable model
 (round 17 comparison: Fable 3 matches / ~640 diff lines removed with 2 agents, Opus 1 / ~140 with 3) in `/root/agentN`.
-If `git log` has no "round 19: agent N" commit for some N, merge that agent as below, check its matches, commit
+If `git log` has no "round 20: agent N" commit for some N, merge that agent as below, check its matches, commit
 (also add the agent's new tools/agents/tricks.txt lines: `grep -vxF -f tools/agents/tricks.txt /root/agentN/tools/agents/tricks.txt`).
 
 ## Merging a parallel round
