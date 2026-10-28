@@ -11,6 +11,9 @@
  * pseudo in r3, pushing i to r4 / pw to r5 (94-96). Explicit `u32 *a = (u32 *)((u8 *)w + off) + i` with off set just before
  * `if (found < c)`: off global in r5, hoisted out of the loop (76). r5 is the ROM's reload register everywhere (#6, found,
  * the r8 literal): off must be in r5 and then evicted by reload, which ours never does (it picks free r0/r2/r6).
+ * Round 13: -dg shows off (REG_EQUIV 264) in r5 used once; the loop's other 264 is a reload (insn `w + 264`) and reload
+ * picks free r6 for it; the ROM probably spilled r5 instead (evicting off; inheritance then reuses r5 for both 264s),
+ * which needs r6 busy across loop 1. asm uses of p1-p5 / c / off / pw after loop 1: no better (62-100).
  */
 #include "global.h"
 

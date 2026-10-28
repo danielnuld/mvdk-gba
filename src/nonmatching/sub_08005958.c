@@ -1,5 +1,10 @@
 /* NONMATCHING: structure follows the ROM (un-hoisted first loop, n!=1 arm first, x = *px loaded straight into x, the 0807820C base added before the index, pos.x saved before each blit and pos.x = saved + 1 after). Round 10 (210 -> 194): 4 nested do { } while (0) around the idx test put idx in a low register (r5; ROM r7, ours was sb). Left: y keeps its r3 preference (ROM copies y to r5 and loads x into r3; ours x in r4), so the blit loops rotate registers; PRE temp stack slots in another order. Tried: wrapping the x/y tests, x++, pos stores, blit calls (1-16 levels), pos.y in the compare, a y_ parameter copy, the matched sibling sub_08003EBC's put()/XY/u8* forms (268): worse or no change.
- * Round 12: greedy empty asm r(x/y/idx/n) in the first loop: 194 -> 192 only (not kept); address-taken label at entry statements: worse (214-224). */
+ * Round 12: greedy empty asm r(x/y/idx/n) in the first loop: 194 -> 192 only (not kept); address-taken label at entry statements: worse (214-224).
+ * Round 13 (194 -> 182): x avoided r3 because y's pseudo prefers r3 (its entry copy) and global alloc's first pass skips
+ * registers another conflicting pseudo prefers; `y = y_; asm("" : "+r"(y));` (y_ the parameter) drops that
+ * preference: x now r3 and y copied out of r3 as in the ROM. Left: idx r5 / y r6 (ROM idx r7 / y r5); grid of
+ * do-while levels on the idx test (0-6), the y test (0-4) and q++ (0-3): no better.
+ */
 #include "global.h"
 
 struct Ent { u16 v; s16 pad; s16 x; s16 y; };
@@ -29,8 +34,9 @@ static inline void blit(struct Pos *pos, struct Hdr *h, u16 *dst)
     }
 }
 
-void sub_08005958(s32 idx, u16 **pp, s32 *px, s32 y)
+void sub_08005958(s32 idx, u16 **pp, s32 *px, s32 y_)
 {
+    s32 y;
     struct Pos pos;
     s32 n;
     s32 sx;
@@ -38,6 +44,7 @@ void sub_08005958(s32 idx, u16 **pp, s32 *px, s32 y)
     s32 n2;
     s32 x;
 
+    y = y_; asm("" : "+r"(y));
     x = *px;
     pos.x = x;
     pos.y = y;

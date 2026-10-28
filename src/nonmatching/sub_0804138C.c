@@ -7,7 +7,11 @@
  * Round 12 (224 -> 198): an empty `asm("" :: "r"(type))` after the paletteNum store and a do-while(0) on `e->x59 = 1`
  * (insertion search) give the ROM table address r3 and loop copy r4; left: type r5 / type << 16 r7 (ROM r7 / r5) and
  * the first table compare reads through the copy (ROM: the table register). An explicit `u16 id = type` for the
- * compares (plain or do-while): 262; a u32 type parameter copied to u8: 226. */
+ * compares (plain or do-while): 262; a u32 type parameter copied to u8: 226.
+ * Round 13: type is pseudo 22 (prio 1.2), type << 16 a loop-hoisted pseudo (0.22): the ROM order needs type below
+ * it. Using a separate `k = i` for the post-search uses (type then dies after the search): 204 (type r4, k r6);
+ * a do-while level search on it: 198, register-normalised diff worse (12 vs 8). An explicit tk = type << 16: 204+.
+ */
 #include "player.h"
 
 /* an effect (gUnk_03000330: 5 of them, 0x5C bytes each) */

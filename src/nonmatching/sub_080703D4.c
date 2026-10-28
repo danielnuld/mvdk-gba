@@ -12,7 +12,14 @@
  * Round 12 (93 -> 68): an empty asm("" :: "r"(i)) after the first half's gUnk_03001E40[i]++ keeps the two halves
  * apart (two bl as in the ROM) but drops that tail's `ldr; mov sb` reload of &gUnk_03001994 (it jumps to the loop end
  * instead) and both calls now get an extra lsrs/lsls (s8)(u8) pair; the r8/sb swap is unchanged. slot as s32 (88),
- * s32/u8 return prototypes (68): no better. */
+ * s32/u8 return prototypes (68): no better.
+ * Round 13 (68 -> 50): s8 locals are promoted zero-extended (arm PROMOTE_MODE), hence the extra lsrs/lsls: slot is an
+ * s32 (= the s8 call result); the -1 kept in r8 is `m1 = -1; asm("" : "+r"(m1));` at the loop top (non-volatile asm,
+ * hoisted to the preheader by loop.c) compared as `slot == m1`; this also fixes the r8/sb swap. Left: reload registers
+ * for the address constants 0x0300080C/0x03000814 (ROM: r0, the output of the add, every time; ours r1/r4/r3),
+ * `movs r0,#0; mov ip,r0` (ours r4), the first half's `ldr; mov sb` tail and the second half's `adds r1,#8` (cse
+ * derives 0x814 from 0x80C).
+ */
 #include "player.h"
 
 extern u8 gUnk_03001994;
@@ -30,10 +37,12 @@ s8 sub_08038DF4(u32, u32, u32, u16, u16, u32);
 void sub_080703D4(void)
 {
     u8 i;
+    s32 m1;
     for (i = 0; i < gUnk_03001994; i++) {
+        m1 = -1; asm("" : "+r"(m1));
         if (gUnk_03001A1C & 0x2000) {
             s32 t = gUnk_03000800[i] + 1;
-            s8 slot;
+            s32 slot;
             gUnk_03000800[i] = t;
             if (gUnk_03000806[i] && (u16)t != 0) {
                 gUnk_03000806[i] = 0;
@@ -42,7 +51,7 @@ void sub_080703D4(void)
                     slot = sub_08038DF4(0x14, 0xBB, 1, gUnk_0300080C[i] + 0xC, gUnk_03000814[i] + 6, 0);
                 else
                     slot = sub_08038DF4(0x14, 0xBB, 0, gUnk_0300080C[i] + 2, gUnk_03000814[i] + 6, 0);
-                if (slot == -1)
+                if (slot == m1)
                     return;
                 gPlayer[slot].x48 = i;
                 gUnk_03001E40[i]++;
@@ -53,7 +62,7 @@ void sub_080703D4(void)
                     slot = sub_08038DF4(0x14, 0xBB, 1, gUnk_0300080C[i] + 0xC, gUnk_03000814[i] + 6, 0);
                 else
                     slot = sub_08038DF4(0x14, 0xBB, 0, gUnk_0300080C[i] + 2, gUnk_03000814[i] + 6, 0);
-                if (slot == -1)
+                if (slot == m1)
                     return;
                 gPlayer[slot].x48 = i;
                 gUnk_03001E40[i]++;

@@ -7,7 +7,9 @@
  * loop does that (15 lines) but then the first str/cmp use r7, not r1.
  * Round 12 (21 -> 13): asm("" :: "r"(y1)) at the top of the outer loop body: x0 r6 / x1 r4 / y1 r5 and the str/cmp on
  * r1 as in the ROM; left only the dead r7 copy of y0 (so the sp alias takes r7 instead of r3 + spill). asm uses of y0
- * after the loops / at the end make it live in r7 or r8 but then the entry str/cmp use that register, not r1 (15-22). */
+ * after the loops / at the end make it live in r7 or r8 but then the entry str/cmp use that register, not r1 (15-22).
+ * Round 13: `y = y0; asm("" : "+r"(y))` before the loop and/or an asm use of y0 at the end: 22-26 (worse).
+ */
 #include "global.h"
 
 u8 *sub_08002390();
