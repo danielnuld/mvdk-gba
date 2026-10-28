@@ -19,3 +19,7 @@ sub_0804170C actions  `asm("" : "+r"(m))` on the 0x80 mask (and tied to the mask
 sub_0802CD34 game     empty `asm("" :: "r"(&gUnk_03000D78))` in the hit arm (register priority of &D78 over &B90)
 sub_08068D24 obj_20   x04 copied to a u32 in the conditions (statement expr), inner tests through `asm("" : "=r"(m) : "0"(m)); (s16)m` (stops combine folding the sign extension into cmp)
 sub_0802C938 game     `asm("" :: "r"(j))` after the loop (j global, i r4 / j r5), two do-while(0) on the i updates, `t = r << 24; q = t >> 24; asm("" :: "r"(t))` (t outlives the lsrs, so q is not tied to it and the muls ties to q)
+sub_0800A4B4 core     loop tail duplicated into the second arm (+continue, cross-jumped: shifts reload round-robin); 2 asm("" :: "r"(i)) in a 4-level do-while(0) at the loop top + asm("" :: "r"(gUnk_03000EA0)) in the third arm (global priorities: EA0 > i > vram)
+sub_08010BE0 game     asm("" : "+r"(h)) after h = b (no b/h CSE), asm("" :: "r"(b)) in the mode-4 arm (b gets the lsrs, h the copy), asm("" :: "r"(&v2)) after the call (&v2 priority above h: r5/r6)
+sub_0804AAB8 actions  4-deep do-while(0) empty `asm("" :: "r"(i))` after i = 0/1 (priority of i between t and u); address-taken label `asm("" :: "X"(&&L)); L:` between the first test's t >> 24 and p = table (asrs before the copy, copy kept)
+sub_080163F4 game     empty `asm("" :: "r"(r))` between r = 0 and z = 0 (two zero pseudos, ROM order); `asm("" : "+r"(k), "+r"(f))` on the 0xF constants (k and the stored 0xF stay separate pseudos)

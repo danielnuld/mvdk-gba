@@ -10,6 +10,7 @@
  * 0x26/0x27 calls; `gUnk_030001DC = pe = ...`; n/base locals for the x38 += entry. Left: block 2 of the last arm
  * starts with a copy `adds r1, r5, #0` (the call arg) used by the first lsls, the second operand using t1 (r5); not an inline
  * parameter copy (spawn() inline, k = idx, struct Tile *t: same code); plus reload round-robin fallout (r4 vs r0).
+ * Round 13: the leftover is CSE: expand_mult copies idx (454 = t1) before the lsls and ROM keeps that copy (r1, then reused as the call arg by reload_cse), ours folds it into t1. A `register s32 t1 asm("r5")` pin keeps it (6 lines, but then the add uses the copy too). Moving the t0 asm right after the 1st spawn frees r4 as in the ROM (30: the copy is then the only difference). No effect: dead &t1, idx++/idx = idx in the inline, `s32 k = t1` / asm copies, u32 idx/t1, a tb[0]/tb[1] pointer load.
  */
 #include "player.h"
 

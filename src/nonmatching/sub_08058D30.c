@@ -7,7 +7,9 @@
  * by the three 0x84000020 DMAs: ctrl is now a global pseudo in r8 as in the ROM, but loaded from the pool (`ldr r3;
  * mov r8, r3`) where the ROM builds it with `adds r2, #0x1e` (reload_cse_move2add of a reload into r2), and
  * gUnk_0865732C still stays in sb (ROM: reloaded each time, sb = &gUnk_030003EC). Without the asm, ctrl assigned
- * in the call, an address-taken label anywhere + asm later, or the aliased extern on top (106): no better. */
+ * in the call, an address-taken label anywhere + asm later, or the aliased extern on top (106): no better.
+ * Round 13: in the ROM all the DMA constants are reloads in round-robin order (src2 r3, base r1, ctrl r2 -> adds r2,#0x1e via move2add); ours local-allocs src2 (gUnk_086573AC) to r0, so the round-robin is off by one. Writing DMA2 out with `ctrl = 0x84000020; asm("" :: "r"(ctrl)); dma[2] = ctrl;` puts the ctrl set where the ROM has it (60). A function-scope src2 pointer gets a register (70); aliased extern again 146.
+ */
 #include "player.h"
 
 extern s32 gUnk_030009C4;

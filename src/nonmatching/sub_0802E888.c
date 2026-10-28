@@ -13,7 +13,10 @@
    (r7) and post-reload CSE rewrote b*8 to y*8. A block temp y with `b = y;` (and/or a0 temp for case 0's x): 186 (the
    b set becomes dead and is deleted, a moves to r8). asm uses of a/b at entry or after the 9-iteration loop to keep
    r6/r7 busy (sym address to r8): 148-208, the sym address stays in r6. Colour loop counter as k / a new var, j for the
-   9-iteration loop: 200-220. */
+   9-iteration loop: 200-220.
+   Round 13: asm uses of a/b at entry (no effect: they are set before any use), case 0 with a block temp x (and y,
+   `b = y`), case 1 with `b = y`: 148-186. In the ROM b's copy survives though b is dead (the colour loop resets
+   it), so the b * 8 arg was probably rewritten after flow (reload_cse); no C form found. */
 #include "global.h"
 
 struct E {

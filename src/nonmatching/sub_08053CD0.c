@@ -19,7 +19,9 @@
  * reload keeps it; in the ROM r5 is the reload register of the cnt `ands` right after bit's set, so bit was presumably
  * evicted there and retry_global_alloc moved it to r8), loop registers (ROM i r6 / f r8 / zero sb; here i r8 / f r6).
  * Beware greedy "gains" from asm on i before the loop: it spills i (emits a load). A `u8 *lv = gUnk_03001BD8`
- * pointer for the [2] tests keeps the address in r4 (1430). */
+ * pointer for the [2] tests keeps the address in r4 (1430).
+ * Round 13: not worked (time).
+ */
 #include "global.h"
 
 struct Ent {

@@ -1,16 +1,3 @@
-/* NONMATCHING: 214 -> 50 (round 10). do { } while (0) around the x80F8 store and the flag set, `h = b;` as the first
- * statement (ROM: mov r6, sl right at entry), plus a second copy `u32 a2 = a;` used only in the mode-1 else arm (the ROM
- * keeps a in r8 and a spilled copy at sp+4) fix most registers.
- * Left: h (ROM r6) and &v2 (ROM r5) swapped; ours sets a2's r8 copy after the sp+4 store (ROM before); in mode 1 the
- * x20&2 arm and the b < v1 test use h's register where the ROM uses b (sl), and the else arm b where the ROM uses h
- * (`b` written in the else arm: 214). Tried: swapping a/a2 roles (64-68), b/h swaps in the mode-1 arms,
- * &gUnk_08078900[...] for c, declaration orders, greedy do-while on every statement.
- * Round 11: a switch on mode (200); b/h swaps in the mode-1 arms and its b < v1 test: 50 (CSE canonicalises them anyway).
- * Round 12: 50 -> 10 with two empty asms: `asm("" : "+r"(h))` after `h = b;` (CSE no longer canonicalises b/h in the
- * mode-1 arms: 34) and `asm("" :: "r"(h))` after `c->x02 = h | 0x50` (fixes the h/&v2 r6/r5 swap, but h stays live
- * there so that arm no longer reuses r6 for the orrs). Left: that arm, and ours sets a's r8 copy after the sp+4 store.
- * Tried: asm(h) at every other statement (34), do-while(0) on h's sets/uses, v0-v2 orders, a/a2 role swap (28),
- * asm(h) in both tails to keep the cross-jump (56-66). */
 #include "global.h"
 
 struct Ctx {
@@ -42,17 +29,19 @@ void sub_0800F84C(u8 a);
 void sub_0802A164(void);
 void sub_0802F1D4(void);
 
-void sub_08010BE0(u8 a, u8 b)
+void sub_08010BE0(u32 a_, u32 b_)
 {
+    u8 a = a_;
+    u32 a2 = a;
+    u8 b;
     s8 v0;
     s8 v1;
     s8 v2;
     struct Ctx *c;
     u32 flag;
     s32 h;
-    u32 a2 = a;
 
-    h = b;
+    h = b = b_;
     asm("" : "+r"(h));
     c = gUnk_08078900 + *gUnk_080788F4;
 
@@ -68,6 +57,7 @@ void sub_08010BE0(u8 a, u8 b)
         s32 mode;
 
         sub_08014B78(*gUnk_080788F4, &v0, &v1, &v2);
+        asm("" :: "r"(&v2));
         mode = gUnk_03000B80;
         if (mode == 0) {
             h = b >> 1;
@@ -83,10 +73,8 @@ void sub_08010BE0(u8 a, u8 b)
                 c->x01 = (a << 4) | h;
                 if (a <= 4)
                     c->x02 = c->x01;
-                else {
+                else
                     c->x02 = h | 0x50;
-                    asm("" :: "r"(h));
-                }
             } else {
                 c->x01 = (a << 4) | h;
                 c->x02 = h | (gUnk_03000B58 << 4);
@@ -109,6 +97,7 @@ void sub_08010BE0(u8 a, u8 b)
             }
             c->x03 = 1;
         } else if (mode == 4) {
+            asm("" :: "r"(b));
             c->x01 = flag;
             c->x02 = flag;
             c->x03 = 1;

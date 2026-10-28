@@ -11,7 +11,14 @@
  * x11C giv registers swapped (r6/r4 vs ROM r4/r6) and the x11C step hoisted into sl; the anim loop does not copy the
  * gUnk_030000FC address into r7 (ROM `adds r7, r6, #0`; &(*pg)->anim[i], anim + i, a block g, <= 13, do-while: same);
  * the tail registers. A label after `d1 = g->x118`, i = 0 before it, d1 in the for header or between the DMAs: no
- * better (raw greedy counts below 144 came from extra loads or uninitialised asm reads). */
+ * better (raw greedy counts below 144 came from extra loads or uninitialised asm reads).
+ * Round 13 (144 -> 64): tail fixed: x2 split into a block temp `t2 = a2 << 3` (local-alloc puts it in r4, the 1 in r5,
+ * so x gets r6), `asm("" :: "r"(aN))` after each `x/y/t2 = aN << 3`, and the anim[2] loop as
+ * `if (x < x2) { struct G **pg = &gUnk_030000FC; do ... while (x < x2); }` (fewer loop insns: loop.c now hoists
+ * the constant 1 into r8 and pg into sb). Anim loop: `struct G **pg = &gUnk_030000FC; asm("" : "+r"(pg));` gives the
+ * ROM copy (adds rN, r6) but pg gets r4 (ROM r7: in the ROM r4 is busy from the anim loop to the DMAs, so every
+ * register after it is shifted by one). Left: that r4, the DMA-loop giv registers, `movs r0, #0` / `adds r5, r2` order
+ * at entry. */
 #include "global.h"
 
 struct AnimFrame {
@@ -118,8 +125,8 @@ void sub_08028E44(void)
         sub_0801B2CC(a->def->frames[*(s16 *)&a->xA].x8);
     fill = 0xA0;
     DMA3_SET(&fill, gUnk_03000EA0, 0x85000100);
-    for (i = 0; i < 14; i++)
-        sub_08028128(&gUnk_030000FC->anim[i]);
+    { struct G **pg = &gUnk_030000FC; asm("" : "+r"(pg)); for (i = 0; i < 14; i++)
+        sub_08028128(&(*pg)->anim[i]); }
     if (gUnk_030000FC->x112E != 0)
         sub_0802834C(gUnk_030000FC->x1128, gUnk_030000FC->x1124);
     if (gUnk_030000FC->x1128->xC8 != 0)
@@ -137,17 +144,18 @@ void sub_08028E44(void)
         } }
     }
     if (e->id >= 0) {
+        u32 t2;
         { u32 a0 = e->x4, a1 = e->x5, a2 = e->x6;
-        x = a0 << 3;
-        y = a1 << 3;
-        x2 = a2 << 3; }
+        x = a0 << 3; asm("" :: "r"(a0));
+        y = a1 << 3; asm("" :: "r"(a1));
+        t2 = a2 << 3; asm("" :: "r"(a2)); }
         sub_080281C8(gUnk_030000FC->anim, x, y, v, 1);
-        x2 -= gUnk_030000FC->anim[1].def->x8;
-        sub_080281C8(&gUnk_030000FC->anim[1], x2 = x + x2, y, v, 1);
+        t2 -= gUnk_030000FC->anim[1].def->x8;
+        sub_080281C8(&gUnk_030000FC->anim[1], x2 = x + t2, y, v, 1);
         step = gUnk_030000FC->anim[2].def->x8;
         x += gUnk_030000FC->anim[0].def->x8;
-        for (; (s32)x < (s32)x2; x += step)
-            sub_080281C8(&gUnk_030000FC->anim[2], x, y, v, 1);
+        if ((s32)x < (s32)x2) { struct G **pg = &gUnk_030000FC; do {
+            sub_080281C8(&(*pg)->anim[2], x, y, v, 1); x += step; } while ((s32)x < (s32)x2); }
     } else {
         sub_080281C8(&gUnk_030000FC->anim[4], e->x4, e->x5, v, 1);
     }
