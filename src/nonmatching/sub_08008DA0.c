@@ -1,5 +1,5 @@
 /* NONMATCHING: 122 -> 100 (round 10). Round 9's base-pointer form (b = &gUnk_03000A10 after the entry test, i << 2 +
- * b->x9C) plus the first polynomial in a statement expression `b->x82[i] = ({ u = 0x100 - t; ... });` puts the x82
+ * b->x9C) plus the first polynomial in a statement expression `b->x82[i] = ({ u = c - t; ... });` puts the x82
  * address before u as in the ROM (a separate `u = ...;` statement computes u first; a static inline bezier helper too);
  * do-while(0) on k = 0x60 (1), i = 0 (20) and that store (1) fix k/i/0x100 registers.
  * Left: the address sum is base + (i << 1) (ROM (i << 1) + base, spilled to sp); every explicit (i << 1) + (u32)x82 form
@@ -19,6 +19,22 @@
  * Round 17 (90 -> 90, normalised 24 -> 20): Round 14 pa form (pa hoisted, ROM sl) plus greedy asm uses of pa and
  * k at the body top; b (6 refs/77) is now the spilled global instead of the x82 address. The x82 address as a
  * variable d (*(d = &b->x82[i]) = ..., with or without a "g" use in a later block to make it global): 156-164.
+ * Round 18 (90 -> 2 raw, normalised 20 -> 0): (u + u) * t for the first polynomial (u gets r0 by local-alloc order,
+ * u*u then shares r1 with the k product: the ROM's `adds r1, r2, #0` copy appears); the second polynomial as a
+ * statement expression on the right-hand side with `t = *e` inside (A9E address computed before the t reload);
+ * the x82 address is spilled by RELOAD (cheapest low register at the k muls: reload cost = refs of the pseudo in
+ * that register, ties by regno), which only happens once the globals are in ROM order (hi regs cost nothing):
+ * ROM order t r4, e r5, i r6, B6C r7, 0x100 ip (the first hi-reg pseudo always takes ip: call-used regs count as
+ * "used so far" in global.c pass 0), b r8, k sb, 1A1C sl: explicit preheader pseudos c = 0x100 / pb = &B6C /
+ * pa = &1A1C each with asm "+r" (preheader order matches the ROM's hoist order), i = 0 in 6 do-while levels,
+ * B6C += in one level per arm, an asm use of b after its set (+1 ref) and the asm "r"(k) dropped.
+ * The entry test through `pp = &gUnk_030019AC; asm +r` so its pointer pseudo is not CSE'd with the loop-bottom
+ * load (it kept r1 busy through the preheader; the reload rotation needs r1 free at the pa load), plus an asm
+ * use of pp after b's set so it lands in r1 (not r0) in block 0.
+ * Left: one operand swap, ROM `adds r2, r3, r2` = (i << 1) + (b + 0x82), ours (b + 0x82) + (i << 1). Every
+ * explicit form ((i << 1) + (u32)b->x82, pointer/stmt-expr/inline temps for b + 0x82, i[b->x82], ...) either
+ * substitutes b by the symbol constant (pool loads, 152) or changes local-alloc order (b + 0x82 goes to r4,
+ * 156-160); the struct form always expands force_operand(plus (plus b 130) (mult i 2)) base first.
  */
 #include "global.h"
 
@@ -46,37 +62,45 @@ void sub_08008DA0(void)
     s32 k;
     s32 t, u;
     struct Bar *b;
+    u32 *pa;
+    s32 *pb;
+    s32 c;
 
     do { k = 0x60; } while (0);
-    do { do { do { do { do { do { do { do { do { do { do { do { do { do { do { do { do { do { do { do { i = 0; } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0);
-    if (i < gUnk_030019AC->x34) {
+    do { do { do { do { do { do { i = 0; } while (0); } while (0); } while (0); } while (0); } while (0); } while (0);
+    { struct Cnt **pp = &gUnk_030019AC; asm("" : "+r"(pp));
+    if (i < (*pp)->x34) {
         b = &gUnk_03000A10;
+        asm("" :: "r"(pp));
+        asm("" :: "r"(b));
+        c = 0x100;
+        asm("" : "+r"(c));
+        pb = &gUnk_03000B6C;
+        asm("" : "+r"(pb));
+        pa = &gUnk_03001A1C;
+        asm("" : "+r"(pa));
         do {
             s32 *p;
             s32 *e;
-            u32 *pa = &gUnk_03001A1C;
             u32 o = i << 2;
-            asm("" :: "r"(pa));
-            asm("" : "+r"(pa));
             p = b->x9C;
-            asm("" :: "r"(k));
             e = (s32 *)(o + (u32)p);
-            if (*e <= 0x100) {
+            if (*e <= c) {
                 t = *e;
-                do { b->x82[i] = ({ u = 0x100 - t; (u * u * k + u * 2 * t * 0x97 + t * t * 0x97) >> 16; }); } while (0);
-                t = *e;
-                { s32 v = 0x100 - t; gUnk_03000A9E[i] = ((v * v + t * v * 2) * 16 + t * t) >> 16; }
+                do { b->x82[i] = ({ u = c - t; (u * u * k + (u + u) * t * 0x97 + t * t * 0x97) >> 16; }); } while (0);
+                gUnk_03000A9E[i] = ({ s32 v; t = *e; v = c - t; ((v * v + (v + v) * t) * 16 + t * t) >> 16; });
                 *e += 3;
-                if (*e > 0x100) {
+                if (*e > c) {
                     if (i == 5)
-                        gUnk_03000B6C += 0x1388;
+                        do { *pb += 0x1388; } while (0);
                     else
-                        gUnk_03000B6C += 1000;
+                        do { *pb += 1000; } while (0);
                     if (i == gUnk_030019AC->x34 - 1)
                         *pa |= 0x4300;
                 }
             }
             k -= 13;
         } while (++i < gUnk_030019AC->x34);
+    }
     }
 }

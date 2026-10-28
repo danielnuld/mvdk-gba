@@ -10,6 +10,10 @@
  * reloads it (ldr r7, [sp, #0x20]; str r0, [r7, #4]), and q is coalesced with it (ROM: fresh add r7, sp, #0x10);
  * also i r8/n sl (ROM i sl, n sb). Tried: volatile pxy (497), pxy shared by both loops + local i in loop 2 (613),
  * block-local i/pxy for loop 1 too (441, same).
+ * Round 18 (normalised 441 -> 392, raw 1765 -> 1796 from pool shifts): `asm("" : "+r"(pxy))` after `pxy = &xy`
+ * in the second loop: pxy is no longer REG_EQUIV (sp + k) and is spilled/reloaded as a real pseudo (ROM
+ * `ldr r7, [sp, #0x20]; str r0, [r7, #4]`). The same asm in the first loop (pxy function-scope or block-scoped,
+ * before the id test) is worse (403-431): loop 1 still rematerialises `add R, sp, #` there.
  */
 #include "global.h"
 
@@ -220,6 +224,7 @@ void sub_08004634(u32 arg)
         b = TAB(id - 1);
         xy.x = c->x0E;
         pxy = &xy;
+        asm("" : "+r"(pxy));
         pxy->y = c->x0F;
         switch (b->type) {
         case 0x0C: {

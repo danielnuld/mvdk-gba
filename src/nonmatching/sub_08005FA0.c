@@ -36,6 +36,15 @@
  * that loop.c hoists (threshold 26 > loop size). Left: registers only (ROM k r3, w r4, x0 r7, y r1, y1 sl; ours y r3
  * first by priority, k r4, x0 r5, w sl; y/y1 always merged). Tried: y = y1 form, asm("+r"(y1)) (134), asm use of id
  * after the loop (160), natural map[(y << 6) + x] (giv, 144), row() inline, param order: all 106 or worse.
+ * Round 18 (106 -> 104): `idx *= 4` before `k = 0x108; asm +r(k)` (ROM lsls before the 0x108 movs/lsls).
+ * Analysis of the rest: the place-loop reload registers (ROM r5 for the sb load / #0x1f in r7 / ip load r0 ...)
+ * and the rect inner loop's 0x600C reload (ROM r5, ours r7) have one cause: r5 is not in our reload spill set
+ * because x0 takes r5 (ROM r7); the rotation then differs everywhere after. In the ROM x0 avoids r5 and r6
+ * (r6 = pp, r5 = ?: id is dead after the DCC call, nothing visible lives in r5) and y takes r1 while ours gets
+ * r3 through a hard_reg_preferences bit for r3 shared by y and y1 (origin not found: no copy with a local r3
+ * pseudo; -dg prints `260 preferences: 3`), and y1 then reuses y's register (ROM sl). Tried: y1 explicit
+ * (`for (; y < hg; ) { ... y = y1; }`, while loop, asm "r"/"+r"(y) at the body end: 104-154), the x0/y loads
+ * without / with a single do-while (x0 6 refs: still r5).
  */
 #include "global.h"
 
@@ -137,9 +146,10 @@ void sub_08005FA0(void)
         tab = gUnk_08078210;
         do { idx = *pi; } while (0);
         if (idx < tab->count) {
-            u32 k = 0x108; struct Hdr *h;
-            asm("" : "+r"(k));
+            u32 k; struct Hdr *h;
             idx *= 4;
+            k = 0x108;
+            asm("" : "+r"(k));
             h = *(struct Hdr **)((u8 *)tab + k + idx);
             if ((u32)(gUnk_030008D0 - 2) < 2) {
                 struct Pos *pp = &gUnk_030008C8;
