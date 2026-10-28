@@ -7,6 +7,12 @@
  * (a literal or plain local is rematerialised from the pool) but the zero then loses its register (152-156); greedy
  * asm/label insertion on top: no gain. Unchanged.
  * Round 13: not retried.
+ * Round 14 (150 -> 126, normalised 54 -> 44): the whole function is one block, so local-alloc decides (qty priority =
+ * floor_log2(refs)*refs/(death-birth)); pseudos preferring STACK_REG (base, used only as reg+const*4) go to global.
+ * ctrl set at its first use plus one asm use (ctrl now sb), 0x200 as a local k with an asm use at the end (life longer:
+ * loses its register, rematerialised as in the ROM), a1 = *a + 0x10 then asm(+r a1) (a1 prefers STACK_REG -> global,
+ * b1 now r6, zero r8). Left: 0x06010000 still gets sl locally (ROM: none), b2 r5 (ROM sl), base r7 / a1 ip swapped
+ * (ROM base ip, a1 r7); 0x06010000 asm uses at the end only raise its priority.
  */
 #include "global.h"
 
@@ -56,6 +62,8 @@ void sub_0806CFB0(void);
 void sub_0800ED18(u16 *a, u16 *b)
 {
     s32 b1, b2, a1, a2;
+    u32 ctrl;
+    s32 k;
     P8(0x30) = 1;
     P8(0xB6) = 0;
     P8(0x39) = 0;
@@ -65,19 +73,20 @@ void sub_0800ED18(u16 *a, u16 *b)
     P8(0xCC) = 0;
     P8(0xD6) = 0;
     P32(0x14) = *a;
-    DMA3_SET(gUnk_082EBC34, gUnk_06010000 + *b, 0x84000080);
+    DMA3_SET(gUnk_082EBC34, gUnk_06010000 + *b, ctrl = 0x84000080);
     b1 = *b;
-    b1 += 0x200;
+    b1 += (k = 0x200);
     *b = b1;
-    a1 = *a;
-    a1 += 0x10;
+    a1 = *a + 0x10;
+    asm("" : "+r"(a1));
     P32(0x28) = (u16)a1;
-    DMA3_SET(gUnk_082E84DC, gUnk_06010000 + *b, 0x84000080);
+    DMA3_SET(gUnk_082E84DC, gUnk_06010000 + *b, ctrl);
     b2 = b1 + 0x200;
     *b = b2;
+    asm("" :: "r"(ctrl));
     a2 = a1 + 0x10;
     P32(0x2C) = (u16)a2;
-    DMA3_SET(gUnk_082E8A58, gUnk_06010000 + *b, 0x84000080);
+    DMA3_SET(gUnk_082E8A58, gUnk_06010000 + *b, ctrl);
     *b = b2 + 0x200;
     a2 += 0x10;
     P32(0x1C) = (u16)a2;
@@ -85,12 +94,13 @@ void sub_0800ED18(u16 *a, u16 *b)
     *b = b1 + 0x480;
     *a = a1 + 0x24;
     P32(0x48) = *a;
-    DMA3_SET(gUnk_082F8F0C, gUnk_06010000 + *b, 0x84000080);
+    DMA3_SET(gUnk_082F8F0C, gUnk_06010000 + *b, ctrl);
     *b = b1 + 0x680;
     *a = a1 + 0x34;
     P8(0xD7) = 3;
     P8(0xD8) = 0;
     P32(0xDC) = 0;
     P32(0xE0) = (u32)gUnk_082EB118;
+    asm("" :: "r"(k));
     sub_0806CFB0();
 }

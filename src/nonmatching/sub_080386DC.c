@@ -3,6 +3,7 @@
  * Round 8: in the RTL 1944/A3C are loop.c-made pseudos (394/395, loads emitted in that order) and A4C/1980 gcse temps (380/381); the ROM emits A4C's load before A3C's, so the swap is in the emission order, not only the allocation. Dead `{ u32 t_ = (u32)(&sym + n); }` locals take .LCn labels without code (this matched sub_0804A794): 600 random pad counts before 1944/A3C/A4C/1980, and an unused static inline with 0-39 pads plus 0-11 between A3C and A4C, never flip it (8-24 lines).
  * Round 12: empty asm uses of either address at 9 points (8-56), address-taken labels (22+), pointer locals (58): no gain.
  * Round 13: not retried (time spent on the 0x108 constant shape shared with sub_08006968/sub_08005FA0).
+ * Round 14: not retried (time spent on sub_0800ED18 / sub_0803095C).
  */
 #include "player.h"
 
