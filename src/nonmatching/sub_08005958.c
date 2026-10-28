@@ -6,6 +6,7 @@
  * do-while levels on the idx test (0-6), the y test (0-4) and q++ (0-3): no better.
  * Round 14: not retried (normalised diff 32; time spent on sub_0800ED18 / sub_0803095C).
  * Round 15: not worked (time).
+ * Round 16: not worked (time spent on sub_08038DF4 / sub_08028E44 / sub_0804138C).
  */
 #include "global.h"
 

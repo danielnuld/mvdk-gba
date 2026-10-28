@@ -32,6 +32,10 @@
  * ip << 1 hoisted (ROM: x118 by a constant 0x800 in the loop, x11C by ip << 1 in the loop): 86. With an extra
  * `k += 0x400` biv the x118[j] giv gets the 0x800 constant step (but k stays: 108-132); `n = 0x400;
  * asm("+r"(n))` inside the loop / j += 0x400 / j += (n = 0x400): 72-160. Not kept (46 still best).
+ * Round 16: `x118[j]` plus an extra biv k (k += 0x400 in the for header) used only for `&((u16 *)g->x11C)[k]`:
+ * the x118 giv then steps by the constant 0x800 inside the loop and its load lands after the hoisted constants, as in
+ * the ROM, but x11C[k] stays unreduced (sl + k << 1) and k is kept (130); k += n: 84; a byte-offset k for x118
+ * (g->x118 + k, k += 0x800): k not reduced (132). Not kept.
  */
 #include "global.h"
 

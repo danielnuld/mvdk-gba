@@ -15,6 +15,10 @@
  * fillers before asm(type) to raise its live_length (2-900): no better (198-260; fillers also stretch the others).
  * Round 15: not worked beyond reading the -dg dump (type 22 has no hard-reg preferences; it takes r5 only because
  * r5/r6 are still free when it is allocated: anim 27 and type << 16 280 must come first).
+ * Round 16: plain rewrite (no do-while/asm, indexed `for (i = 0; i < 19; i++) if (table[i].x04 == type)`): 270, the
+ * index is not strength-reduced (u8 i is no biv); `do { t = table; } while (0); for (...; i++, t++)` plain: 256 with the
+ * same register-normalised diff as this draft (12), hc.py do-while levels on it: 210. A `tbl` local for the table
+ * (init at the top / before the anim test): t merges into tbl, 284. Not kept.
  */
 #include "player.h"
 

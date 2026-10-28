@@ -1,8 +1,3 @@
-/* NONMATCHING: logic transcribed from the ROM. Matches the ROM's shape for: slot search into a separate j (i = j / i = slot
-   copy), `if (an != -1) { if (d->x0A <= an) return; } else anim = (u32)-(flag & 0x8000000) >> 31;`, &gPlayer[o->x3D]
-   computed before the > 0x13 test, the recursive spawn duplicated per type (0x6C/0xC4, -1 through an s32 prototype),
-   hitbox (o->hitbox, +0x68) per branch. Left: register allocation/frame (ROM 0x1c: anim, x, y on the stack, d in r8,
-   i in sb, a in sl; ours keeps anim in sl, d in r7, frame 0x10) and the i/slot-copy join (ROM mov sb,r6 / mov r6,sb) */
 #include "player.h"
 
 struct AnimFrameHdr {
@@ -66,7 +61,7 @@ void sub_0800249C(struct Player *);
 void sub_0805B2E4(struct Player *);
 
 #define SPECIAL(f) void f(struct Player *, struct Player *, u8, u8, struct ObjDesc *)
-SPECIAL(sub_0806EDD0);
+void sub_0806EDD0();
 SPECIAL(sub_08067AB8);
 SPECIAL(sub_080584BC);
 SPECIAL(sub_080677CC);
@@ -85,9 +80,11 @@ SPECIAL(sub_080604C8);
 SPECIAL(sub_0806062C);
 SPECIAL(sub_080607B0);
 
+/* spawns an object of type (> 0x31; lower types go to sub_080394A8) in slot (> 0x13: the first free one) */
 u8 sub_08038DF4(u8 slot, u8 type, u16 anim, u16 x, u16 y, u32 f)
 {
     struct ObjDesc *d;
+    struct Player *obj;
     struct Player *o;
     struct ObjAnim *a;
     u8 i;
@@ -107,32 +104,11 @@ u8 sub_08038DF4(u8 slot, u8 type, u16 anim, u16 x, u16 y, u32 f)
     if (d == 0)
         return 0xFF;
     if (slot > 0x13) {
-        u8 j;
-
         if (type == 0xAA || type == 0xA3 || type == 0xB8 || type == 0x9E || type == 0x9F) {
-            j = 0x13;
-            if (gPlayer[0x13].x98 != 0) {
-                for (;;) {
-                    j = j - 1;
-                    if (j == 0)
-                        break;
-                    if (gPlayer[j].x98 == 0)
-                        break;
-                }
-            }
+            for (i = 0x13; i != 0; i--) if (gPlayer[i].x98 == 0) break;
         } else {
-            j = 1;
-            if (gPlayer[1].x98 != 0) {
-                for (;;) {
-                    j = j + 1;
-                    if (j > 0x13)
-                        break;
-                    if (gPlayer[j].x98 == 0)
-                        break;
-                }
-            }
+            for (i = 1; i < 20; i++) if (gPlayer[i].x98 == 0) break;
         }
-        i = j;
     } else {
         i = s0;
     }
@@ -145,11 +121,12 @@ u8 sub_08038DF4(u8 slot, u8 type, u16 anim, u16 x, u16 y, u32 f)
     } else {
         anim = (u32)-(gUnk_03001A1C & 0x8000000) >> 31;
     }
-    o = &gPlayer[i];
-    o->x98 = 1;
-    o->x99 = 1;
-    o->xAC = d->x20;
+    obj = &gPlayer[i];
+    obj->x98 = 1;
+    obj->x99 = 1;
+    obj->xAC = d->x20;
     a = &d->x00[(s16)anim];
+    o = obj;
     o->x9A = 0;
     o->x3D = i;
     o->x64 = (u32)d->x14;
@@ -189,48 +166,48 @@ u8 sub_08038DF4(u8 slot, u8 type, u16 anim, u16 x, u16 y, u32 f)
         gUnk_03001920++;
     }
     if (type == 0xB8) {
-        sub_0806EDD0(o, o, 0xB8, (s16)anim, d);
+        sub_0806EDD0(obj, o, 0xB8, (s16)anim, d);
     } else if (type == 0x9B) {
         if (gUnk_03000B80 == 5)
-            sub_08067AB8(o, o, 0x9B, i, d);
+            sub_08067AB8(obj, o, 0x9B, i, d);
         else
-            sub_080584BC(o, o, 0x9B, i, d);
+            sub_080584BC(obj, o, 0x9B, i, d);
     } else if (type == 0x9C) {
         if (gUnk_03000B80 == 5)
-            sub_080677CC(o, o, 0x9C, i, d);
+            sub_080677CC(obj, o, 0x9C, i, d);
         else
-            sub_08058610(o, o, 0x9C, i, d);
+            sub_08058610(obj, o, 0x9C, i, d);
     } else if (type == 0xC9) {
-        sub_08067614(o, o, 0xC9, i, d);
+        sub_08067614(obj, o, 0xC9, i, d);
     } else if (type == 0x9D) {
         if (gUnk_03000B80 == 5)
-            sub_08067938(o, o, 0x9D, i, d);
+            sub_08067938(obj, o, 0x9D, i, d);
         else
-            sub_08058764(o, o, 0x9D, i, d);
+            sub_08058764(obj, o, 0x9D, i, d);
     } else if (type == 0xA0) {
-        sub_0805A87C(o, o, 0xA0, i, d);
+        sub_0805A87C(obj, o, 0xA0, i, d);
     } else if (type == 0xAE) {
-        sub_0805CAD4(o, o, 0xAE, i, d);
+        sub_0805CAD4(obj, o, 0xAE, i, d);
         gUnk_03001D00 |= 1;
     } else if (type == 0xCA) {
-        sub_0805CDBC(o, o, 0xCA, i, d);
+        sub_0805CDBC(obj, o, 0xCA, i, d);
         gUnk_03001D00 |= 4;
     } else if (type == 0xAF) {
-        sub_0805CC48(o, o, 0xAF, i, d);
+        sub_0805CC48(obj, o, 0xAF, i, d);
     } else if (type == 0xC6) {
-        sub_08064A14(o, o, 0xC6, i, d);
+        sub_08064A14(obj, o, 0xC6, i, d);
     } else if (type == 0xC7) {
-        sub_08064E4C(o, o, 0xC7, i, d);
+        sub_08064E4C(obj, o, 0xC7, i, d);
     } else if ((u8)(type + 0x79) < 2) {
-        sub_08068160(o, o, type, i, d);
+        sub_08068160(obj, o, type, i, d);
     } else if (type == 0xB1) {
-        sub_080604C8(o, o, 0xB1, i, d);
+        sub_080604C8(obj, o, 0xB1, i, d);
         gUnk_03001D10[0] = o;
     } else if (type == 0xB3) {
-        sub_0806062C(o, o, 0xB3, i, d);
+        sub_0806062C(obj, o, 0xB3, i, d);
         gUnk_03001D10[1] = o;
     } else if (type == 0xB5) {
-        sub_080607B0(o, o, 0xB5, i, d);
+        sub_080607B0(obj, o, 0xB5, i, d);
         gUnk_03001D10[2] = o;
     } else {
         if (type == 0xB0) {
@@ -250,9 +227,9 @@ u8 sub_08038DF4(u8 slot, u8 type, u16 anim, u16 x, u16 y, u32 f)
         } else if (type == 0xC1) {
             o->x0C |= 0x80;
         }
-        o->xA4 = 0;
-        o->xA8 = 0;
-        o->xA0 = f;
+        obj->xA4 = 0;
+        obj->xA8 = 0;
+        obj->xA0 = f;
         o->x00 = type;
         o->x04 = anim;
         o->x06 = d->x0A;
@@ -284,14 +261,13 @@ u8 sub_08038DF4(u8 slot, u8 type, u16 anim, u16 x, u16 y, u32 f)
     o->x0D = 1;
     gUnk_03001980++;
     if (gUnk_030009C0 == 0xD || gUnk_030009C0 == 5 || gUnk_030009C0 == 2) {
-        u8 r;
 
         if (o->x00 == 0x6C) {
-            r = ((u8 (*)(u8, u8, s32, u16, u16, u32))sub_08038DF4)(0xFF, 0x73, -1, x + 0xC, y + 0x28, 0);
+            u8 r = ((u8 (*)(u8, u8, s32, u16, u16, u32))sub_08038DF4)(0xFF, 0x73, -1, x + 0xC, y + 0x28, 0);
             o->x48 = r;
             gPlayer[r].x48 = o->x3D;
         } else if (o->x00 == 0xC4) {
-            r = ((u8 (*)(u8, u8, s32, u16, u16, u32))sub_08038DF4)(0xFF, 0xC5, -1, x, y + 0x28, 0);
+            u8 r = ((u8 (*)(u8, u8, s32, u16, u16, u32))sub_08038DF4)(0xFF, 0xC5, -1, x, y + 0x28, 0);
             o->x48 = r;
             gPlayer[r].x48 = o->x3D;
         } else if (o->x00 == 0xA3) {
