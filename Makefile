@@ -35,6 +35,20 @@ build/src/%.s: src/%.c $(wildcard include/*.h)
 	@mkdir -p $(dir $@)
 	cpp -nostdinc -undef -Iinclude $< | $(AGBCC) $(CFLAGS) -o $@
 
+# a playable ROM with the non-matching drafts too (not byte-identical): each draft's original starts with a jump to
+# the draft's code, which goes after the ROM's content (tools/split.py --nm)
+NM_ASM := $(patsubst src/nonmatching/%.c,build/nm/%.s,$(wildcard src/nonmatching/sub_*.c))
+build/nm/%.s: src/nonmatching/%.c $(wildcard include/*.h)
+	@mkdir -p $(dir $@)
+	cpp -nostdinc -undef -Iinclude $< | $(AGBCC) $(CFLAGS) -o $@
+build/rom_nm.s: baserom.ok symbols.txt tools/split.py tools/disasm.py $(wildcard raw.txt) $(C_ASM) $(NM_ASM)
+	python3 tools/split.py baserom.gba symbols.txt $@ $(C_ASM) --nm $(NM_ASM)
+build/mvdk_nm.gba: build/rom_nm.s ld_script.ld
+	$(AS) $< -o build/rom_nm.o
+	$(LD) -T ld_script.ld build/rom_nm.o -o build/mvdk_nm.elf
+	arm-none-eabi-objcopy -O binary build/mvdk_nm.elf $@
+nonmatching: build/mvdk_nm.gba
+
 # after a mismatch: the differing instructions go to raw.txt (then make again)
 raw: build/mvdk.gba
 	python3 tools/split.py --find-raw build/mvdk.gba || true
@@ -50,4 +64,4 @@ drafts:
 
 clean:
 	rm -rf build baserom.ok
-.PHONY: compare clean drafts raw
+.PHONY: compare clean drafts raw nonmatching

@@ -33,6 +33,8 @@ repo and re-run build.sh to sync. Tools (WSL, repo root):
 - `python3 tools/check.py <func> <file.c>`: exact match test; prints the first difference.
 - `python3 tools/fulldiff.py <func> <file.c> | grep -c '^[-+][a-z]'`: whole-function diff size (0 also when the file
   fails to compile: confirm with check.py).
+- `make nonmatching` (in the build dir): build/mvdk_nm.gba, a playable ROM that also runs the src/nonmatching drafts
+  (jump at each original's start to the draft's code after the ROM content; not byte-identical, untested in play).
 - `python3 tools/permute.py <func> <file.c> --time N`: permuter; its "better" outputs usually change behaviour: discard those.
 
 ## Per function
