@@ -4,6 +4,7 @@
  * Round 12: empty asm uses of either address at 9 points (8-56), address-taken labels (22+), pointer locals (58): no gain.
  * Round 13: not retried (time spent on the 0x108 constant shape shared with sub_08006968/sub_08005FA0).
  * Round 14: not retried (time spent on sub_0800ED18 / sub_0803095C).
+ * Round 15: not retried (time spent on sub_080041B8 / sub_08005FA0).
  */
 #include "player.h"
 

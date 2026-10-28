@@ -16,6 +16,10 @@
  * `*(struct Hdr **)((u8 *)tab + k + q)`, and the second read after `asm("" : "+r"(tab))` gives the ROM insns (k shared,
  * address recomputed) but regs tab r1 / idx r2 / k r2 (ROM r2/r1/r5): -dg shows tab and q/k prefer r1, so idx avoids
  * it (156 raw). do-while on idx (allocated first) does not help: the r1 preference wins. Not kept.
+ * Round 15: sub_080041B8 matched with a function-wide `off = 0x108` kept unallocated by `asm("" :: "g"(off))` at the
+ * end (REG_EQUIV constant reloaded at each use). Here cse folds off into `(plus tab 264)` so the pseudo is only used by
+ * the asm; with the second read after `asm("" : "+r"(tab))` the 264 reload goes to r7 (ROM r5), tab r1 / idx r2: 168
+ * (greedy asm("" :: "r"(tab)) after pe: 150). Not kept.
  */
 #include "global.h"
 
