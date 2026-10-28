@@ -339,3 +339,13 @@ target differs (it prints the differing addresses), often a `return` where the R
 | lower one pseudo's priority only | fillers in a region where only it is live |
 | a priority-tunable zero (asm `"r"` on a constant param folds to const_int) | `x = 0; asm("" : "+r"(x));` |
 | a param copied to a high register at entry (`mov sb, r3`) | reload evicted it from r3 (used as a reload register) and reallocated it |
+| hoisted address loads emitted in the wrong order | chained store `a = b = 0` puts a's address load first (stores stay b, a) |
+| a PRE stack temp inserted too late among the hoisted temps | give the expression an earlier dead occurrence: a 2-insn cycle of otherwise-unused locals (`u = t + n; ... t = u + (n << 1);`) survives cse, flow deletes it |
+| an invariant add the ROM keeps inside the loop (loop.c hoists it) | put the code in an inline: integrate.c folds constants into insns, reload materialises them per use |
+| inline call argument order | expression args are all evaluated first, then copied into the param pseudos in order |
+| `base + 0x63` becomes `(base + 0x69) - 6` | cse related values in one ebb: the declaration order of the two pointers decides |
+| a LO_REGS pseudo should land in r8/ip | only via the alternate class: r4-r7 must all be taken or conflicting when it is allocated (no REG_ALLOC_ORDER: lowest free register) |
+| local-alloc chain in the wrong register | a block-local dummy `"=l"` live over the chain's first insn moves it to the next register |
+| a single-block function's long-lived low-priority local takes a high register | local-alloc hands out r8-sl too; make the right pseudo global (label before the last call + `asm("" :: "g"(x))` after) |
+| reload spill choice per insn | free registers first (call-used before call-saved, by number), then lowest uses; /root/scratch/gccdbg + helpers/rd.sh print the costs |
+| an addsi3 reload in the 2-operand form (`adds rX, rY, #0; adds rX, #k`) | both operands needed reloads; an input already in a hard register gives the 3-operand form |
