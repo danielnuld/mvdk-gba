@@ -60,11 +60,11 @@ repo and re-run build.sh to sync. Tools (WSL, repo root):
 - Long builds: run them in the foreground; the machine is short on memory.
 - New patterns learned → add rows to the Phase 5 table of docs/agbcc.md.
 
-## Round 17 in flight
+## Round 18 in flight
 
-Round 17 (`tools/agents/round17.txt`, the 20 drafts up to 1411 diff lines) was started with 5 agents
-(agents 2 and 3 on the Fable model, 1, 4, 5 on Opus, to compare) in `/root/agentN`.
-If `git log` has no "round 17: agent N" commit for some N, merge that agent as below, check its matches, commit
+Round 18 (`tools/agents/round18.txt`, all 17 drafts) was started with 5 agents, all on the Fable model
+(round 17 comparison: Fable 3 matches / ~640 diff lines removed with 2 agents, Opus 1 / ~140 with 3) in `/root/agentN`.
+If `git log` has no "round 18: agent N" commit for some N, merge that agent as below, check its matches, commit
 (also add the agent's new tools/agents/tricks.txt lines: `grep -vxF -f tools/agents/tricks.txt /root/agentN/tools/agents/tricks.txt`).
 
 ## Merging a parallel round
