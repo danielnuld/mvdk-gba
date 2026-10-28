@@ -3,7 +3,11 @@
  * gives the ROM's anim (r6), slot (r8), 0x5C (r2) and slot-loop code. Left: type is r4 (ROM r7), the table address
  * r7 (ROM r3), type << 16 r3 (ROM r5), the &gUnk_03000330 loop copy r5 (ROM r4), which shifts the later temps.
  * Earlier: all 120 declaration orders, one search loop with `if (anim == -1)` inside, a break-style slot search, e
- * walked in the slot search, e without initializer; a tbl local, chained zero stores: no change. */
+ * walked in the slot search, e without initializer; a tbl local, chained zero stores: no change.
+ * Round 12 (224 -> 198): an empty `asm("" :: "r"(type))` after the paletteNum store and a do-while(0) on `e->x59 = 1`
+ * (insertion search) give the ROM table address r3 and loop copy r4; left: type r5 / type << 16 r7 (ROM r7 / r5) and
+ * the first table compare reads through the copy (ROM: the table register). An explicit `u16 id = type` for the
+ * compares (plain or do-while): 262; a u32 type parameter copied to u8: 226. */
 #include "player.h"
 
 /* an effect (gUnk_03000330: 5 of them, 0x5C bytes each) */
@@ -98,7 +102,7 @@ u8 sub_0804138C(u8 type, s16 anim, u16 x, u16 y)
     }
     e = &gUnk_03000330[slot];
     e->x58 = 1;
-    e->x59 = 1;
+    do { e->x59 = 1; } while (0);
     do { do { do { do { do { do { do { do { do { do { do { do { do { do { do { do { do { do { do { do { e->x5A = 0; } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0);
     do { do { do { do { do { do { do { do { do { t = &gUnk_08707E30[type]; } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0);
     do { do { do { a = &t->x00[anim]; } while (0); } while (0); } while (0);
@@ -112,6 +116,7 @@ u8 sub_0804138C(u8 type, s16 anim, u16 x, u16 y)
     e->x14 = e->x24 = y << 8;
     do { do { do { e->oam = *a->x08; } while (0); } while (0); } while (0);
     e->oam.paletteNum = t->x06;
+    asm("" :: "r"(type));
     e->oam.x = e->x18 >> 8;
     e->oam.y = e->x1C >> 8;
     e->x4C = a->x04;

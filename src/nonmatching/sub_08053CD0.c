@@ -11,7 +11,15 @@
  * (function or block scope, for or goto loop) gives the ROM loop (cmp i, cnt kept, i * 9 recomputed, record byte in
  * r8) but spills the sp+0x50 rec pointer of the else arm (frame 0xc4) and shifts registers everywhere (~1480 lines);
  * bit's r8 looks like a reload eviction (ROM uses r5 as the reload register throughout); do-while on bit, u8/s32 bit,
- * fl2 forms: no change. */
+ * fl2 forms: no change.
+ * Round 12 (this draft: 180 lines, structure now as the ROM): u32 cnt + u16 i gives the ROM loop (cmp i, cnt kept,
+ * i * 9 recomputed) and a do-while(0) on `rec.x00 = q[8] << 8` keeps the 0xc0 frame (the else-arm rec pointer is no
+ * longer spilled: 1588 -> 198); an empty asm("" :: "r"(f)) before the x0C stores: 180. The old u32-i draft was 174
+ * with i * 9 strength-reduced. Left: bit r5 (ROM r8; the -dg dump shows global alloc puts bit (pseudo 22) in r5 and
+ * reload keeps it; in the ROM r5 is the reload register of the cnt `ands` right after bit's set, so bit was presumably
+ * evicted there and retry_global_alloc moved it to r8), loop registers (ROM i r6 / f r8 / zero sb; here i r8 / f r6).
+ * Beware greedy "gains" from asm on i before the loop: it spills i (emits a load). A `u8 *lv = gUnk_03001BD8`
+ * pointer for the [2] tests keeps the address in r4 (1430). */
 #include "global.h"
 
 struct Ent {
@@ -142,9 +150,9 @@ void sub_08053CD0(void)
     struct Evt evt;
     struct Fin fin;
     u32 bit;
-    u8 cnt;
+    u32 cnt;
     u8 v;
-    u32 i;
+    u16 i;
     u8 *p;
     u8 fl2;
     s32 s;
@@ -746,7 +754,7 @@ void sub_08053CD0(void)
         for (i = 0; i < cnt; i++) {
             u8 *q = p + i * 9;
             u8 f = q[2];
-            rec.x00 = q[8] << 8;
+            do { rec.x00 = q[8] << 8; } while (0);
             rec.x00 |= q[7];
             rec.x02 = q[10] << 8;
             rec.x02 |= q[9];
@@ -760,6 +768,7 @@ void sub_08053CD0(void)
             q = p + i * 9;
             rec.x08 = q[4] << 8;
             rec.x08 |= q[3];
+            asm("" :: "r"(f));
             rec.x0C = q[6] << 8;
             rec.x0C |= q[5];
             sub_080572E0(&rec);

@@ -1,9 +1,12 @@
-/* NONMATCHING (diff 68 lines, was 82): with the do { } while (0) on y, keep and ud are spilled (sp, sp+4) and d goes to r8
- * as in the ROM; lo is written inline in the two compares (ROM order: hi, (s16)ud, lo). A block-scoped
- * u16 *px = &gUnk_030012A0 for the first if-chain removes gcse's copy and puts the arm pointer in r4 as in the ROM.
- * Left: the x load uses its own pseudo (r5, then `adds r4, r5, #0`; ROM loads x through r4, y-load pointer r5), and
- * k/y sit in sl/sb (ROM sb/sl). Tried (round 10): px at function scope or the block opened before x (worse), a py
- * pointer block for the second chain (no effect), do-while 0-3 levels on y x k, on ud, keep, x, each arm (worse/none). */
+/* NONMATCHING (diff 52 lines, was 68): px/py at function scope (u16 *px = &gUnk_030012A0 for the x load and the first
+ * chain puts the arm pointer in r4 and x in r6 as in the ROM; the `movs r5, #0; ldrsh r6, [r4, r5]` entry matches).
+ * py is used only for the y load and the final compare: in the ROM it gets no register (rematerialised `ldr r5, =`),
+ * and the second chain loads &gUnk_03001710 into r3 itself. Reading of the ROM: global alloc gives px r4, x r6, two of
+ * keep/ud r5/r7 (then reload evicts r5 and r7 as spill regs: keep at sp, ud at sp+4), ub r8, k sb, y sl. Here k still
+ * takes r5 and ud sb (not evicted; frame 4 instead of 8). Empty asm on k/ud and do-while(0) on y/k are greedy-found.
+ * Round 10 tried: px block-scoped (old draft), py block for the second chain, do-while 0-3 levels on y x k ud keep.
+ * Round 12: greedy over do-while(0)/empty-asm insertion (86 -> 52); do-while on ud (1-3 levels) gives ud r5 but then
+ * py takes r8 and nothing is evicted (76); py used everywhere (66, py kept in r5). */
 #include "global.h"
 
 extern u16 gUnk_030012A0;
@@ -14,6 +17,8 @@ void sub_08033440(void);
 
 void sub_08033824(s32 a, s32 b, s32 c, s32 d)
 {
+    u16 *px = &gUnk_030012A0;
+    u16 *py = &gUnk_03001710;
     u32 keep;
     s32 x;
     s32 y;
@@ -26,9 +31,10 @@ void sub_08033824(s32 a, s32 b, s32 c, s32 d)
     s32 lo, hi;
 
     keep = 1;
-    x = (s16)gUnk_030012A0;
-    do { y = (s16)gUnk_03001710; } while (0);
-    k = 0x80;
+    x = (s16)*px;
+    do { y = (s16)*py; } while (0);
+    do { k = 0x80; } while (0);
+    asm("" :: "r"(k));
     w = 0x140;
     ud = d * 2;
     ua = a * 2;
@@ -36,7 +42,7 @@ void sub_08033824(s32 a, s32 b, s32 c, s32 d)
     sc = c * 2;
 
     {
-    u16 *px = &gUnk_030012A0;
+
     if (sc < x + 0x60) {
         (*px)--;
         sub_08033440();
@@ -67,7 +73,8 @@ void sub_08033824(s32 a, s32 b, s32 c, s32 d)
         sub_08033440();
         keep = 0;
     }
+    asm("" :: "r"(ud));
 
-    if (keep == 0 || (x == (s16)gUnk_030012A0 && y == (s16)gUnk_03001710))
+    if (keep == 0 || (x == (s16)gUnk_030012A0 && y == (s16)*py))
         gUnk_03001A1C |= 0x80000;
 }

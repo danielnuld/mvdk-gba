@@ -1,8 +1,3 @@
-/* NONMATCHING: one register pair. The 0x80 test after the second DMA: the ROM loads the flags into r1 and the constant into r0 (ldr r1, [r0, #8]; movs r0, #0x80; ands r0, r1); ours swaps them. Cause: regmove forward pass (regmove.c ~2569) ties the and output to operand 1 (the loaded value, it dies there) before trying the commutative operand 2; the ROM tied it to the constant, so in the ROM op 1 must have failed (e.g. REG_LIVE_LENGTH < 0: the flags value live across blocks) or been the constant. x declared in a block after sy fixed the old frames/x (r6/r7) swap. Tried: 0x80 & f, a flags local, a u32/s32/u8 mask local, (f != 0), (s8) test, frame pointer, bitfield, decl orders. Round 7: inlines tst(m, f) / ({ f; m = 0x80; m & f; }) with u32/s32 masks: the and is still tied to the load (the RTL keeps the load as operand 1); the permuter only cheats
- * Round 8: `m = 0x80; m = f & m;` (target = op 2, so expand swaps) hoists the mask out of the loop (154-182 lines, any scope/type); do { } while (0) around the load or the test and an f local in a block change the frame (82+); `== 0x80`, `!= 0`, `0x80 & (s32)f` same 4 lines.
- * Round 11: `((u8 *)&x08)[0]`, (s32)/(u8) casts, pointer-arith forms: same 4 or worse; an extra u32 argument to
- * sub_08041154 (flags kept live in r1) and `asm("" :: "r"(f))` after the test change the frame (148+).
- */
 #include "player.h"
 
 struct EffectFrame {
@@ -86,17 +81,25 @@ void sub_0804170C(u16 *oamIndex, u16 *tileNum, u16 *vramOffset, u32 a3)
             sy = (q->x1C >> 8) + (s8)q->x4C[q->x02].x03 - gUnk_030012F4;
             {
             s32 x = (s16)sx;
+            asm("" :: "r"(x));
             if (x + q->x48->x01 >= 0 && x <= 0xEF
                 && (s16)sy + q->x48->x02 >= 0 && (s16)sy <= 0x9F) {
                 DMA3_SET(&q->x40, &gUnk_03000EA0[*oamIndex], 0x84000002);
                 DMA3_SET(q->x54 + q->x4C[q->x02].x00 * q->x36 * 4, 0x06010000 + *vramOffset,
                          (q->x32 >> 2) | 0x84000000);
-                if (q->x4C[q->x02].x08 & 0x80)
-                    sub_08041154(*oamIndex);
+                {
+                    u32 f = q->x4C[q->x02].x08;
+                    u32 m = 0x80;
+
+                    asm("" : "+r"(m)); /* opaque mask: the and is tied to it (ROM: movs r0, #0x80; ands r0, r1) */
+                    if (m & f)
+                        sub_08041154(*oamIndex);
+                }
                 gUnk_03000EA0[*oamIndex].x = x;
                 gUnk_03000EA0[*oamIndex].y = sy;
                 gUnk_03000EA0[*oamIndex].tileNum += *tileNum;
                 gUnk_03000EA0[*oamIndex].priority = 1;
+                asm("" :: "r"(x));
                 (*oamIndex)++;
                 *tileNum += q->x34;
                 *vramOffset += q->x32;

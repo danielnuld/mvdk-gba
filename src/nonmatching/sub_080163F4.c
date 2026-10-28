@@ -7,7 +7,11 @@
    (&gUnk_03000081 r5 vs ROM r6, r r6 vs r5), z gets r7 where the ROM has ip (the 0x3D42 HImode constant pseudo should
    take r7: do-while(0) on `*b = 0x3D42` up to 6 levels did not fix it together), k merges with the stored 0xF in the
    c>1 branch (ROM: movs r0,#0xf; movs r4,#0xf) and the second `*p = 0xF` reloads the constant. Earlier rounds: stores
-   `= r` alone, z = 0 moved, dead z--/r--, z/r typed u8/u16/s32, do-while(0) on z = 0 (all 104). */
+   `= r` alone, z = 0 moved, dead z--/r--, z/r typed u8/u16/s32, do-while(0) on z = 0 (all 104).
+   Round 12: the c>1 and r2 arms share `*p = 0xF; ... *p = 0xF;` (the 0x3D42/BLDALPHA block): as a static inline
+   `volatile u16 *fade(u16 *p, s32 k)` called with k = 0xF, k becomes its own pseudo (ROM movs r0,#0xf; movs r4,#0xf),
+   but z then merges with r again (args from r5) and b/the stored 0xF swap r2/r4 (80 lines; u16/u32/u8/s16 k, the
+   store constant as a parameter, the first store outside: same). Greedy asm/do-while insertions on the old form: 30. */
 #include "global.h"
 #include "gba.h"
 

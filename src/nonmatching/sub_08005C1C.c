@@ -2,7 +2,10 @@
  * gives the ROM's y copy (adds r5, r3) and loop registers; 2 levels around h = h[idx + 8] lift idx into a low
  * register. Left: ROM idx r7 / y r5 / 0x1f r6 / first dst base sl, ours idx r5 / y r6 / 0x1f r7 / r8, and n << 1 is
  * stored after idx + 0xC (ROM: first). No effect: do-while on h[idx + 0xC], h[idx + 4], h[idx], pos.x/pos.y.
- * Round 11: idx_/y_ parameter copies, do-while(0) on n = 0 and on the final *px/*pp updates: no change (128). */
+ * Round 11: idx_/y_ parameter copies, do-while(0) on n = 0 and on the final *px/*pp updates: no change (128).
+ * Round 12: empty asm("" :: "r"/"+r") on idx, y, x and an address-taken label at every statement of the entry and
+ * first loop: all exactly 128 (allocation insensitive to refs there). The ROM hoists *px, *pp, n << 1, pos.x, n - 1
+ * and idx + 0xC to stack slots before the first blit, as if the three blits were one loop. */
 #include "global.h"
 
 struct Ent { u16 v; s16 pad; s16 x; s16 y; };
