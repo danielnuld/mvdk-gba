@@ -6,7 +6,11 @@
  * (`b` written in the else arm: 214). Tried: swapping a/a2 roles (64-68), b/h swaps in the mode-1 arms,
  * &gUnk_08078900[...] for c, declaration orders, greedy do-while on every statement.
  * Round 11: a switch on mode (200); b/h swaps in the mode-1 arms and its b < v1 test: 50 (CSE canonicalises them anyway).
- */
+ * Round 12: 50 -> 10 with two empty asms: `asm("" : "+r"(h))` after `h = b;` (CSE no longer canonicalises b/h in the
+ * mode-1 arms: 34) and `asm("" :: "r"(h))` after `c->x02 = h | 0x50` (fixes the h/&v2 r6/r5 swap, but h stays live
+ * there so that arm no longer reuses r6 for the orrs). Left: that arm, and ours sets a's r8 copy after the sp+4 store.
+ * Tried: asm(h) at every other statement (34), do-while(0) on h's sets/uses, v0-v2 orders, a/a2 role swap (28),
+ * asm(h) in both tails to keep the cross-jump (56-66). */
 #include "global.h"
 
 struct Ctx {
@@ -49,6 +53,7 @@ void sub_08010BE0(u8 a, u8 b)
     u32 a2 = a;
 
     h = b;
+    asm("" : "+r"(h));
     c = gUnk_08078900 + *gUnk_080788F4;
 
     if (gUnk_03000BB4 != 0) {
@@ -78,8 +83,10 @@ void sub_08010BE0(u8 a, u8 b)
                 c->x01 = (a << 4) | h;
                 if (a <= 4)
                     c->x02 = c->x01;
-                else
+                else {
                     c->x02 = h | 0x50;
+                    asm("" :: "r"(h));
+                }
             } else {
                 c->x01 = (a << 4) | h;
                 c->x02 = h | (gUnk_03000B58 << 4);

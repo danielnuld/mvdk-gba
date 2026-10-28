@@ -4,7 +4,13 @@
    (ROM: col*2 then pal*32), and the first b[] store's address goes to r3/r2 instead of r0.
    Round 10 (no gain): c folded into col (`col = gUnk_0807DC88[k]; col = ...x10[col]`) gives the ROM's r8 sharing but
    rotates every reload register (208); store forms b[f()] =, idx local, dst = b + f(), value local, do-while(0) on dst
-   or value, a `struct Pal *q` local (all 152 or worse); permuter outputs only changed behaviour. */
+   or value, a `struct Pal *q` local (all 152 or worse); permuter outputs only changed behaviour.
+ * Round 12: 152 -> 22 by making the call result a function-scope `u32 idx` (global pseudo) in the two first b[] stores:
+ * local-alloc no longer ties the shift to the call's r0 copy, so the address goes to r3/r2 as in the ROM. Left: c in r8
+ * (folding c into col gives r8 but rotates reload registers: 308; plus `x10[col]` with plain e->pal (no D()) gives the
+ * ROM's col*2-before-pal order, 4 normalised lines, but CSE then shares pal>>28 with alt's lookup: 116 raw), and the
+ * last loop's b[idx] address in r2 vs r1. Tried: D()/casts/inline on alt's pal, a label before alt (136), pointer forms
+ * of the x10/x16 lookup (48+), greedy asm/do-while insertion (no gain). */
 #include "global.h"
 
 struct Map {
@@ -56,6 +62,7 @@ void sub_080311FC(struct Cell *e, s32 mode)
     u32 y;
     u32 col;
     s32 i;
+    u32 idx;
     u16 *p;
 
     a = gUnk_0807820C->l0;
@@ -70,7 +77,8 @@ void sub_080311FC(struct Cell *e, s32 mode)
     if (mode == 0) {
         col = gUnk_03000E60;
         fill = 0;
-        { u16 *dst = &b[sub_080064B0(x, y)]; *dst = gUnk_03000210[e->pal].x02[e->k * 2]; }
+        idx = sub_080064B0(x, y);
+        b[idx] = gUnk_03000210[e->pal].x02[e->k * 2];
         pos += step;
         x += dx;
         y += dy;
@@ -85,7 +93,8 @@ void sub_080311FC(struct Cell *e, s32 mode)
             col = gUnk_03000210[D(e->pal)].x10[c];
             alt = gUnk_03000210[D(e->pal)].x10[2];
             fill = 0xF;
-            { u16 *dst = &b[sub_080064B0(x, y)]; *dst = gUnk_03000210[e->pal].x00[e->k * 2]; }
+            idx = sub_080064B0(x, y);
+            b[idx] = gUnk_03000210[e->pal].x00[e->k * 2];
         } else {
             col = gUnk_03000210[D(e->pal)].x16[c];
             alt = gUnk_03000210[D(e->pal)].x16[2];

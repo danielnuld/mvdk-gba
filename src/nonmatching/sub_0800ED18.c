@@ -3,7 +3,9 @@
  * ours gives the base r7, 0x06010000 ip and 0x200 sb.
  * Round 10: integer 0x06010000, a u32 ctrl local, do-while(0) (1-5 levels) around dma[2] = ctrl and/or the b1/a1
  * updates: no gain (best 142 raw but worse normalised: ctrl then loaded at entry, not at its first use as in the ROM).
- */
+ * Round 12: ctrl as `u32 ctrl = 0x84000080; asm("" : "+r"(ctrl));` makes it one non-constant pseudo like the ROM's sb
+ * (a literal or plain local is rematerialised from the pool) but the zero then loses its register (152-156); greedy
+ * asm/label insertion on top: no gain. Unchanged. */
 #include "global.h"
 
 #define DMA3_SET(src, dst, ctrl)                        \

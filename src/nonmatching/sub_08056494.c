@@ -5,7 +5,9 @@
  * Earlier: 'r = l = o->x00' (not l = r) and declaration order searches got it from 74 to 34 diff lines.
  * Round 8: pp takes r2 through global.c set_preference ((set *pp (mem pp)) where pp dies; *pp is local-alloc'd to r2
  * first). The ROM's r0 needs *pp to be a global pseudo (or r2 busy over pp's life). Tried: an s = *pp local (block or
- * function scope, with do { } while (0)), pp[0], do { } while (0) around q: no change. */
+ * function scope, with do { } while (0)), pp[0], do { } while (0) around q: no change.
+ * Round 12: `asm("" :: "r"(pp))` after *pp (pp gets r0 but *pp goes to r3/r4: 58-76), address-taken label after
+ * s = *pp (8-76), `asm("" :: "r"(s))`: no gain. */
 #include "player.h"
 
 struct Unk08056494 {

@@ -1,6 +1,7 @@
 /* NONMATCHING: only the registers of two gcse-hoisted addresses differ (ROM: gUnk_03001A3C in ip, gUnk_03001A4C in sl; ours swapped, pseudo numbers come from the pool-label hash order). Zeros: literal 0 stores (a u16 store first so the u8 ones reuse its register) and volatile CpuSet fill locals
  * Round 7: an unused static inline storing to k=1..9 externs (lcpad, .LCn shift) gives 18-22 lines, dead block-scoped locals do not change the hash size, do { } while (0) around either store breaks the hoisting (48-56), chained/cast stores no change.
- * Round 8: in the RTL 1944/A3C are loop.c-made pseudos (394/395, loads emitted in that order) and A4C/1980 gcse temps (380/381); the ROM emits A4C's load before A3C's, so the swap is in the emission order, not only the allocation. Dead `{ u32 t_ = (u32)(&sym + n); }` locals take .LCn labels without code (this matched sub_0804A794): 600 random pad counts before 1944/A3C/A4C/1980, and an unused static inline with 0-39 pads plus 0-11 between A3C and A4C, never flip it (8-24 lines). */
+ * Round 8: in the RTL 1944/A3C are loop.c-made pseudos (394/395, loads emitted in that order) and A4C/1980 gcse temps (380/381); the ROM emits A4C's load before A3C's, so the swap is in the emission order, not only the allocation. Dead `{ u32 t_ = (u32)(&sym + n); }` locals take .LCn labels without code (this matched sub_0804A794): 600 random pad counts before 1944/A3C/A4C/1980, and an unused static inline with 0-39 pads plus 0-11 between A3C and A4C, never flip it (8-24 lines).
+ * Round 12: empty asm uses of either address at 9 points (8-56), address-taken labels (22+), pointer locals (58): no gain. */
 #include "player.h"
 
 struct Cur {
