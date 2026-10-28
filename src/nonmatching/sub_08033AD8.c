@@ -16,6 +16,9 @@
  * block-0 local): local-alloc gives it r4 since r0-r3 hold a-d (d is local r3 until reload evicts it to sb). In the ROM
  * it got no register (reloaded into r5 by `ldr r5, =`). Address-taken label before the y load: params go global (196);
  * asm +r on a py copy, asm on d at entry: no change / 156.
+ * Round 16: ROM reading: r4 holds &gUnk_030012A0 in the x part and is reloaded with &gUnk_03001710 for the y part,
+ * so pseudo 38 was most likely local-allocated to r5 and evicted by reload (r5 spill reg, `ldr r5, =` rematerialised),
+ * not unallocated. Function-scope `u16 *py` + asm("" :: "g"(py)) at the end: 180; asm "g"(w) at the end: 164. Unchanged.
  */
 #include "global.h"
 

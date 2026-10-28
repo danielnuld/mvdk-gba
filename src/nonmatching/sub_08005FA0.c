@@ -1,4 +1,4 @@
-/* NONMATCHING (diff 132 lines, was 224): first loop matches (static inline put() taking a Pos pointer); the final store is
+/* NONMATCHING (diff 114 lines, was 224): first loop matches (static inline put() taking a Pos pointer); the final store is
  * gUnk_030008DC->n = h->n (no local). Round 10: sub_08040E04 returns u32 (no zero-extension; its result goes to
  * sub_08038BA4 as is); `if (res >= 0) { rect } else { err; goto end; }` then the i loop gives the ROM layout; a
  * `struct Pos *pp = &gUnk_030008C8` local (x0/y read in a do-while) puts the pointer in r6; `u32 *pi = &gUnk_0300092C`
@@ -20,6 +20,15 @@
  * end (REG_EQUIV constant reloaded at each use). Here cse folds off into `(plus tab 264)` so the pseudo is only used by
  * the asm; with the second read after `asm("" : "+r"(tab))` the 264 reload goes to r7 (ROM r5), tab r1 / idx r2: 168
  * (greedy asm("" :: "r"(tab)) after pe: 150). Not kept.
+ * Round 16 (132 -> 114; 82 with pool/branch offsets normalised): 0x108 read solved: the k=0x108 (asm +r) variable
+ * is reused as the second h[idx] result o (one pseudo live across the call: r5 as in the ROM), idx *= 4 in place,
+ * `do { idx = *pi; } while (0)` (tab r2 / idx r1). place(): off, n, `List **pl`, a local `qq = &gUnk_030008C8`, p,
+ * s = (*pl)->e, pe, and `m = map; m += t` give the ROM insns (left: reload regs in the loop, r7 vs r5 for the sb
+ * load, an extra `mov r7, r8`). sub_08038DF4 arg via `({ u32 *pj = &gUnk_0300092C; *pj - ...; })` matches.
+ * Rect loop left: ROM keeps y in r1 and y1 = y + 1 in sl (x0 r7, w r4, k r3, hoisted 0x600C r5 / map ptr r6); ours
+ * merges y1 into y (r3, highest priority after the count). Tried: asm("+r"(y1)) (separate pseudo, still r3 by
+ * preference), fillers after the inner loop / after y = y1, do-while levels on k/x/y1 (they also raise y), asm(k)
+ * uses after the inner loop, natural map[(y << 6) + x] inner loop (128): none better.
  */
 #include "global.h"
 
@@ -73,19 +82,24 @@ static inline void put(struct List *l, struct Pos *q)
     }
 }
 
-static inline void place(struct Hdr *h, struct Pos *q)
+static inline void place(struct Hdr *h)
 {
-    struct Ent *p = (struct Ent *)((u8 *)h + (h->off + 0x20));
-    struct Ent *pe = p + h->n;
-    struct Ent *s = gUnk_030008DC->e;
+    u32 off = h->off + 0x20;
+    u32 n = h->n;
+    struct List **pl = &gUnk_030008DC;
+    struct Pos *qq = &gUnk_030008C8;
+    struct Ent *p = (struct Ent *)((u8 *)h + off);
+    struct Ent *s = (*pl)->e;
+    struct Ent *pe = p + n;
     for (; p < pe; p++, s++) {
-        s32 y = p->y + q->y;
-        s32 x = p->x + q->x;
+        s32 y = p->y + qq->y;
+        s32 x = p->x + qq->x;
         s32 t = tile(x, y);
         u16 *m;
         s->x = x;
         s->y = y;
-        m = &gUnk_0807820C->map[t];
+        m = gUnk_0807820C->map;
+        m += t;
         s->v = *m;
         *m = p->v;
     }
@@ -97,16 +111,21 @@ void sub_08005FA0(void)
     sub_08005EE4();
     if (gUnk_03000934 == 0 && gUnk_03000928 <= 8) {
         u32 *pi = &gUnk_0300092C;
-        struct Tab *tab = gUnk_08078210;
-        u32 idx = *pi;
+        struct Tab *tab; u32 idx;
+        tab = gUnk_08078210;
+        do { idx = *pi; } while (0);
         if (idx < tab->count) {
-            struct Hdr *h = tab->h[idx];
+            u32 k = 0x108; struct Hdr *h;
+            asm("" : "+r"(k));
+            idx *= 4;
+            h = *(struct Hdr **)((u8 *)tab + k + idx);
             if ((u32)(gUnk_030008D0 - 2) < 2) {
                 struct Pos *pp = &gUnk_030008C8;
-                struct Hdr *o = ((struct Tab volatile *)tab)->h[idx];
-                if (o != 0) {
-                    struct Ent *p = (struct Ent *)sub_080064A0((u8 *)o);
-                    struct Ent *pe = p + o->n;
+                asm("" : "+r"(tab));
+                k = *(u32 *)((u8 *)tab + k + idx);
+                if (k != 0) {
+                    struct Ent *p = (struct Ent *)sub_080064A0((u8 *)k);
+                    struct Ent *pe = p + ((struct Hdr *)k)->n;
                     for (; p < pe; p++) {
                         s32 pt[2];
                         pt[1] = p->y + pp->y;
@@ -117,7 +136,7 @@ void sub_08005FA0(void)
             }
             if (gUnk_030008D0 == 1 || gUnk_030008D0 == 3)
                 sub_08001FD8(&gUnk_030008C8, gUnk_0300092C);
-            place(h, &gUnk_030008C8);
+            place(h);
             gUnk_030008DC->n = h->n;
         } else {
             if (gUnk_030008D0 == 2 && gUnk_030008EC >= 0) {
@@ -136,23 +155,24 @@ void sub_08005FA0(void)
                 }
             }
             if (gUnk_030008D0 == 1) {
-                struct Pos *pp = &gUnk_030008C8;
-                u8 id = sub_08038DF4(0x14, (u8)(gUnk_0300092C - gUnk_08078210->count), -1,
-                                     (u32)(pp->x << 19) >> 16, (u32)(pp->y << 19) >> 16, 0);
+                struct Pos *pp;
+                u8 id = sub_08038DF4(0x14, (u8)({ u32 *pj = &gUnk_0300092C; *pj - gUnk_08078210->count; }), -1,
+                                     (u32)((pp = &gUnk_030008C8)->x << 19) >> 16, (u32)(pp->y << 19) >> 16, 0);
                 u32 hh = sub_08040E04(id);
                 s32 res = sub_08001CE0(pp, ((hh & 0xFF) << 7) | id | 0x8000, sub_08038BA4(hh));
                 if (res >= 0) {
                     s32 w = sub_08040D94(id);
-                    s32 hg = sub_08040DCC(id);
+                    s32 h0 = sub_08040DCC(id); s32 hg;
                     s32 x0;
-                    s32 y;
+                    s32 y, y1;
                     do { x0 = pp->x; y = pp->y; } while (0);
                     w += x0;
-                    hg += y;
-                    for (; y < hg; y++) {
+                    hg = h0 + y;
+                    for (; y < hg; y = y1) {
                         s32 k = (y << 6) + x0;
-                        s32 x;
-                        for (x = x0; x < w; x++, k++)
+                        s32 x = x0;
+                        y1 = y + 1;
+                        for (; x < w; x++, k++)
                             ((struct Gfx *)gUnk_0807820C)->map[k] = res;
                     }
                 } else {

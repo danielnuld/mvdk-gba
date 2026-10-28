@@ -1,4 +1,7 @@
-/* NONMATCHING: logic complete. The 0x20000 search is a plain for loop with break (loop.c then moves the found block before the loop, as in the ROM). Left: register allocation and loop-invariant hoisting in the four x63/x69-style tick loops (ROM keeps &gUnk_03000A10 in r6 and recomputes +0x69 / -6 inside the loops, ours hoists them into high registers), the store order *fr then *tm (ROM loads the 0 first), and the tail of the function */
+/* NONMATCHING: logic complete. The 0x20000 search is a plain for loop with break (loop.c then moves the found block before the loop, as in the ROM). Left: register allocation and loop-invariant hoisting in the four x63/x69-style tick loops (ROM keeps &gUnk_03000A10 in r6 and recomputes +0x69 / -6 inside the loops, ours hoists them into high registers), the store order *fr then *tm (ROM loads the 0 first), and the tail of the function
+ * Round 16: structure already matches (same insn count; 340 pool/branch-normalised diff lines, 266 register-normalised):
+ * what is left is register allocation per block. flags & 1 block: ROM f (gUnk_030008E4 byte) in ip and &gUnk_030008E4
+ * in r7 (reusing the constant-1 register), ours f r4 / pointer r8; a block-scoped `u8 *pf` for all E4 accesses: 348.  */
 #include "global.h"
 
 struct HS {
