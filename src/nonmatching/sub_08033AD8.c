@@ -11,7 +11,12 @@
  * address-taken label at all 31 statement boundaries: 126 at best.
  * Round 13 (not worked to the end, unchanged): the hard-r4 conflict of ptrX/x/y in block 0 is not from the ldrsh
  * scratches (they stay (scratch) until reload) nor from a visible hard-reg set in the .lreg block 0; still unexplained.
- * Round 14: not worked (time spent on sub_08072368). */
+ * Round 14: not worked (time spent on sub_08072368).
+ * Round 15: the hard-r4 conflict of ptrX is pseudo 38 (the &gUnk_03001710 pool load for the y read, REG_EQUIV,
+ * block-0 local): local-alloc gives it r4 since r0-r3 hold a-d (d is local r3 until reload evicts it to sb). In the ROM
+ * it got no register (reloaded into r5 by `ldr r5, =`). Address-taken label before the y load: params go global (196);
+ * asm +r on a py copy, asm on d at entry: no change / 156.
+ */
 #include "global.h"
 
 extern u16 gUnk_030012A0;

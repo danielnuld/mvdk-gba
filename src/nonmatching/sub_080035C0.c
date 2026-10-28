@@ -9,6 +9,9 @@
  * (289, 0.91: fl is live until fl + 1, computed after end is set), so fl r7 / value r6 (ROM fl r6, value r7, end
  * evicted to sp+0x44); an asm on fl after `b = TAB(fl)` fixes value r7 but swaps fl/c (342); pt = &gUnk_0807820C forms
  * 420-518; fl++ / ++fl forms: no change; mark y_/x_ order variants worse; greedy asm insertion: only uninitialised-use junk.
+ * Round 15: asm("") fillers before the loop of the else-arm put (a putF copy): 4+ fillers put fl (89) above end (289)
+ * but then the gUnk_0807820C value (75, prio 0.833) takes r6 before fl (fl r7): fl > 75 > 289 needs fl's live <= 53
+ * and end's >= 37, impossible with fillers live over both. 350-354.
  */
 #include "global.h"
 

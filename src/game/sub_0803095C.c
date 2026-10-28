@@ -1,26 +1,3 @@
-/* NONMATCHING: spill slots in ROM order (w, h, w*h, sx, sy, pri, area<<16 at sp+8..0x20). Round 10: s32 oy and
- * u8 x03 (no extension), (e->x28 >> 8) first in the else arm, o->priority = pri->x1C (the bitfield masks: movs #3
- * before the load), *tile += / *vram += at the end, do-while(0) around the sv DMA (sv in r3, rows r6 as the ROM),
- * idx declared last: 238 -> 170. Left: register allocation - the ROM keeps e in r7, oi in sb, idx in sl, obj in r8,
- * row in ip (frame 0x24); ours puts e in r8, oi in sl, obj in sb and spills idx (frame 0x28). do-while on idx/e/obj
- * sets, a param copy of e or oi: no help.
- * Round 12: 170 -> 150 with the row offset as a variable (off = idx * sizeof(struct Row), used for row and the x02/x03
- * lookups): e now r7 and obj r8 as the ROM. greg dump: the ROM order is o r4 > off r5 > rows r6 > e r7 > row ip >
- * obj r8 > oi sb > idx sl (e cannot take r6). Nested asm uses of off/e/oi and do-while on rows/idx/obj reach that
- * order only partly and the diff count gets worse (178+); nesting the off set also boosts idx (it uses idx).
- * Round 13 (150 -> 62): row block-scoped in the if-arm (the function-scope one had both sets' refs, so it outranked e
- * and took r5; block-scoped it falls to ip as in the ROM), base loaded before off (`base = rows->x0C` block local),
- * no do-while on the DMA, three asm uses of off after its set (off r5) and one of idx after the call (idx sl): every
- * global now in the ROM's register.
- * Left: the oy lookup recomputes idx*36 in the ROM (using idx there makes gcse share a new pseudo: 236), the
- * tail's obj->x0C load before idx*36 (block-local base there: 70), `mov ip,r1; ldrb [r1]` reload inheritance.
- * Round 14 (62 -> 6): plain obj->x0C->x0C[idx] in the hFlip arms and oy with no off variable and no asm uses of
- * off/idx (cse follow-jumps shares idx*36 into the arms, oy recomputes it as the ROM); both row computations as
- * { u32 b_ = (u32)x->x0C; row = (struct Row *)(idx * sizeof(struct Row) + b_); } (base loaded before idx*36); the
- * tail mask test as in sub_0804170C (u32 m = 0x80; asm(+r m); m & f). Left: the first mask test ties the and to
- * the loaded value (mov r1, ip; ldr r0, [r1, #8]; movs r1, #0x80); the same m trick there fixes it but shifts the
- * reload round-robin by one register for the rest of the function (38); asm uses of every local around it: no gain.
- */
 #include "player.h"
 
 struct Row {
@@ -70,7 +47,7 @@ extern s16 gUnk_03001724;
 extern s16 gUnk_030012F4;
 extern struct OamData gUnk_03000EA0[];
 
-void sub_08041154(u32 a);
+void sub_08041154(u16 i);
 
 #define DMA3_SET(src, dst, ctrl)                            \
     {                                                       \
@@ -118,8 +95,17 @@ void sub_0803095C(struct Ent *e, u16 *oi, s16 *tile, u16 *vram)
         DMA3_SET(&e->oam, o, 0x84000002);
         { u32 b_ = (u32)rows->x0C; row = (struct Row *)(idx * sizeof(struct Row) + b_); }
         DMA3_SET(rows->x14 + row->x00 * (s16)sv * 4, 0x06010000 + *vram, (area / 4) | 0x84000000);
-        if (row->x08 & 0x80)
-            sub_08041154(*oi);
+        {
+            u32 f = row->x08;
+
+            if (f & 0x80) {
+                u16 v = *oi;
+
+                asm("" :: "r"(f));
+                sub_08041154(v);
+            }
+        }
+
 
         if (e->oam.hFlip) {
             s16 x = (e->x28 >> 8) - obj->x0C->x0C[idx].x02;

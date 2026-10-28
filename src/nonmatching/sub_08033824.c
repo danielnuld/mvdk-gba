@@ -10,6 +10,9 @@
  * Round 13: pseudos 26 px/27 py/28 keep/29 x/30 y/31 k/33 ud/35 ub. ROM = global px r4, x r6, ub r8, k sb, y sl, r5/r7 to two of py/ud/keep, then reload needs 2 spill regs (k in sb must be copied to r5 for `subs`, w=0x140 is an unallocated equiv reloaded into r7) and evicts both. Draft minus asm(k)/do-whiles plus `asm("" :: "r"(py))` after the y load and `do { asm("" :: "r"(ud)); } while (0)` at the end gives exactly px r4 ud r5 x r6 py r7 ub r8 k sb y sl, but ua then takes ip (r0 busy), only one spill reg is needed, nothing is evicted: 106. Greedy do-while(0) (0-4 levels on every set) from the plain draft always returns to this 52 (k r5).
  * Round 14: Round 13's exact-global-alloc config (asm(py) after the y load, do { asm(ud) } while (0) at the end, no
  * k asm/do-whiles) now gives 58: ud keeps r5, still only one spill reg needed. Not pursued further.
+ * Round 15: keep/ud as `volatile u32` locals (keep at sp, ud at sp+4 and frame 8 as the ROM) frees r5/r7, so py/y/k
+ * shift down (98-128). Round 13 config (58) analysed: ud keeps r5 because the k copy for `subs` reloads into r7 (free)
+ * instead of r5; in the ROM that reload takes r5 and evicts ud.
  */
 #include "global.h"
 

@@ -5,6 +5,7 @@
  * preference: x now r3 and y copied out of r3 as in the ROM. Left: idx r5 / y r6 (ROM idx r7 / y r5); grid of
  * do-while levels on the idx test (0-6), the y test (0-4) and q++ (0-3): no better.
  * Round 14: not retried (normalised diff 32; time spent on sub_0800ED18 / sub_0803095C).
+ * Round 15: not worked (time).
  */
 #include "global.h"
 
