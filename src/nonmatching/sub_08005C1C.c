@@ -5,7 +5,8 @@
  * Round 11: idx_/y_ parameter copies, do-while(0) on n = 0 and on the final *px/*pp updates: no change (128).
  * Round 12: empty asm("" :: "r"/"+r") on idx, y, x and an address-taken label at every statement of the entry and
  * first loop: all exactly 128 (allocation insensitive to refs there). The ROM hoists *px, *pp, n << 1, pos.x, n - 1
- * and idx + 0xC to stack slots before the first blit, as if the three blits were one loop. */
+ * and idx + 0xC to stack slots before the first blit, as if the three blits were one loop.
+ * Round 13: not worked beyond reading (time box spent on the others). The hoisted stack temps before the first blit (pos.x copy at sp+0x1c, n - 1, idx + 0xC, *px, *pp, n << 1) can only come from loop.c: the first blit is probably inside an outer loop in the original (e.g. one loop over the n pieces choosing h[idx+8]/[idx+4]/[idx+0xC]); worth trying that shape next. */
 #include "global.h"
 
 struct Ent { u16 v; s16 pad; s16 x; s16 y; };

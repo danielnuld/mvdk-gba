@@ -6,7 +6,8 @@
  * takes r5 and ud sb (not evicted; frame 4 instead of 8). Empty asm on k/ud and do-while(0) on y/k are greedy-found.
  * Round 10 tried: px block-scoped (old draft), py block for the second chain, do-while 0-3 levels on y x k ud keep.
  * Round 12: greedy over do-while(0)/empty-asm insertion (86 -> 52); do-while on ud (1-3 levels) gives ud r5 but then
- * py takes r8 and nothing is evicted (76); py used everywhere (66, py kept in r5). */
+ * py takes r8 and nothing is evicted (76); py used everywhere (66, py kept in r5).
+ * Round 13: pseudos 26 px/27 py/28 keep/29 x/30 y/31 k/33 ud/35 ub. ROM = global px r4, x r6, ub r8, k sb, y sl, r5/r7 to two of py/ud/keep, then reload needs 2 spill regs (k in sb must be copied to r5 for `subs`, w=0x140 is an unallocated equiv reloaded into r7) and evicts both. Draft minus asm(k)/do-whiles plus `asm("" :: "r"(py))` after the y load and `do { asm("" :: "r"(ud)); } while (0)` at the end gives exactly px r4 ud r5 x r6 py r7 ub r8 k sb y sl, but ua then takes ip (r0 busy), only one spill reg is needed, nothing is evicted: 106. Greedy do-while(0) (0-4 levels on every set) from the plain draft always returns to this 52 (k r5). */
 #include "global.h"
 
 extern u16 gUnk_030012A0;
