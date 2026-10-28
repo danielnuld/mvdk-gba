@@ -29,6 +29,13 @@
  * the e copies reload into r0-r3 each time, ours keeps one r4 copy). Global order: t (46, 36 refs, prio 1.27) is
  * allocated long before the table (289, 17 refs, 0.34) and i (43, 0.76); the ROM needs i, table, t. Dropping the
  * 9-level nest on t's post-search set: 208; the nest on the loop inits (table refs 33, 0.83, still below t): 206-212.
+ * Round 19 (unchanged, 168): cause of the t r3 / table r4 swap found: zb (u8 zero) is local-allocated into r4 (it is
+ * born while the table is live, but local-alloc does not see global pseudos), so t cannot take r4 and goes to r3;
+ * reload later evicts zb into sb. asm("" ::: "r3") after the t set gives the table r3 but t r6 (r4 still zb); making zb
+ * global (asm "g" use after the L1 label or at the end) gives zb sb before the symbol address (288, 0.016) and x (32,
+ * 0.016): x is spilled (zb needs prio < 0.016, impossible with 4 refs). Dummy "=l" locals around zb's birth / the
+ * type*36 computation, zb set just before the t set, an explicit off = type * 36: 168-224. In the ROM the type*36
+ * temp is computed in r4 (lsls/adds chain in r4) so t inherits r4 and zb avoids it; ours computes it in r0.
  */
 #include "player.h"
 

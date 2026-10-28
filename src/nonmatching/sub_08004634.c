@@ -14,6 +14,11 @@
  * in the second loop: pxy is no longer REG_EQUIV (sp + k) and is spilled/reloaded as a real pseudo (ROM
  * `ldr r7, [sp, #0x20]; str r0, [r7, #4]`). The same asm in the first loop (pxy function-scope or block-scoped,
  * before the id test) is worse (403-431): loop 1 still rematerialises `add R, sp, #` there.
+ * Round 19 (normalised 392 -> 390): `q = pxy` instead of `q = &xy` in the first loop (q shares the pointer pseudo's
+ * value). Tried: block-scoped pxy + asm("" : "+r"(pxy)) in loop 1 (450), asm("" : "+r"(q)) after q = &xy (392),
+ * function-scope pxy = &xy; asm("" : "+r"(pxy)) before loop 1 (410). Note for any asm trick here: every asm("")
+ * statement is estimated as 2 bytes by shorten_branches (asm_insn_count x 2), which can turn a conditional branch
+ * near the 254-byte limit into a beq/b long jump (seen in sub_08005FA0); prefer plain C in branch-critical regions.
  */
 #include "global.h"
 
@@ -147,7 +152,7 @@ void sub_08004634(u32 arg)
         pxy->y = c->x0F;
         {
             u32 f = c->x0E7;
-            q = &xy;
+            q = pxy;
             if (f != 0)
                 gUnk_03001A1C |= 0x08000000;
             else
