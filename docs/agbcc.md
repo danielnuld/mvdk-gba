@@ -288,3 +288,16 @@ target differs (it prints the differing addresses), often a `return` where the R
 | tuning register order blindly | `agbcc -dg -dl`: read "Register dispositions" in .greg (priority = floor_log2(refs)·refs/live_length) |
 | `gUnk[e->pal].x10[c]` computes `c*2` first | pass the index through a `static inline` (`D(e->pal)`) |
 | greedy searches | an asm use of an uninitialised variable can lower the count while adding a load/spill: inspect each accepted step |
+| a sign extension combine folds into a `cmp` after PRE | copy into an SImode local in the condition, extend through `asm("" : "=r"(m) : "0"(m)); (s16)m` |
+| `&&L` labels in a loop body break loop.c's constant handling (2-insn constant moves to the top) | make a body-local global with `asm("" :: "r"(v))` after the loop instead |
+| `muls` ties to the wrong operand | keep the lsls source alive (`asm("" :: "r"(t))` after the lsrs) so op1 is free to tie |
+| an instruction combine moves after a copy (asrs after `p = sym`) | `({ r = expr; asm("" :: "X"(&&L)); L: p = sym; r; })` |
+| a constant the ROM keeps in a register, loaded in the loop preheader | `m = K; asm("" : "+r"(m));` inside the loop (non-volatile asm: loop.c hoists it) |
+| a pseudo avoids the register the ROM gives it (a param prefers its incoming reg) | `y = y_; asm("" : "+r"(y));` drops the preference |
+| a u8 param's zero-extension / copy in the wrong place at entry | take it as `u32 p_`, `u8 p = p_;` in the body |
+| an s8 local set in two arms adds `lsrs; lsls` before the extend | use an s32 holding the s8 call result |
+| global priority flips by one ref | refs 16/32 bump floor_log2; each ref counts loop depth (+1 per do-while(0) level) |
+| each branch loads a different pointer then shares code | write the full computation per branch (macro); cross-jumping merges the copies |
+| a global inherits bad hard-reg preferences from `(plus g k)` copies | block-scoped copy of the function-wide pointer for that case |
+| `t[i + 1]` folds the +1 into the offset/pool symbol | `t++; *(u8 *)(i + (s32)t)` |
+| helper scripts | /root/scratch/helpers: gprio.py/pr.py (global priorities in allocation order), dump.sh/d.sh (-dg -dl), t.sh (raw + normalised diff), hc.py (do-while level search) |
