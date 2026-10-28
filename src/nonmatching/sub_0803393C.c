@@ -14,6 +14,7 @@
  * retry_global_alloc moving it to sb (same in sub_08033824). Tried: asm +r/r on d, address-taken labels at entry
  * (189), u16/s16 params (127-139), do-while on keep/x/y/w (135-181), hc.py do-while levels (k -> 3 only), greedy
  * empty-asm over k,w,x,keep,ud: no gain.
+ * Round 17: not worked (time spent on sub_080386DC / sub_08004634).
  */
 #include "global.h"
 

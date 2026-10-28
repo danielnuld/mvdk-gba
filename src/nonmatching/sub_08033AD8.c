@@ -19,6 +19,7 @@
  * Round 16: ROM reading: r4 holds &gUnk_030012A0 in the x part and is reloaded with &gUnk_03001710 for the y part,
  * so pseudo 38 was most likely local-allocated to r5 and evicted by reload (r5 spill reg, `ldr r5, =` rematerialised),
  * not unallocated. Function-scope `u16 *py` + asm("" :: "g"(py)) at the end: 180; asm "g"(w) at the end: 164. Unchanged.
+ * Round 17: not worked (time spent on sub_080386DC / sub_08004634).
  */
 #include "global.h"
 

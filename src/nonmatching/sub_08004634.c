@@ -3,7 +3,14 @@
  * q = &xy set between the flag read and its test, (u16)q->x * 8 args (ldrh) in the 0x8000 path, an explicit kk++ index
  * in the 0x600C rect fill, s16 k for the 0x0C spawn, literal 0 last args (CSE reuses the tested x0F register), xy.x*8+0x10.
  * Left: register allocation - the ROM spills pxy to sp+0x20 and shares sp+0x24 between loops (frame 0x28), ours keeps
- * pxy in r9 and spills more (frame 0x34); the raw fulldiff stays large because the jump table/pools shift. */
+ * pxy in r9 and spills more (frame 0x34); the raw fulldiff stays large because the jump table/pools shift.
+ * Round 17: block-scoped i and pxy in the second loop (own pseudos): register-normalised diff (scratch nd.py, regs and
+ * immediates normalised) 657 -> 441, frame 0x34 -> 0x30 (raw fulldiff 1411 -> 1765 only from pool/jump-table offsets).
+ * Now pxy is REG_EQUIV (single set) and rematerialised as sp+0x14 stores, while the ROM keeps it in slot sp+0x20 and
+ * reloads it (ldr r7, [sp, #0x20]; str r0, [r7, #4]), and q is coalesced with it (ROM: fresh add r7, sp, #0x10);
+ * also i r8/n sl (ROM i sl, n sb). Tried: volatile pxy (497), pxy shared by both loops + local i in loop 2 (613),
+ * block-local i/pxy for loop 1 too (441, same).
+ */
 #include "global.h"
 
 struct XY {
@@ -200,10 +207,13 @@ void sub_08004634(u32 arg)
     if (arg == 0)
         goto out;
 
+    {
+    s32 i;
     for (i = 0; i <= 0xFFF; i++) {
         struct Cell *c = CELL(i);
         u32 id = c->id;
         struct Blk *b;
+        struct XY *pxy;
 
         if (id == 0 || (id & 0x8000))
             continue;
@@ -329,6 +339,7 @@ void sub_08004634(u32 arg)
             }
             break;
         }
+    }
     }
 out:
     sub_08005EE4();

@@ -1,21 +1,3 @@
-/* NONMATCHING: only the registers of two gcse-hoisted addresses differ (ROM: gUnk_03001A3C in ip, gUnk_03001A4C in sl; ours swapped, pseudo numbers come from the pool-label hash order). Zeros: literal 0 stores (a u16 store first so the u8 ones reuse its register) and volatile CpuSet fill locals
- * Round 7: an unused static inline storing to k=1..9 externs (lcpad, .LCn shift) gives 18-22 lines, dead block-scoped locals do not change the hash size, do { } while (0) around either store breaks the hoisting (48-56), chained/cast stores no change.
- * Round 8: in the RTL 1944/A3C are loop.c-made pseudos (394/395, loads emitted in that order) and A4C/1980 gcse temps (380/381); the ROM emits A4C's load before A3C's, so the swap is in the emission order, not only the allocation. Dead `{ u32 t_ = (u32)(&sym + n); }` locals take .LCn labels without code (this matched sub_0804A794): 600 random pad counts before 1944/A3C/A4C/1980, and an unused static inline with 0-39 pads plus 0-11 between A3C and A4C, never flip it (8-24 lines).
- * Round 12: empty asm uses of either address at 9 points (8-56), address-taken labels (22+), pointer locals (58): no gain.
- * Round 13: not retried (time spent on the 0x108 constant shape shared with sub_08006968/sub_08005FA0).
- * Round 14: not retried (time spent on sub_0800ED18 / sub_0803095C).
- * Round 15: not retried (time spent on sub_080041B8 / sub_08005FA0).
- * Round 16: mechanism. All five addresses (1944, A3C, A4C, 1980, 1938) are gcse PRE copies at the end of bb 20,
- * emitted in expression-index order (first appearance) but numbered in hash-bucket order; the gcse hash of
- * (mem (symbol_ref "*.LCn")) depends on the label NAME (LC38 158, LC39 159, LC40 108: drops at each new decade,
- * 171 buckets), so LC38/LC39 (1944/A3C) get the last numbers. Allocation is positional (r7, ip, r8, r9, sl in
- * priority order, ties by pseudo number), so the ROM needs number(A3C) < 1980 < 1938 < A4C. A dead
- * `{ u32 t_ = (u32)&gUnk_03001A4C; }` before the first statement gives A4C label LC0 (hash 140) and exactly the ROM
- * registers (A3C ip, A4C sl), but the hoisted loads are still emitted A3C first (pool order swapped, still 8 lines):
- * the ROM also needs A4C's expression to appear in the insn stream before A3C's at gcse time, i.e. a reference that
- * survives cse's dead-code pass but is deleted after gcse. Empty asm("") fillers (live-length) cannot do it (A4C dies
- * before 1980/1938), asm uses of &A4C later add a ref (20-58).
- */
 #include "player.h"
 
 struct Cur {
@@ -119,6 +101,9 @@ void sub_080386DC(void)
     s32 *p;
     u8 i;
 
+    /* dead pool-label pads: shift the .LCn numbers of the gcse-hoisted addresses (see tricks.txt) */
+    { u32 t_ = (u32)(&gUnk_03001A48 + 1); }
+    { u32 t_ = (u32)(&gUnk_03001A48 + 2); }
     gUnk_03001930 = 0;
     gUnk_0300192C = 0;
     gUnk_03001C7C = 0;
@@ -191,8 +176,7 @@ void sub_080386DC(void)
     for (i = 0; i < 10; i++)
         gUnk_03001A10[i] = gUnk_030019C0[i] = 0;
     gUnk_03001944 = 0;
-    gUnk_03001A3C = 0;
-    gUnk_03001A4C = 0;
+    gUnk_03001A4C = gUnk_03001A3C = 0;
     gUnk_03001980 = 0;
     gUnk_030019A0 = gUnk_03001938 = 0;
     gUnk_03001A60 = 0;
