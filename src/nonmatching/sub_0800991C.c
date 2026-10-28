@@ -11,6 +11,10 @@
  * `1 << x34` lose their (u8) casts (the ROM does `movs #0; ldrsb` then asrs/lsls: a plain s8 load; the cast gave
  * ldrb); the tick loops store the 0 first (`{ u8 zero = 0; *fr = *fr + 1; *tm = zero; }`: the ROM's
  * `movs r1, #0; strb; strb`). Left: per-block registers (flags & 1 block, loop base/counter, hoisted constants).
+ * Round 19 (348 -> 346 raw, normalised 116 -> 96): the entry test of the x84->x0C loop is `(s32)i < x34` like its
+ * do-while test (ROM bge; the u32 i gave bhs). Left as before: per-block registers and hoisted constants (the x0C
+ * block hoists &gUnk_03001BA0 into sl before the test, the x63/x69 bases come out ip/r8 swapped, &A10 + 0x69 + i
+ * is formed as (i + 0x69) + base instead of i + (base + 0x69) in that loop).
  */
 #include "global.h"
 
@@ -354,7 +358,7 @@ void sub_0800991C(void)
                 np = &gUnk_03001BA0;
                 if (gUnk_030019AC->x84->x0C & 0x1000000) {
                     i = 0;
-                    if (i < gUnk_030019AC->x34) {
+                    if ((s32)i < gUnk_030019AC->x34) {
                         do {
                             if (((gUnk_03000A10.x61 >> i) & 1) == 0) {
                                 gUnk_03000A10.x61 |= 1 << i;

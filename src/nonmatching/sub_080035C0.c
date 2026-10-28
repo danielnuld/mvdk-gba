@@ -21,6 +21,14 @@
  * Round 18 (unchanged, 306 raw / 8 normalised): the ROM's `adds r6, #1` sits after the loop-hoisted invariants, so
  * fl + 1 was probably written inside the first put loop of the else arm (loop.c hoists it in body order); no
  * code-free way found to put it there (an asm use inside the loop keeps it live in a register over the loop).
+ * Round 19 (306 -> 242 raw, normalised 8 -> 2): the else arm's first put is putD: a copy of put with a dead
+ * `f2 = f + 1` (f2 otherwise unused) at the end of the loop body and an asm("") filler before the store; the
+ * later put uses TAB(fl + 1) directly. PRE/loop.c hoist fl + 1 to the preheader end after the PRE copies (ROM
+ * `mov r8, r2; adds r6, #1; str r6, [sp]`), the post-loop occurrence is redundant and folds into the TAB load, so
+ * fl dies at the add (2-operand form) and there is one spilled pseudo; the filler lengthens the put end pointer
+ * (prio 0.909 -> 0.882, below fl) so fl keeps r6 and end is spilled as in the ROM. Left: the second (n) loop's
+ * registers (ROM fl r6 / a r5 / value r3 / 0x1F r6, ours r3 / r1 / r4 / r7) and the spill-slot order (ROM gives
+ * fl + 1 sp+0x34 below the outer-loop slots and shares sp+0x44 among four reload spills; ours one more slot).
  */
 #include "global.h"
 
@@ -99,18 +107,19 @@ static inline void put(struct Blk *b, struct XY *q, u32 off)
     }
 }
 
-static inline u32 putI(struct Blk *b, struct XY *q, u32 off, u32 f)
+static inline void putD(struct Blk *b, struct XY *q, u32 off, u32 f)
 {
     u16 *dst = (u16 *)(gUnk_0807820C + off);
     struct Rec *r = (struct Rec *)((u8 *)b + (b->off + 0x20));
     struct Rec *end = r + b->count;
-    f += 1;
+    u32 f2;
     for (; r < end; r++) {
         s32 y_ = r->y + q->y;
         s32 x_ = r->x + q->x;
+        asm("");
         dst[((((y_ >> 5) << (gUnk_030008E8 + 5)) + (y_ & 0x1F)) << 5) + (((x_ >> 5) << 10) + (x_ & 0x1F))] = r->tile;
+        f2 = f + 1;
     }
-    return f;
 }
 
 static inline void fill(struct Blk *b, struct XY *q, u32 off)
@@ -200,11 +209,10 @@ s32 sub_080035C0(u8 flag)
                     sub_08001BA4(&xy, a);
                 } else {
                     struct Blk *b = TAB(fl);
-                    u32 f2;
 
-                    f2 = putI(b, &xy, 0xA00C, fl);
+                    putD(b, &xy, 0xA00C, fl);
                     fill(b, &xy, 0x800C);
-                    b = TAB(f2);
+                    b = TAB(fl + 1);
                     put(b, &xy, 0x800C);
                     sub_08001BA4(&xy, b);
                 }
