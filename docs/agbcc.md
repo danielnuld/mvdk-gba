@@ -276,3 +276,15 @@ target differs (it prints the differing addresses), often a `return` where the R
 | a block-local pseudo grabs r4 before the globals | address-taken label after its set makes it global; do-while(0) nesting then decides r4 |
 | a giv init in the wrong order in a loop preheader | assign inside the store: `a[i].x = v = expr;` |
 | two global pseudos of equal priority allocated in the wrong order | they go by pseudo number; one `do { } while (0)` around the set flips it |
+| two equal constants merged by CSE | one `asm("" : "+r"(a), "+r"(b))` after both sets (separate asms or `"r"` inputs don't work) |
+| an `and` tied to the loaded value, ROM ties it to the constant | `u32 m = K; asm("" : "+r"(m)); ... m & f` |
+| a large constant the ROM keeps in one register across uses | `u32 k = K; asm("" : "+r"(k));` (no longer a constant, no pool reloads) |
+| a block-local pseudo takes r4 before the globals | `do { asm("" :: "r"(x)); } while (0)` after its last use in a later block makes it global + high priority |
+| a loop pointer reduced (giv) that the ROM recomputes from the counter | `asm("" :: "r"(j))` at the end of the loop body |
+| a store's `movs` constant scheduled before the address `adds` | address into a block local, `asm("" :: "r"(a))`, then the store |
+| a store address that should tie to the call's r0 copy | make the call result a function-scope variable reused in another block (global pseudo) |
+| reload registers rotated by one in a compare chain | duplicate the shared tail into the preceding arm + `continue` (reload round-robin counts insns cross-jump later deletes) |
+| `s32 a[2]` (DImode) spilled when r4-r6 are taken | DImode pairs only start at r0-r6; order the competing pseudos so the pair gets one |
+| tuning register order blindly | `agbcc -dg -dl`: read "Register dispositions" in .greg (priority = floor_log2(refs)·refs/live_length) |
+| `gUnk[e->pal].x10[c]` computes `c*2` first | pass the index through a `static inline` (`D(e->pal)`) |
+| greedy searches | an asm use of an uninitialised variable can lower the count while adding a load/spill: inspect each accepted step |

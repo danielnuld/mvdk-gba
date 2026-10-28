@@ -6,16 +6,14 @@ at the end is the newest and most useful).
 
 ## State (2026-10-27)
 
-- 1782/1831 functions (97.32 %), 90.50 % of bytes (round 11 fully merged). `python3 tools/progress.py` prints it.
-- 48 drafts left in `src/nonmatching/<func>.c`, each with a `/* NONMATCHING: ... */` note: what still differs and
+- 1790/1831 functions (97.76 %), 91.34 % of bytes (round 12 fully merged). `python3 tools/progress.py` prints it.
+- 40 drafts left in `src/nonmatching/<func>.c`, each with a `/* NONMATCHING: ... */` note: what still differs and
   what was already tried. Read the note before working on one; don't repeat failed attempts.
 - `tools/agents/nmdiff.txt`: diff size of every draft, smallest first (regenerate with `tools/agents/nmdiff.sh`).
-- Rounds 3-11 done (see `git log`). Round 11's 7 matches all use code-free empty-`asm` tricks (tricks.txt): empty
+- Rounds 3-12 done (see `git log`). Most round 11-12 matches use code-free empty-`asm` tricks (tricks.txt): empty
   `asm("" :: "r"(x))` / `asm("" : "+r"(x))` and address-taken labels are now the main levers (docs/agbcc.md Phase 5).
-  **Next:** work the drafts smallest first (nmdiff.txt is current); several large drafts (sub_08005958,
-  sub_080311FC, sub_08030408, sub_0803095C, sub_0803393C, sub_08053CD0, sub_08008DA0, sub_08033824, sub_08028E44,
-  sub_0802E888, sub_08033AD8) were not attempted in round 11. The 3 pinned functions (pinned.txt) resisted every
-  pin-free form tried (CSE folds the constant).
+  Use `agbcc -dg -dl` dumps to read allocation priorities instead of searching blindly. **Next:** drafts smallest first
+  (nmdiff.txt is current). The 3 pinned functions (pinned.txt) resisted every pin-free form tried.
 
 ## Environment
 
@@ -61,10 +59,10 @@ repo and re-run build.sh to sync. Tools (WSL, repo root):
 - Long builds: run them in the foreground; the machine is short on memory.
 - New patterns learned → add rows to the Phase 5 table of docs/agbcc.md.
 
-## Round 12 in flight
+## Round 13 in flight
 
-Round 12 (`tools/agents/round12.txt`, the 39 drafts under 400 diff lines) was started with 6 agents in `/root/agentN`.
-If `git log` has no "round 12: agent N" commit for some N, merge that agent as below, check its matches, commit
+Round 13 (`tools/agents/round13.txt`, the 31 drafts under 400 diff lines) was started with 6 agents in `/root/agentN`.
+If `git log` has no "round 13: agent N" commit for some N, merge that agent as below, check its matches, commit
 (also copy the agent's new tools/agents/tricks.txt lines by hand).
 
 ## Merging a parallel round
