@@ -1,13 +1,3 @@
-/* NONMATCHING: 8 diff lines (was 12). The else block reads gUnk_030005DE as ((u16 *)&gUnk_030005D8)[3] (same pool word):
- * CSE no longer shares the first if's address pseudo, so no reload there and the id-compare chain gets r1..r3 as in the ROM.
- * `{ s32 k = 0x3C; C0[id] = k; }` gives the ROM's registers for that store. Left: movs r1,#0x3c is scheduled before
- * adds r0,r7,r4 (ROM: after), and the DE address that follows goes to r0 (ROM r1). Tried: pointer locals for C0[id]/DE,
- * statement expressions, do-while(0) around the store, u32 k: no better.
- * Round 8: plain store / k = 0x3C inside the call (10), u8/s16 k or do-while around the store (8), pointer q set before or
- * after k, do-while around q or k, DE read as !x, (s16), (u16), via (u8 *)+6: no better.
- * Round 11: volatile gUnk_030005DE (both reads): no change. -dl: in the else block the DE address (reg 100) has REG_DEAD at the
- * ldrh, so local-alloc gives it the ldrh output reg r0; the ROM r1 means it is not dead there (a longer-lived/PRE pseudo).
- */
 #include "player.h"
 
 struct Anim {
@@ -63,12 +53,8 @@ void sub_08060010(struct Player *o)
         ty = gUnk_030005B0[id];
         gUnk_030005C0[id]--;
     } else {
-        {
-            s32 k = 0x3C;
-
-            gUnk_030005C0[id] = k;
-        }
-        if (((u16 *)&gUnk_030005D8)[3] == 0
+        { s32 *a = &gUnk_030005C0[id]; s32 k = 0x3C; asm("" :: "r"(a)); *a = k; }
+        if (({ u16 *q = (u16 *)&gUnk_030005D8 + 3; u16 v = *q; asm("" :: "r"(q)); asm("" :: "r"(v)); v; }) == 0
             && ((gUnk_030005CC == 1 && id == 0) || (gUnk_030005CC == 2 && id == 1)
                 || (gUnk_030005CC == 3 && id == 2))) {
             tx = gUnk_030005A0[id] = gUnk_030005D8;

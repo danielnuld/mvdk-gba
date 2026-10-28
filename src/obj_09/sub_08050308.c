@@ -1,0 +1,50 @@
+#include "player.h"
+
+struct AnimEntry;
+
+extern u32 gUnk_03001A1C;
+extern struct Player *gUnk_030019AC;
+extern u8 gUnk_030003AD;
+extern struct AnimEntry gUnk_080B77F4[];
+extern u8 gUnk_030003AC;
+
+u8 sub_080527DC(struct Player *p);
+u8 sub_08052A64(struct Player *p);
+void sub_080410B4(s32 slot, s32 sound, s32 c);
+void sub_0804A644(struct Player *p, s16 a, u8 b, u8 c, struct AnimEntry *e);
+
+void sub_08050308(struct Player *p)
+{
+    struct Player **g;
+
+    if (sub_080527DC(p) || sub_08052A64(p))
+        return;
+    if (!(gUnk_03001A1C & 0x2000))
+        return;
+    do { do { do { do { do { do { do { do { do { do { do { do { g = &gUnk_030019AC; } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0); } while (0);
+    {
+        struct Player *m = *g;
+        s32 t;
+        t = p->y - 0x1000;
+        if (m->y - t >= 0 ? m->y - t <= 0x500 : t - m->y <= 0x500) {
+            struct Player *m = *g;
+            s32 d;
+            t = p->x - 0x800;
+            do { d = m->x - t; } while (0);
+            if (d >= 0 ? d <= 0x17FF : t - m->x <= 0x17FF)
+                goto hit;
+        }
+    }
+    return;
+hit:
+    sub_080410B4(p->x3D, 0xED, 0);
+    {
+        struct Player *m = gUnk_030019AC;
+        s32 t = p->x - 0x800;
+        if (m->x - t < 0)
+            sub_0804A644(p, 1, 0, gUnk_030003AD, gUnk_080B77F4);
+        else
+            sub_0804A644(p, 1, 1, gUnk_030003AD, gUnk_080B77F4);
+    }
+    gUnk_030003AC = 1;
+}

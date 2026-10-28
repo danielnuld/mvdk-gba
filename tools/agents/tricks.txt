@@ -11,3 +11,7 @@ sub_080660C4 obj_1c   empty `asm("" :: "r"(x))` at the top of each match arm (lo
 sub_0802A648 game     two empty `asm("" :: "r"(d2))` and two `asm("" :: "r"(j))` in the inner loop (register priority only)
 sub_08021534 game     empty `asm("" : "=r"(m) : "0"(m))` (hides the zero-extension from combine; code-free)
 sub_0802FCDC game     `asm("" :: "r"(idx), "X"(&&L)); L:` (keeps idx live past the shift; code-free block boundary)
+sub_080161AC game     empty asm("" : "+r"(k), "+r"(x)) after the two 0xF sets: stops CSE merging the two constants
+sub_08041C98 actions  block temp `{ s32 t = a->x1C; asm("" :: "r"(t)); f = t; }` (second use stops combine folding the load+copy)
+sub_08002B04 core     three-level do-while(0) around an empty `asm("" :: "r"(pp))` at the top of the outer loop (pp priority above best/out; plus do-while(0) nesting 6/26/22 on best/R/B)
+sub_08060010 obj_14   empty asm("" :: "r"(a)) between &C0[id] and its store (adds before movs); asm uses of the DE address and the loaded value (local-alloc order)

@@ -2,7 +2,8 @@
  * before t, t set in a two-level do { } while (0), and the table pointer p = gUnk_080B5424 copied after t (gives
  * push {r4, r5} and the adds r5, r0 copy). Left: i/u swapped (ROM i r3, u r4), the copy lands before the first
  * asrs (ROM after, so the asrs goes to r2, ours r0). r = t >> 24 as a statement before p = moves the copy but
- * shuffles every register (44-52). Tried: wrap levels on i/u/p/i++ sets, declaration orders. */
+ * shuffles every register (44-52). Tried: wrap levels on i/u/p/i++ sets, declaration orders.
+ * Round 12: greedy insertion of empty asm ("r"/"+r" on i, u, t, p) at every statement: no gain; natural for loops (s8/s32 i) 94-102. */
 #include "player.h"
 
 extern struct Player *gUnk_0300195C;

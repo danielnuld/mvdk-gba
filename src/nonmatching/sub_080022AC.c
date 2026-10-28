@@ -7,7 +7,9 @@
  * keeps box[1]/box[3] in r3/r4, cx/cy in r6/r7; ours hl r3, box[1]/box[3] r7/r6, cx/cy r3/r4. No effect with the
  * label: do-while 0-3 levels on the box[1]/box[3] clamps, wl/hl/cx declaration orders; the label before cx/dx/out[0]
  * is worse. Round 9: box[1]/box[3] re-read in the clamps (gcse copies ldr r3; adds r1, r3, #0); do-while(0) around
- * the box[3] clamp. Earlier: block-scoped copies, compare-assign forms, setmin/setmax inlines, volatile hl. */
+ * the box[3] clamp. Earlier: block-scoped copies, compare-assign forms, setmin/setmax inlines, volatile hl.
+ * Round 12: greedy search of empty asm uses (cx, cy, dx, x, hl, wl) and a second address-taken label at every statement
+ * boundary: nothing below 32; a label after cy (cx/cy global) plus greedy asm uses: 48 at best. */
 #include "global.h"
 
 s32 sub_080022AC(s32 *box, s32 *pt, u16 *size, s32 *out)

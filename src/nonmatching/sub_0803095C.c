@@ -3,7 +3,11 @@
  * before the load), *tile += / *vram += at the end, do-while(0) around the sv DMA (sv in r3, rows r6 as the ROM),
  * idx declared last: 238 -> 170. Left: register allocation - the ROM keeps e in r7, oi in sb, idx in sl, obj in r8,
  * row in ip (frame 0x24); ours puts e in r8, oi in sl, obj in sb and spills idx (frame 0x28). do-while on idx/e/obj
- * sets, a param copy of e or oi: no help. */
+ * sets, a param copy of e or oi: no help.
+ * Round 12: 170 -> 150 with the row offset as a variable (off = idx * sizeof(struct Row), used for row and the x02/x03
+ * lookups): e now r7 and obj r8 as the ROM. greg dump: the ROM order is o r4 > off r5 > rows r6 > e r7 > row ip >
+ * obj r8 > oi sb > idx sl (e cannot take r6). Nested asm uses of off/e/oi and do-while on rows/idx/obj reach that
+ * order only partly and the diff count gets worse (178+); nesting the off set also boosts idx (it uses idx). */
 #include "player.h"
 
 struct Row {
@@ -86,6 +90,7 @@ void sub_0803095C(struct Ent *e, u16 *oi, s16 *tile, u16 *vram)
         struct Row *rows;
         u16 sv;
         s32 oy;
+        s32 off;
 
         o = &gUnk_03000EA0[*oi];
         rows = obj->x0C;
@@ -98,18 +103,19 @@ void sub_0803095C(struct Ent *e, u16 *oi, s16 *tile, u16 *vram)
         else
             sv = area >> 3;
         DMA3_SET(&e->oam, o, 0x84000002);
-        row = &rows->x0C[idx];
+        off = idx * sizeof(struct Row);
+        row = (struct Row *)((u8 *)rows->x0C + off);
         do { DMA3_SET(rows->x14 + row->x00 * (s16)sv * 4, 0x06010000 + *vram, (area / 4) | 0x84000000); } while (0);
         if (row->x08 & 0x80)
             sub_08041154(*oi);
         if (e->oam.hFlip) {
-            s16 x = (e->x28 >> 8) - obj->x0C->x0C[idx].x02;
+            s16 x = (e->x28 >> 8) - ((struct Row *)((u8 *)obj->x0C->x0C + off))->x02;
             o->x = x;
         } else {
-            s16 x = (e->x28 >> 8) + obj->x0C->x0C[idx].x02;
+            s16 x = (e->x28 >> 8) + ((struct Row *)((u8 *)obj->x0C->x0C + off))->x02;
             o->x = x;
         }
-        oy = (e->x2C >> 8) + obj->x0C->x0C[idx].x03;
+        oy = (e->x2C >> 8) + ((struct Row *)((u8 *)obj->x0C->x0C + off))->x03;
         o->y = oy;
         o->bpp = rows->x10->bpp;
         o->shape = rows->x10->shape;

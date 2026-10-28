@@ -1,6 +1,7 @@
 /* NONMATCHING: register allocation: the ROM spills x to sp+4 and keeps ua in ip, ud in sb, k in r8; ours keeps x in
  * r6. The s32 dd temp keeps the (s16) delta's lsls/asrs (written inline, fold drops it). A `s32 w = 0x140` local
- * reproduces the unfolded (yy + 0x140 - k) - 0x3C but then CSE puts 0x140 in a register (see sub_08033824). */
+ * reproduces the unfolded (yy + 0x140 - k) - 0x3C but then CSE puts 0x140 in a register (see sub_08033824).
+ * Round 12: the ROM spills x, keep and a 0x140 pseudo because block-local pseudos take r5/r7 in each block; d is copied to sb at entry and ud reuses it. Tried params reassigned in place (d = (u16)(d * 2) etc., all 16 mixes, with/without w = 0x140): 169-195; greedy empty-asm keep-alive insertion: no gain. */
 #include "global.h"
 
 extern u16 gUnk_030012A0;

@@ -6,7 +6,13 @@
  * B90 word through r2 in the second chain. Reading it as ((u8 *)gUnk_03000B90)[0x20] fixes the second chain (diff 20)
  * but is ldrb and a different pool word. Tried: volatile / aliased extern / statement-expression reads of
  * gUnk_03000B90[8], the tail duplicated into each arm (worse).
- * Round 11: `!= 0` / `!i` / `if (A30[i])` forms of the chain tests: no change (32); B90 read as a byte in the n test or the third chain: 150/58. */
+ * Round 11: `!= 0` / `!i` / `if (A30[i])` forms of the chain tests: no change (32); B90 read as a byte in the n test or the third chain: 150/58.
+ * Round 12 (diff 14): the chain reload registers follow reload1's round-robin (last_spill_reg) across insns, including
+ * insns later deleted by cross-jumping. Duplicating the loop tail into the first arm (+ continue; cross-jumped away)
+ * puts its `mov r1, sb` reload before the second chain: second chain matches; the vram do-while had to go (priority).
+ * Left: the third chain is one rotation behind (needs the same in the second arm). Tail (or `(*oi)++; *vram += 0x80;
+ * goto rest;`) in the second arm fixes the chain but vram (19 refs) then outranks i (r8/sb swap, 34); raising i with
+ * asm refs overshoots the gUnk_03000EA0 pseudo (66); both arms partial (220), tile/ox/vram level grid (34-182). */
 #include "player.h"
 
 struct HS {
@@ -56,6 +62,11 @@ void sub_0800A4B4(u32 x, u32 y, u16 *oi, u16 *tile, u16 *vram_, s32 flag)
         if (gUnk_03001A30[i] != 0) {
             EMIT(gUnk_03000A10.xE0, gUnk_082EAF90);
             gUnk_03000EA0[*oi].paletteNum = pal[i];
+            (*oi)++;
+            *vram += 0x80;
+            do { do { do { do { *tile += 4; } while (0); } while (0); } while (0); } while (0);
+            do { do { do { do { ox += 0xC; } while (0); } while (0); } while (0); } while (0);
+            continue;
         } else if (((gUnk_03000B90[8] & 8)
                     && ((i == 0 && !(gUnk_030009D0 & 0x20)) || (i == 1 && !(gUnk_030009D0 & 0x40))
                         || (i == 2 && !(gUnk_030009D0 & 0x80))))
@@ -70,7 +81,7 @@ void sub_0800A4B4(u32 x, u32 y, u16 *oi, u16 *tile, u16 *vram_, s32 flag)
             continue;
         }
         (*oi)++;
-        do { *vram += 0x80; } while (0);
+        *vram += 0x80;
         do { do { do { do { *tile += 4; } while (0); } while (0); } while (0); } while (0);
         do { do { do { do { ox += 0xC; } while (0); } while (0); } while (0); } while (0);
     }

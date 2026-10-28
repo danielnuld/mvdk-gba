@@ -5,7 +5,15 @@
    Left: &gUnk_030001C4 at the start should be a gcse temp in r8 (ours r6); case 0's a is r6 (ROM a block temp in r1)
    but a block-scoped a0 with a = 1 only in default is worse (174); b computed straight into r7 (ROM temp, then a dead
    `adds r7, r2, #0` copy: in the ROM a/b stay live through the colour loop, so its 0xFFF mask is in sb and i in ip);
-   colour-loop next row pointer (ROM r5 + mov sl at the bottom: `ptr += 0x20` after the m loop gives that, 162). */
+   colour-loop next row pointer (ROM r5 + mov sl at the bottom: `ptr += 0x20` after the m loop gives that, 162).
+   Round 12 (160 -> 148): `ptr += 0x20` after the m loop plus an empty `asm("" :: "r"(a), "r"(b))` at the end of the
+   colour-loop body (a/b live through it: the 0xFFF mask goes to sb, next-row pointer r2 + mov sl at the bottom), and
+   `a *= 8; b *= 8; a += 3; b += 0x11;` (ROM's lsls/lsls/adds/adds order). Without the asm: 158-160.
+   Analysis: the ROM's `adds r7, r2, #0` is b = y with the arg computed from y: b stays a separate long-lived pseudo
+   (r7) and post-reload CSE rewrote b*8 to y*8. A block temp y with `b = y;` (and/or a0 temp for case 0's x): 186 (the
+   b set becomes dead and is deleted, a moves to r8). asm uses of a/b at entry or after the 9-iteration loop to keep
+   r6/r7 busy (sym address to r8): 148-208, the sym address stays in r6. Colour loop counter as k / a new var, j for the
+   9-iteration loop: 200-220. */
 #include "global.h"
 
 struct E {
@@ -174,8 +182,10 @@ void sub_0802E888(void)
                 continue;
             }
             k = 3;
-            a = a * 8 + 3;
-            b = b * 8 + 0x11;
+            a *= 8;
+            b *= 8;
+            a += 3;
+            b += 0x11;
             if ((gUnk_0807CA94->x1C[j] & 7) == 7 && j == gUnk_030001C4->xC0)
                 k = 6;
             for (m = 0; m <= 2; m++, k++, a += 9)
@@ -185,9 +195,10 @@ void sub_0802E888(void)
         }
         for (i = 0; i <= 3; i++) {
             u16 *q = ptr;
-            ptr += 0x20;
             for (m = 3; m >= 0; m--, q++)
                 *q = (*q & 0xFFF) | (col << 12);
+            ptr += 0x20;
+            asm("" :: "r"(a), "r"(b));
         }
     }
     sub_0801B4BC();

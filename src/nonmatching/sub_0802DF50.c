@@ -6,6 +6,13 @@
  * registers); do { } while (0) on `sel = p->xC0`, `row = sel & ~3`, the first `PLAY(0xB2)` of the 0x80 arm and
  * `gUnk_03001730[0] = ...` (greedy hill-climb, levels 1-3, nothing more found). Left: case 1 &p->xB4 in r1 vs r2,
  * case 0/2 the zero (r5) set before the k loops for PLAY's args, and the `done:` tail (v & 3 computed late, pool order).
+ Round 12 (82 -> 34): done tail rewritten (row = v >> 2; col = v & 3 reuse the case variables -> r7; the tail reads
+ * gUnk_030001C4 directly and uses a block-scoped q, fixing the pool order); the zero for PLAY(0xB2) after the k loops
+ * comes from an explicit z = 0 in the for-init passed as the 0 args (gives movs r5,#0 before the loop).
+ * Left: case 1 &p->xB4 in r1 (ROM r2/r3, value r1) and the tail's table read: ROM ldr r2,=tbl; adds r2,#1;
+ * adds r0,r0,r2 vs ours idx+1 (tried (tbl+1)[i], t++ local, u8[][2] / struct {a,b} casts, u16 >> 8, split
+ * index locals: all fold the +1/+4 into the ldrb offset or the pool symbol). Case 1 xB4: q pointer, v local,
+ * reordered compares: no gain.
  */
 #include "global.h"
 extern u16 gKeysPressed;
@@ -214,14 +221,15 @@ void sub_0802DF50(void)
                 PLAY(0xB2);
                 break;
             }
-            for (k = row - 1; k >= 0 && !sub_0802F108(k); k--)
+            { s32 z;
+            for (k = row - 1, z = 0; k >= 0 && !sub_0802F108(k); k--)
                 ;
             if (k >= 0) {
                 gUnk_030001C4->xC0 = k;
-                PLAY(0xB2);
+                sub_08071990(0xB2, 8, 0x10, 0x40, z, 0x80, z);
             } else {
                 PLAY(0x1B);
-            }
+            } }
         } else if (gUnk_03001708 & 0x80) {
             k = sel + 4;
             if (k <= 11 && sub_0802F108(k)) {
@@ -229,14 +237,15 @@ void sub_0802DF50(void)
                 do { PLAY(0xB2); } while (0);
                 break;
             }
-            for (k = row + 4; k <= 11 && !sub_0802F108(k); k++)
+            { s32 z;
+            for (k = row + 4, z = 0; k <= 11 && !sub_0802F108(k); k++)
                 ;
             if (k <= 11) {
                 gUnk_030001C4->xC0 = k;
-                PLAY(0xB2);
+                sub_08071990(0xB2, 8, 0x10, 0x40, z, 0x80, z);
             } else {
                 PLAY(0x1B);
-            }
+            } }
         } else if (gUnk_03001708 & 0x10) {
             if (col <= 2) {
                 end = row + 4;
@@ -307,16 +316,16 @@ void sub_0802DF50(void)
             PLAY(0x16);
         }
     done:
-        p = gUnk_030001C4;
-        if (p->xBC == 2) {
-            s32 v = p->xC0;
-            s32 r = v >> 2;
+        if (gUnk_030001C4->xBC == 2) {
+            s32 v = gUnk_030001C4->xC0;
 
-            gUnk_03001730[1] = -r * 40;
-            do { gUnk_03001730[0] = -(v & 3) * 40; } while (0);
+            row = v >> 2;
+            col = v & 3;
+            gUnk_03001730[1] = -row * 40;
+            gUnk_03001730[0] = -col * 40;
         }
-        p = gUnk_030001C4;
-        p->xCA = gUnk_0807CA2C[(gUnk_0807CA98->p[p->xC0]->x08 + 2) * 2 + 1];
+        { struct P *q = gUnk_030001C4;
+        q->xCA = gUnk_0807CA2C[(gUnk_0807CA98->p[q->xC0]->x08 + 2) * 2 + 1]; }
         break;
     }
     case 4:

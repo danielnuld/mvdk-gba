@@ -7,6 +7,9 @@
  * (ROM hoists &gUnk_030008C8 into sb after h->off/h->n); rect loop: ROM y in sl, x0 r7, xend r4, k r3 (ours y r3).
  * Tried: natural `for (y = y0; y < y0 + hg; y++) for (x ...) map[y * 0x40 + x]` (worse), do-while on k / the store.
  * Round 11: do-while hill-climb (levels 1-3) over the body: 132 -> 130 only (not kept).
+ * Round 12: second h[idx] read after an empty `asm("" : "+r"(tab))` (or a t2 copy) instead of the volatile cast: the
+ * address is recomputed but 0x108 is rematerialised instead of CSE'd in r5 (154); explicit `off = 0x108` with
+ * `*(struct Hdr **)((u8 *)tab + off + idx * 4)` reads (168). Same r5 0x108 shape as sub_080041B8.
  */
 #include "global.h"
 

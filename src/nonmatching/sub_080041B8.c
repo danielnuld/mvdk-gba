@@ -7,6 +7,10 @@
  * (r5, a reload reg: the pseudo is unallocated), ours keeps `off` in r5 for its whole life, so reload temps differ
  * (r5 vs r0/r6). Real loops (for/do-while) strength-reduce the first loop; off used in loop 2: worse.
  * Round 11: `off = 0x108` moved before the loop / after c / in the loop body: 64-94; do-while hill-climb (levels 1-3) nothing.
+ * Round 12: no `off` (`t = w->ent[i] + 0x108` or `ent[i] += (u32)w->ent`): loop exact but the constant is a local
+ * pseudo in r3, pushing i to r4 / pw to r5 (94-96). Explicit `u32 *a = (u32 *)((u8 *)w + off) + i` with off set just before
+ * `if (found < c)`: off global in r5, hoisted out of the loop (76). r5 is the ROM's reload register everywhere (#6, found,
+ * the r8 literal): off must be in r5 and then evicted by reload, which ours never does (it picks free r0/r2/r6).
  */
 #include "global.h"
 

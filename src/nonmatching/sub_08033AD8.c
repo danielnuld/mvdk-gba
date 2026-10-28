@@ -4,7 +4,11 @@
  * arms; yy loaded inside a 2-level do-while. Left: w still gets r4 (ROM: no register, rematerialised), so the
  * gUnk_030012A0 pointer lands in r5 (ROM r4) and yhi in r4 (ROM t1 = yy + w - k in r1, yhi = t1 - 0x3C in r2).
  * Tried: w literal at 1-3 of its uses, w set later, yhi as one expression / via a temp (worse), the scroll inline as
- * d + g, do-while 1-4 levels on yhi/ylo/t (worse). */
+ * d + g, do-while 1-4 levels on yhi/ylo/t (worse).
+ * Round 12: greg dump: keep/x/y spilled, r r6, k r8, ud sb, ub sl, ua ip already as the ROM; w (lowest priority) gets r4
+ * because ptrX (pseudo for &gUnk_030012A0) conflicts with hard r4 in block 0 and takes r5. ROM: ptrX r4, w r7 then
+ * kicked out by reload (r7 is the reload reg, w rematerialised). Greedy empty asm uses (w, x, y, k, r) and an
+ * address-taken label at all 31 statement boundaries: 126 at best. */
 #include "global.h"
 
 extern u16 gUnk_030012A0;
